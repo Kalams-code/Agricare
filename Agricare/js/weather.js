@@ -1,18 +1,18 @@
 /* ==========================================================================
-   AgriCare — Real Open-Meteo Weather & Dynamic Weather Alert Engine
+   AgriCare — Real Open-Meteo Weather, Hourly Spray, GloFAS Flood & Alerts
    ========================================================================== */
 (function (global) {
   'use strict';
 
   function weatherDescription(code) {
-    if (code === 0) return { text: 'পরিষ্কার আকাশ', icon: 'fa-sun' };
-    if ([1, 2].includes(code)) return { text: 'আংশিক মেঘলা', icon: 'fa-cloud-sun' };
-    if (code === 3) return { text: 'মেঘলা আকাশ', icon: 'fa-cloud' };
-    if ([45, 48].includes(code)) return { text: 'ঘন কুয়াশা', icon: 'fa-smog' };
-    if ([51, 53, 55, 56, 57].includes(code)) return { text: 'গুঁড়ি গুঁড়ি বৃষ্টি', icon: 'fa-cloud-rain' };
-    if ([61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return { text: 'বৃষ্টির সম্ভাবনা', icon: 'fa-cloud-showers-heavy' };
-    if ([95, 96, 99].includes(code)) return { text: 'বজ্রসহ ঝড়-বৃষ্টি', icon: 'fa-cloud-bolt' };
-    return { text: 'স্বাভাবিক আবহাওয়া', icon: 'fa-cloud-sun' };
+    if (code === 0) return { text: 'পরিষ্কার আকাশ', icon: 'fa-sun', theme: 'theme-sunny' };
+    if ([1, 2].includes(code)) return { text: 'আংশিক মেঘলা', icon: 'fa-cloud-sun', theme: 'theme-sunny' };
+    if (code === 3) return { text: 'মেঘলা আকাশ', icon: 'fa-cloud', theme: 'theme-fog' };
+    if ([45, 48].includes(code)) return { text: 'ঘন কুয়াশা', icon: 'fa-smog', theme: 'theme-fog' };
+    if ([51, 53, 55, 56, 57].includes(code)) return { text: 'গুঁড়ি গুঁড়ি বৃষ্টি', icon: 'fa-cloud-rain', theme: 'theme-rain' };
+    if ([61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return { text: 'বৃষ্টির সম্ভাবনা', icon: 'fa-cloud-showers-heavy', theme: 'theme-rain' };
+    if ([95, 96, 99].includes(code)) return { text: 'বজ্রসহ ঝড়-বৃষ্টি', icon: 'fa-cloud-bolt', theme: 'theme-rain' };
+    return { text: 'স্বাভাবিক আবহাওয়া', icon: 'fa-cloud-sun', theme: 'theme-sunny' };
   }
 
   function evaluateWeatherAlert(data, district) {
@@ -80,6 +80,36 @@
     };
   }
 
+  function evaluateSprayWindow(hourly) {
+    const probs = (hourly?.precipitation_probability || []).slice(0, 6).map(v => Number(v) || 0);
+    const winds = (hourly?.wind_speed_10m || []).slice(0, 6).map(v => Number(v) || 0);
+    const maxRain = probs.length ? Math.max(...probs) : 0;
+    const maxWind = winds.length ? Math.max(...winds) : 0;
+
+    if (maxRain >= 60 || maxWind > 20) {
+      return {
+        level: 'danger',
+        badge: 'স্থগিত করুন',
+        icon: 'fa-ban',
+        text: `এখন স্প্রে করবেন না! আগামী ৬ ঘণ্টায় বৃষ্টি (${maxRain.toLocaleString('bn-BD')}%) বা তীব্র বাতাস (${Math.round(maxWind).toLocaleString('bn-BD')} কিমি/ঘ.) থাকায় ঔষধ উড়ে বা ধুয়ে নষ্ট হবে।`
+      };
+    }
+    if (maxRain >= 30 || maxWind >= 12) {
+      return {
+        level: 'warning',
+        badge: 'সতর্কতা',
+        icon: 'fa-triangle-exclamation',
+        text: `মাঝারি বাতাস (${Math.round(maxWind).toLocaleString('bn-BD')} কিমি/ঘ.) বা বৃষ্টির ঝুঁকি (${maxRain.toLocaleString('bn-BD')}%) রয়েছে — বিকেলে বা শান্ত বাতাসে স্প্রে করুন।`
+      };
+    }
+    return {
+      level: 'success',
+      badge: 'নিরাপদ',
+      icon: 'fa-circle-check',
+      text: `এখন জমিতে স্প্রে করা নিরাপদ (বৃষ্টি ${maxRain.toLocaleString('bn-BD')}%, বাতাস ${Math.round(maxWind).toLocaleString('bn-BD')} কিমি/ঘ.) — ঔষধ ধুয়ে যাবে না।`
+    };
+  }
+
   function renderWeatherAlertCard(container, alertObj) {
     if (!container) return;
     const { el, clearNode } = global.Security;
@@ -98,7 +128,7 @@
         onClick: () => global.VoiceModule?.speakBengali(alertObj.speak)
       }, [
         el('i', { className: 'fa-solid fa-volume-high', 'aria-hidden': 'true' }),
-        ' 🔊 শুনুন'
+        ' শুনুন'
       ])
     ]);
 
@@ -116,8 +146,10 @@
     const params = new URLSearchParams({
       latitude: place.latitude,
       longitude: place.longitude,
-      current: 'temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code',
+      current: 'temperature_2m,relative_humidity_2m,apparent_temperature,wind_speed_10m,weather_code',
+      hourly: 'temperature_2m,precipitation_probability,wind_speed_10m,weather_code',
       daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max',
+      forecast_hours: '24',
       forecast_days: '7',
       timezone: 'Asia/Dhaka'
     });
@@ -133,6 +165,24 @@
       const cached = global.Storage.getWeatherCache(district);
       if (cached?.data) return { data: cached.data, fromCache: true };
       throw err;
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
+  async function fetchFloodDischarge(latitude, longitude) {
+    const params = new URLSearchParams({
+      latitude: String(latitude),
+      longitude: String(longitude),
+      daily: 'river_discharge,river_discharge_mean,river_discharge_max',
+      forecast_days: '7'
+    });
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 9000);
+    try {
+      const res = await fetch(`https://flood-api.open-meteo.com/v1/flood?${params}`, { signal: controller.signal });
+      if (!res.ok) throw new Error('GloFAS HTTP error');
+      return await res.json();
     } finally {
       clearTimeout(timeout);
     }
@@ -174,72 +224,12 @@
     }
   }
 
-  async function loadSevenDayWeather() {
-    const profile = global.Storage.getProfile();
-    const district = profile.district || 'সিলেট';
-    const listEl = document.getElementById('weatherForecastList');
-    const locHeader = document.getElementById('weatherPageLocation');
-    const curTempEl = document.getElementById('weatherCurrentTemperature');
-    const curCondEl = document.getElementById('weatherCurrentCondition');
-    if (!listEl) return;
-
-    if (locHeader) locHeader.textContent = `${district}, বাংলাদেশ`;
-    const { el, clearNode } = global.Security;
-    clearNode(listEl);
-    listEl.appendChild(el('div', { className: 'muted', style: 'padding:20px;text-align:center;', text: 'আগামী ৭ দিনের পূর্বাভাস লোড হচ্ছে…' }));
-
-    try {
-      const { data } = await fetchDistrictWeather(district);
-      const daily = data.daily;
-      if (curTempEl) curTempEl.textContent = `${Math.round(data.current.temperature_2m).toLocaleString('bn-BD')}°C`;
-      if (curCondEl) curCondEl.textContent = weatherDescription(data.current.weather_code).text;
-
-      clearNode(listEl);
-      daily.time.forEach((dayStr, index) => {
-        const date = new Date(`${dayStr}T12:00:00Z`);
-        const desc = weatherDescription(daily.weather_code[index]);
-        const weekday = index === 0 ? 'আজ' : new Intl.DateTimeFormat('bn-BD', { weekday: 'long', timeZone: 'UTC' }).format(date);
-        const dayDate = new Intl.DateTimeFormat('bn-BD', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(date);
-        const high = Math.round(daily.temperature_2m_max[index]).toLocaleString('bn-BD');
-        const low = Math.round(daily.temperature_2m_min[index]).toLocaleString('bn-BD');
-        const rain = daily.precipitation_probability_max?.[index];
-
-        const row = el('div', { className: 'weather-day-row' }, [
-          el('div', { style: 'font-size:13px;font-weight:700;' }, [
-            weekday,
-            el('span', { style: 'display:block;font-size:10.5px;font-weight:500;color:var(--muted);', text: `${dayDate} · ${desc.text}` })
-          ]),
-          el('i', { className: `fa-solid ${desc.icon}`, style: 'text-align:center;color:var(--green);font-size:19px;', 'aria-hidden': 'true' }),
-          el('div', { style: 'display:flex;justify-content:center;gap:8px;font-size:13px;font-weight:700;' }, [
-            el('span', { text: `${high}°` }),
-            el('span', { style: 'color:var(--muted-light);font-weight:500;', text: `${low}°` })
-          ]),
-          el('span', { style: 'display:flex;align-items:center;justify-content:flex-end;gap:4px;color:var(--blue);font-size:11px;font-weight:700;' }, [
-            el('i', { className: 'fa-solid fa-droplet', 'aria-hidden': 'true' }),
-            typeof rain === 'number' ? `${rain.toLocaleString('bn-BD')}%` : '—'
-          ])
-        ]);
-        listEl.appendChild(row);
-      });
-    } catch (_) {
-      if (curTempEl) curTempEl.textContent = '—°C';
-      if (curCondEl) curCondEl.textContent = 'আবহাওয়া লোড করা যায়নি';
-      clearNode(listEl);
-      listEl.appendChild(el('div', { className: 'alert danger', style: 'margin:0;' }, [
-        el('i', { className: 'fa-solid fa-wifi', 'aria-hidden': 'true' }),
-        el('div', {}, [
-          'ইন্টারনেট সংযোগ না থাকায় পূর্বাভাস আনা যায়নি। ',
-          el('button', { type: 'button', className: 'secondary-btn', style: 'margin-top:8px;', text: 'আবার চেষ্টা করুন', onClick: loadSevenDayWeather })
-        ])
-      ]));
-    }
-  }
-
   global.WeatherModule = {
     weatherDescription,
     evaluateWeatherAlert,
+    evaluateSprayWindow,
     fetchDistrictWeather,
-    loadHomeWeather,
-    loadSevenDayWeather
+    fetchFloodDischarge,
+    loadHomeWeather
   };
 })(window);

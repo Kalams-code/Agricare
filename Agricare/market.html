@@ -27,8 +27,37 @@
         </div>
       </header>
 
-      <!-- Wholesale Rate Reference Ticker -->
-      <div class="market-ticker" id="marketTicker" aria-label="দৈনিক পাইকারি বাজারদর"></div>
+      <!-- Overflow-Safe Wholesale Rate Reference Bar -->
+      <section class="wholesale-bar" id="wholesaleTickerWrap" aria-label="দৈনিক পাইকারি বাজারদর">
+        <div class="wholesale-bar-head">
+          <span class="wholesale-bar-title">
+            <i class="fa-solid fa-chart-line" aria-hidden="true"></i>
+            <span>দৈনিক পাইকারি বাজারদর (আড়ত দর)</span>
+          </span>
+          <button type="button" class="wholesale-expand-btn" id="wholesaleExpandBtn" aria-expanded="false" aria-controls="wholesaleTablePanel">সব দর দেখুন</button>
+        </div>
+        <div class="wholesale-track-wrap">
+          <button type="button" class="wholesale-nav-arrow" id="tickerPrevBtn" aria-label="বামে স্ক্রল করুন"><i class="fa-solid fa-angle-left" aria-hidden="true"></i></button>
+          <div class="wholesale-track" id="marketTickerTrack"></div>
+          <button type="button" class="wholesale-nav-arrow" id="tickerNextBtn" aria-label="ডানে স্ক্রল করুন"><i class="fa-solid fa-angle-right" aria-hidden="true"></i></button>
+        </div>
+        <div class="wholesale-table-panel" id="wholesaleTablePanel" hidden>
+          <div class="news-filter-row" id="wholesaleDistrictFilters" style="margin-bottom:4px;"></div>
+          <div class="wholesale-table-wrap">
+            <table class="wholesale-table">
+              <thead>
+                <tr>
+                  <th>ফসল</th>
+                  <th>বাজার/জেলা</th>
+                  <th>পাইকারি দর (৳)</th>
+                  <th>প্রবণতা</th>
+                </tr>
+              </thead>
+              <tbody id="wholesaleTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
 
       <main class="market-content">
         <div class="market-tab-row" role="tablist">

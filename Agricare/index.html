@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#064e3b">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://unpkg.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; img-src 'self' data: blob: https://images.unsplash.com https://server.arcgisonline.com https://*.tile.openstreetmap.org; connect-src 'self' https://api.open-meteo.com https://api.rss2json.com https://nominatim.openstreetmap.org https://overpass-api.de; frame-src 'self' https://embed.windy.com; object-src 'none'; base-uri 'self';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://unpkg.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; img-src 'self' data: blob: https://images.unsplash.com https://server.arcgisonline.com https://*.tile.openstreetmap.org; connect-src 'self' https://api.open-meteo.com https://api.rss2json.com https://api.allorigins.win https://nominatim.openstreetmap.org https://overpass-api.de; frame-src 'self' https://embed.windy.com; object-src 'none'; base-uri 'self';">
   <title>AgriCare (এগ্রিকেয়ার) | কৃষকের ডিজিটাল সহকারী</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -133,17 +133,32 @@
           <div class="news-heading">
             <div>
               <h2 id="newsTitle" data-bn="আপনার জন্য কৃষি সংবাদ" data-en="Bangladesh Agri News">আপনার জন্য কৃষি সংবাদ</h2>
-              <p data-bn="বাংলাদেশ কৃষি, আবহাওয়া ও বাজারদর হালনাগাদ" data-en="Live & verified agricultural updates">বাংলাদেশ কৃষি, আবহাওয়া ও বাজারদর হালনাগাদ</p>
+              <p id="newsUpdatedNote" data-bn="শীর্ষ জাতীয় পত্রিকা ও সরকারি কৃষি পোর্টাল" data-en="Trusted newspapers & govt bulletins">শীর্ষ জাতীয় পত্রিকা ও সরকারি কৃষি পোর্টাল</p>
             </div>
             <div class="news-heading-actions">
-              <span class="news-live-tag" id="newsSourceTag">লাইভ সংবাদ</span>
+              <span class="news-live-tag" id="newsSourceTag">যাচাইকৃত লাইভ</span>
               <button class="news-refresh-btn" type="button" id="newsRefreshBtn" aria-label="সংবাদ রিফ্রেশ করুন">
                 <i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i>
               </button>
             </div>
           </div>
+
+          <div class="news-filter-row" role="tablist" aria-label="সংবাদ ফিল্টার">
+            <button type="button" class="news-filter-pill active" data-news-filter="all">সব সংবাদ</button>
+            <button type="button" class="news-filter-pill" data-news-filter="media">শীর্ষ পত্রিকা ও টিভি</button>
+            <button type="button" class="news-filter-pill" data-news-filter="govt">সরকারি বুলেটিন</button>
+          </div>
+
           <div class="news-list" id="newsList" aria-live="polite">
             <p class="muted" style="text-align:center;padding:12px;">সংবাদ লোড হচ্ছে…</p>
+          </div>
+
+          <div class="portal-strip-wrap">
+            <div class="portal-strip-title">
+              <i class="fa-solid fa-globe" aria-hidden="true"></i>
+              <span>সরকারি ও শীর্ষ কৃষি পোর্টাল</span>
+            </div>
+            <div class="portal-strip" id="trustedPortalStrip"></div>
           </div>
         </section>
       </main>

@@ -19,8 +19,8 @@
       <header class="back-header">
         <a class="back-btn" href="index.html" aria-label="হোমে ফিরুন"><i class="fa-solid fa-angle-left" aria-hidden="true"></i></a>
         <div class="back-header-text">
-          <h1 class="back-title" data-bn="খামার আয়-ব্যয় ও লাভের হিসাব" data-en="Farm Expense & Profit Ledger">খামার আয়-ব্যয় ও লাভের হিসাব</h1>
-          <p class="back-sub">ফসলভিত্তিক খরচ, আয় ও নিট লাভের খাতা</p>
+          <h1 class="back-title" data-bn="খামার আয়-ব্যয় ও লাভের খাতা" data-en="Farm Expense & Profit Ledger">খামার আয়-ব্যয় ও লাভের খাতা</h1>
+          <p class="back-sub">সহজ এন্ট্রি, ভয়েস ইনপুট, খাতভিত্তিক চার্ট ও ব্রেক-ইভেন হিসাব</p>
         </div>
         <div class="header-mini-actions">
           <button class="icon-btn" type="button" id="sunlightBtn" aria-pressed="false"><i class="fa-solid fa-sun" aria-hidden="true"></i></button>
@@ -29,18 +29,24 @@
       </header>
 
       <main class="subpage-content">
-        <div class="ledger-summary-grid">
-          <div class="ledger-summary-card">
-            <span>মোট খরচ</span>
-            <strong id="totalExpenseVal" style="color:var(--red-dark);">৳ ০</strong>
+        <!-- Rich Summary Hero Dashboard -->
+        <div class="ledger-hero" id="ledgerHeroCard">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+            <div>
+              <span style="font-size:12px;opacity:0.9;">নিট লাভ / ক্ষতি (Net Balance)</span>
+              <div id="netProfitVal" style="font-size:30px;font-weight:800;line-height:1.2;">+৳ ০</div>
+            </div>
+            <i class="fa-solid fa-wallet" style="font-size:28px;opacity:0.85;" aria-hidden="true"></i>
           </div>
-          <div class="ledger-summary-card">
-            <span>মোট আয়</span>
-            <strong id="totalIncomeVal" style="color:var(--green-dark);">৳ ০</strong>
-          </div>
-          <div class="ledger-summary-card">
-            <span>নিট লাভ/ক্ষতি</span>
-            <strong id="netProfitVal">৳ ০</strong>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;">
+            <div style="background:rgba(255,255,255,0.16);padding:8px 10px;border-radius:12px;">
+              <span style="font-size:11px;display:block;opacity:0.9;">মোট আয় (+)</span>
+              <strong id="totalIncomeVal" style="font-size:15px;">৳ ০</strong>
+            </div>
+            <div style="background:rgba(255,255,255,0.16);padding:8px 10px;border-radius:12px;">
+              <span style="font-size:11px;display:block;opacity:0.9;">মোট খরচ (−)</span>
+              <strong id="totalExpenseVal" style="font-size:15px;">৳ ০</strong>
+            </div>
           </div>
         </div>
 
@@ -48,12 +54,30 @@
           <div class="ratio-bar-income" id="profitRatioBar" style="width:50%;"></div>
         </div>
 
+        <!-- Break-Even Helper -->
         <div class="panel">
-          <h3><i class="fa-solid fa-plus-circle" aria-hidden="true"></i> নতুন হিসাব যোগ করুন</h3>
+          <h3><i class="fa-solid fa-scale-balanced" aria-hidden="true"></i> প্রতি মণ উৎপাদন খরচ ও লাভের সীমা (Break-Even)</h3>
+          <div class="field" style="margin-top:6px;">
+            <label for="expectedYieldMaund">সম্ভাব্য বা সংগৃহীত ফলন (মণ)</label>
+            <input id="expectedYieldMaund" type="number" min="1" placeholder="যেমন: ৩০">
+          </div>
+          <p id="breakEvenAdvice" style="font-size:12.5px;font-weight:600;color:var(--green-dark);"></p>
+        </div>
+
+        <!-- Ultra-Easy 2-Tap Rural Entry Form -->
+        <div class="panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;">
+            <h3 style="margin:0;"><i class="fa-solid fa-plus-circle" aria-hidden="true"></i> নতুন হিসাব লিখুন</h3>
+            <button type="button" class="secondary-btn" id="voiceExpenseBtn">
+              <i class="fa-solid fa-microphone" aria-hidden="true"></i> ভয়েস এন্ট্রি
+            </button>
+          </div>
+
           <div class="segmented-tabs" style="margin-bottom:10px;">
-            <button type="button" class="seg-tab active" data-exp-type="expense">খরচ (-)</button>
+            <button type="button" class="seg-tab active is-expense-active" data-exp-type="expense">খরচ (−)</button>
             <button type="button" class="seg-tab" data-exp-type="income">আয় (+)</button>
           </div>
+
           <form id="expenseForm">
             <div class="market-form-grid">
               <div class="field">
@@ -72,40 +96,72 @@
                 <input id="expenseDate" type="date" required>
               </div>
             </div>
+
             <div class="field">
               <label>খাত নির্বাচন করুন</label>
               <div class="category-chip-grid" id="expenseCategoryChips"></div>
             </div>
-            <div class="market-form-grid">
-              <div class="field">
-                <label for="expenseAmount">টাকার পরিমাণ (৳)</label>
-                <input id="expenseAmount" type="number" min="1" placeholder="যেমন: ১৫০০" required>
-              </div>
-              <div class="field">
-                <label for="expenseNote">নোট (ঐচ্ছিক)</label>
-                <input id="expenseNote" type="text" maxlength="100" placeholder="যেমন: ২ বস্তা ইউরিয়া">
-              </div>
+
+            <div class="field">
+              <label for="expenseAmount">টাকার পরিমাণ (৳)</label>
+              <input id="expenseAmount" type="number" min="1" placeholder="যেমন: ১৫০০" required>
+              <div class="quick-amt-row" id="quickAmountChips"></div>
             </div>
-            <button type="submit" class="primary-btn">হিসাব সংরক্ষণ করুন</button>
+
+            <div class="field">
+              <label for="expenseNote">বিবরণ / নোট (ঐচ্ছিক)</label>
+              <input id="expenseNote" type="text" maxlength="100" placeholder="যেমন: ২ বস্তা ইউরিয়া সার">
+            </div>
+
+            <button type="submit" class="primary-btn" id="expenseSubmitBtn">হিসাব সংরক্ষণ করুন</button>
+            <button type="button" class="secondary-btn" id="cancelExpenseEditBtn" style="width:100%;margin-top:8px;" hidden>সম্পাদনা বাতিল</button>
           </form>
         </div>
 
+        <!-- Visual Category Breakdown Chart -->
         <div class="panel">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap;">
-            <h3 style="margin:0;"><i class="fa-solid fa-list-check" aria-hidden="true"></i> হিসাবের তালিকা</h3>
-            <select id="expenseCropFilter" style="border:1.5px solid #e2e8f0;border-radius:10px;padding:6px 10px;font-size:12px;background:#f8fafc;">
-              <option value="all">সব ফসল</option>
-              <option value="বোরো ধান">বোরো ধান</option>
-              <option value="আমন ধান">আমন ধান</option>
-              <option value="আলু">আলু</option>
-              <option value="টমেটো">টমেটো</option>
-              <option value="ভুট্টা">ভুট্টা</option>
-            </select>
+          <h3><i class="fa-solid fa-chart-bar" aria-hidden="true"></i> খাতভিত্তিক খরচের চিত্র</h3>
+          <div id="expenseChartWrap"></div>
+        </div>
+
+        <!-- Smart Ledger List + Filters + Print/CSV/Share -->
+        <div class="panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+            <h3 style="margin:0;"><i class="fa-solid fa-list-check" aria-hidden="true"></i> হিসাবের খাতা</h3>
+            <button type="button" class="secondary-btn" id="clearSampleLedgerBtn" style="font-size:11px;padding:5px 9px;">নমুনা মুছে নতুন খাতা শুরু করুন</button>
           </div>
+
+          <div class="market-form-grid" style="margin-bottom:8px;">
+            <div class="field" style="margin:4px 0;">
+              <select id="expenseCropFilter" aria-label="ফসল ফিল্টার">
+                <option value="all">সব ফসল</option>
+                <option value="বোরো ধান">বোরো ধান</option>
+                <option value="আমন ধান">আমন ধান</option>
+                <option value="আলু">আলু</option>
+                <option value="টমেটো">টমেটো</option>
+                <option value="ভুট্টা">ভুট্টা</option>
+              </select>
+            </div>
+            <div class="field" style="margin:4px 0;">
+              <select id="expenseTimeFilter" aria-label="সময়কাল ফিল্টার">
+                <option value="all">সব সময়</option>
+                <option value="month">এই মাস</option>
+                <option value="week">এই সপ্তাহ</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field" style="margin:0 0 12px;">
+            <input id="expenseSearchInput" type="search" placeholder="হিসাব খুঁজুন (যেমন: সার, বীজ, সেচ)" aria-label="হিসাব খুঁজুন">
+          </div>
+
           <div id="expenseList"></div>
-          <button type="button" class="secondary-btn" id="shareLedgerBtn" style="width:100%;margin-top:8px;padding:11px;">
-            📲 হোয়াটসঅ্যাপ / SMS শেয়ার
-          </button>
+
+          <div class="ledger-footer-actions no-print">
+            <button type="button" class="secondary-btn" id="printLedgerBtn"><i class="fa-solid fa-print" aria-hidden="true"></i> প্রিন্ট / PDF</button>
+            <button type="button" class="secondary-btn" id="csvLedgerBtn"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> CSV</button>
+            <button type="button" class="secondary-btn" id="shareLedgerBtn"><i class="fa-solid fa-share-nodes" aria-hidden="true"></i> শেয়ার</button>
+          </div>
         </div>
       </main>
     </div>

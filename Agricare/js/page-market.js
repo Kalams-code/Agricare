@@ -1,5 +1,5 @@
 /* ==========================================================================
-   AgriCare — Farmer Marketplace (XSS-Safe, Fixed Image Bleed, Wholesale Ticker)
+   AgriCare — Farmer Marketplace (Overflow-Safe Wholesale Ticker + Expandable Table)
    ========================================================================== */
 (function (global) {
   'use strict';
@@ -72,17 +72,107 @@
   ];
 
   let activeFilter = 'all';
-  let activeListingId = null;
+  let activeWholesaleDistrict = 'all';
   let uploadedCleanPhoto = '';
+  let marqueeTimer = null;
+  let marqueePaused = false;
 
-  function renderTicker() {
-    const ticker = document.getElementById('marketTicker');
-    if (!ticker) return;
+  function renderWholesaleTicker() {
+    const track = document.getElementById('marketTickerTrack');
+    const toggleBtn = document.getElementById('wholesaleExpandBtn');
+    const tablePanel = document.getElementById('wholesaleTablePanel');
+    const prevBtn = document.getElementById('tickerPrevBtn');
+    const nextBtn = document.getElementById('tickerNextBtn');
+    if (!track) return;
+
+    const rates = global.AgriData?.WHOLESALE_RATES || [];
     const { el, clearNode } = global.Security;
-    clearNode(ticker);
-    ticker.appendChild(el('strong', { style: 'color:#fde047;flex-shrink:0;', text: '📈 দৈনিক পাইকারি দর:' }));
-    (global.AgriData?.WHOLESALE_RATES || []).forEach(r => {
-      ticker.appendChild(el('span', { className: 'ticker-pill', text: `${r.market} · ${r.crop}: ${r.price}` }));
+    clearNode(track);
+
+    rates.forEach(r => {
+      const trendIcon = r.trend === 'up' ? '↑' : r.trend === 'down' ? '↓' : '•';
+      track.appendChild(el('span', { className: 'wholesale-pill' }, [
+        el('strong', { style: 'color:#fde047;', text: r.district }),
+        el('span', { text: `${r.crop}:` }),
+        el('strong', { text: r.price }),
+        el('span', { style: 'opacity:0.9;', text: trendIcon })
+      ]));
+    });
+
+    // Gentle auto-scroll marquee that pauses immediately on hover/touch
+    const pauseMarquee = () => { marqueePaused = true; };
+    const resumeMarquee = () => { marqueePaused = false; };
+    track.addEventListener('mouseenter', pauseMarquee);
+    track.addEventListener('mouseleave', resumeMarquee);
+    track.addEventListener('touchstart', pauseMarquee, { passive: true });
+    track.addEventListener('touchend', () => setTimeout(resumeMarquee, 2500), { passive: true });
+
+    if (marqueeTimer) clearInterval(marqueeTimer);
+    marqueeTimer = setInterval(() => {
+      if (marqueePaused || !document.body.contains(track)) return;
+      if (track.scrollLeft + track.clientWidth >= track.scrollWidth - 4) {
+        track.scrollTo({ left: 0, behavior: 'smooth' });
+      } else {
+        track.scrollBy({ left: 1, behavior: 'auto' });
+      }
+    }, 35);
+
+    if (prevBtn) {
+      prevBtn.addEventListener('click', () => {
+        pauseMarquee();
+        track.scrollBy({ left: -180, behavior: 'smooth' });
+      });
+    }
+    if (nextBtn) {
+      nextBtn.addEventListener('click', () => {
+        pauseMarquee();
+        track.scrollBy({ left: 180, behavior: 'smooth' });
+      });
+    }
+
+    if (toggleBtn && tablePanel) {
+      toggleBtn.addEventListener('click', () => {
+        const nextOpen = tablePanel.hidden;
+        tablePanel.hidden = !nextOpen;
+        toggleBtn.setAttribute('aria-expanded', String(nextOpen));
+        toggleBtn.textContent = nextOpen ? 'তালিকা লুকান' : 'সব দর দেখুন';
+        if (nextOpen) renderWholesaleTable();
+      });
+    }
+  }
+
+  function renderWholesaleTable() {
+    const filterRow = document.getElementById('wholesaleDistrictFilters');
+    const tbody = document.getElementById('wholesaleTableBody');
+    if (!tbody || !filterRow) return;
+
+    const rates = global.AgriData?.WHOLESALE_RATES || [];
+    const districts = ['all', 'সিলেট', 'বগুড়া', 'ঢাকা', 'রংপুর', 'রাজশাহী'];
+    const { el, clearNode } = global.Security;
+
+    clearNode(filterRow);
+    districts.forEach(d => {
+      filterRow.appendChild(el('button', {
+        type: 'button',
+        className: `news-filter-pill${activeWholesaleDistrict === d ? ' active' : ''}`,
+        text: d === 'all' ? 'সব বাজার' : d,
+        onClick: () => {
+          activeWholesaleDistrict = d;
+          renderWholesaleTable();
+        }
+      }));
+    });
+
+    clearNode(tbody);
+    const filtered = rates.filter(r => activeWholesaleDistrict === 'all' || r.district === activeWholesaleDistrict);
+    filtered.forEach(r => {
+      const trendCls = r.trend === 'up' ? 'trend-up' : r.trend === 'down' ? 'trend-down' : 'trend-flat';
+      tbody.appendChild(el('tr', {}, [
+        el('td', { style: 'font-weight:700;', text: r.crop }),
+        el('td', { text: r.market }),
+        el('td', { style: 'font-weight:700;color:var(--green-dark);', text: r.price }),
+        el('td', { className: trendCls, text: r.trendLabel })
+      ]));
     });
   }
 
@@ -213,7 +303,6 @@
   function openListingDetail(id) {
     const listing = getListings().find(l => l.id === id);
     if (!listing) return;
-    activeListingId = id;
 
     const modal = document.getElementById('marketDetailModal');
     const body = document.getElementById('marketDetailBody');
@@ -267,27 +356,24 @@
       el('button', {
         type: 'button',
         className: 'secondary-btn',
-        text: isSaved ? '🔖 সংরক্ষিত' : '🔖 সেভ করুন',
         onClick: () => {
           const res = global.Storage.toggleMarketId('saved', listing.id);
           global.AppShell?.toast(res.active ? 'সংরক্ষণ করা হয়েছে' : 'সরিয়ে ফেলা হয়েছে', 'success');
           openListingDetail(listing.id);
         }
-      }),
+      }, [el('i', { className: 'fa-solid fa-bookmark', 'aria-hidden': 'true' }), isSaved ? ' সংরক্ষিত' : ' সেভ করুন']),
       el('button', {
         type: 'button',
         className: 'secondary-btn',
-        text: isAlert ? '🔔 অ্যালার্ট চালু' : '🔔 দর অ্যালার্ট',
         onClick: () => {
           const res = global.Storage.toggleMarketId('alerts', listing.id);
           global.AppShell?.toast(res.active ? 'অ্যালার্ট চালু হয়েছে' : 'অ্যালার্ট বন্ধ হয়েছে', 'success');
           openListingDetail(listing.id);
         }
-      }),
+      }, [el('i', { className: 'fa-solid fa-bell', 'aria-hidden': 'true' }), isAlert ? ' অ্যালার্ট চালু' : ' দর অ্যালার্ট']),
       el('button', {
         type: 'button',
         className: 'secondary-btn',
-        text: '📲 শেয়ার',
         onClick: async () => {
           const txt = `${listing.title} — ৳${listing.price}/${listing.unit} (${listing.location})`;
           if (navigator.clipboard) {
@@ -295,7 +381,7 @@
             global.AppShell?.toast('তথ্য কপি হয়েছে', 'success');
           }
         }
-      })
+      }, [el('i', { className: 'fa-solid fa-share-nodes', 'aria-hidden': 'true' }), ' শেয়ার'])
     ]);
 
     body.appendChild(media);
@@ -310,7 +396,7 @@
   }
 
   function initMarketPage() {
-    renderTicker();
+    renderWholesaleTicker();
     renderListings();
 
     const filterBtns = document.querySelectorAll('[data-market-filter]');
@@ -345,7 +431,6 @@
       searchInput.addEventListener('input', global.Security.debounce(renderListings, 200));
     }
 
-    // Create Listing Modal
     const openCreateBtn = document.getElementById('openCreateListingBtn');
     const createModal = document.getElementById('marketCreateModal');
     const closeCreateBtn = document.getElementById('closeCreateModalBtn');
@@ -363,12 +448,8 @@
       });
     }
 
-    if (closeCreateBtn && createModal) {
-      closeCreateBtn.addEventListener('click', () => { createModal.hidden = true; });
-    }
-    if (closeDetailBtn && detailModal) {
-      closeDetailBtn.addEventListener('click', () => { detailModal.hidden = true; });
-    }
+    if (closeCreateBtn && createModal) closeCreateBtn.addEventListener('click', () => { createModal.hidden = true; });
+    if (closeDetailBtn && detailModal) closeDetailBtn.addEventListener('click', () => { detailModal.hidden = true; });
 
     if (photoInput) {
       photoInput.addEventListener('change', async e => {

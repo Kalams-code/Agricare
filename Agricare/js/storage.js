@@ -179,33 +179,47 @@
   }
 
   function getSeedExpenses() {
+    const today = new Date().toISOString().slice(0, 10);
     return [
       {
         id: 'exp-seed-1',
         type: 'expense',
         crop: 'বোরো ধান',
-        category: 'সার',
-        amount: 3200,
-        date: '2026-12-02',
-        note: 'ইউরিয়া ও টিএসপি সার ক্রয়'
+        category: 'বীজ',
+        amount: 1600,
+        date: today,
+        note: 'সিলেট বোরো ব্রি ধান৮৯ বীজ (নমুনা)',
+        seed: true
       },
       {
         id: 'exp-seed-2',
         type: 'expense',
         crop: 'বোরো ধান',
-        category: 'সেচ',
-        amount: 1850,
-        date: '2026-12-08',
-        note: 'গভীর নলকূপ সেচ চার্জ'
+        category: 'সার',
+        amount: 3400,
+        date: today,
+        note: 'ইউরিয়া, টিএসপি ও পটাশ সার (নমুনা)',
+        seed: true
       },
       {
         id: 'exp-seed-3',
+        type: 'expense',
+        crop: 'বোরো ধান',
+        category: 'সেচ',
+        amount: 2200,
+        date: today,
+        note: 'বিদ্যুৎ/ডিজেল পাম্প সেচ চার্জ (নমুনা)',
+        seed: true
+      },
+      {
+        id: 'exp-seed-4',
         type: 'income',
-        crop: 'আলু',
+        crop: 'বোরো ধান',
         category: 'ফসল বিক্রি',
-        amount: 14500,
-        date: '2026-12-12',
-        note: 'পাইকারি বাজারে ১০ মণ আলু বিক্রি'
+        amount: 19800,
+        date: today,
+        note: '১৫ মণ বোরো ধান বিক্রি @ ৳১,৩২০ (নমুনা)',
+        seed: true
       }
     ];
   }
@@ -237,6 +251,31 @@
     localStorage.setItem(`${KEYS.EXPENSES}_init`, '1');
     writeEnvelope(KEYS.EXPENSES, list);
     return list;
+  }
+
+  function updateExpense(id, patch) {
+    const list = getExpenses().map(item => {
+      if (item.id !== id) return item;
+      return {
+        ...item,
+        type: patch.type === 'income' ? 'income' : 'expense',
+        crop: String(patch.crop || item.crop),
+        category: String(patch.category || item.category),
+        amount: Math.max(0, Number(patch.amount) || 0),
+        date: String(patch.date || item.date),
+        note: String(patch.note ?? item.note).trim().slice(0, 120),
+        seed: false
+      };
+    });
+    localStorage.setItem(`${KEYS.EXPENSES}_init`, '1');
+    writeEnvelope(KEYS.EXPENSES, list);
+    return list;
+  }
+
+  function clearAllExpenses() {
+    localStorage.setItem(`${KEYS.EXPENSES}_init`, '1');
+    writeEnvelope(KEYS.EXPENSES, []);
+    return [];
   }
 
   function deleteExpense(id) {
@@ -336,6 +375,8 @@
     deleteScanRecord,
     getExpenses,
     addExpense,
+    updateExpense,
+    clearAllExpenses,
     deleteExpense,
     getLoanChecklist,
     setLoanChecklistItem,

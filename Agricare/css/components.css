@@ -1526,4 +1526,498 @@
     background: #ffffff;
     padding: 0;
   }
+  .page {
+    padding-bottom: 0 !important;
+  }
+}
+
+/* ==========================================================================
+   UPGRADE 1: OVERFLOW-SAFE WHOLESALE TICKER & EXPANDABLE RATE TABLE
+   ========================================================================== */
+.wholesale-bar {
+  background: linear-gradient(135deg, #064e3b 0%, #065f46 100%);
+  color: #ecfdf5;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.wholesale-bar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px 4px;
+}
+
+.wholesale-bar-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: #fde047;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.wholesale-expand-btn {
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.wholesale-track-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.wholesale-nav-arrow {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: rgba(6, 78, 59, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  flex-shrink: 0;
+  margin: 0 4px;
+  z-index: 3;
+}
+
+.wholesale-track {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  padding: 6px 14px 10px;
+  scrollbar-width: none;
+  flex: 1;
+  min-width: 0;
+  mask-image: linear-gradient(to right, #000 0%, #000 92%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 92%, transparent 100%);
+}
+
+.wholesale-track::-webkit-scrollbar {
+  display: none;
+}
+
+.wholesale-pill {
+  scroll-snap-align: start;
+  flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  padding: 5px 11px;
+  border-radius: var(--radius-pill);
+  font-size: 11.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.wholesale-table-panel {
+  background: #ffffff;
+  color: var(--ink);
+  padding: 12px 14px;
+  border-top: 1px solid #d1fae5;
+}
+
+.wholesale-table-wrap {
+  overflow-x: auto;
+}
+
+.wholesale-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  margin-top: 8px;
+}
+
+.wholesale-table th,
+.wholesale-table td {
+  text-align: left;
+  padding: 8px 6px;
+  border-bottom: 1px solid #eef2ef;
+}
+
+.wholesale-table th {
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.trend-up { color: #b91c1c; font-weight: 700; }
+.trend-down { color: #059669; font-weight: 700; }
+.trend-flat { color: #64748b; font-weight: 700; }
+
+/* ==========================================================================
+   UPGRADE 2: NEWS FILTER TABS & TRUSTED PORTAL STRIP
+   ========================================================================== */
+.news-filter-row {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.news-filter-row::-webkit-scrollbar { display: none; }
+
+.news-filter-pill {
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+}
+
+.news-filter-pill.active {
+  background: var(--green-light);
+  border-color: var(--green);
+  color: var(--green-dark);
+}
+
+.news-publisher-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  font-size: 10.5px;
+  font-weight: 700;
+  background: #ecfdf5;
+  color: #065f46;
+  border: 1px solid #a7f3d0;
+}
+
+.news-publisher-badge.is-govt {
+  background: #e0f2fe;
+  color: #0369a1;
+  border-color: #bae6fd;
+}
+
+.news-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+
+.portal-strip-wrap {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #eef2ef;
+}
+
+.portal-strip-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--green-dark);
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.portal-strip {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+}
+
+.portal-strip::-webkit-scrollbar { display: none; }
+
+.portal-chip {
+  flex-shrink: 0;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  color: #065f46;
+  font-size: 11.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* ==========================================================================
+   UPGRADE 3: ADAPTIVE WEATHER HERO, SPRAY WINDOW, HOURLY & FLOOD GAUGE
+   ========================================================================== */
+.weather-hero {
+  border-radius: var(--radius-xl);
+  padding: 18px;
+  color: #ffffff;
+  margin-bottom: 14px;
+  box-shadow: var(--shadow);
+  background: linear-gradient(145deg, #059669 0%, #047857 55%, #ca8a04 100%);
+}
+
+.weather-hero.theme-sunny {
+  background: linear-gradient(145deg, #047857 0%, #059669 55%, #d97706 100%);
+}
+
+.weather-hero.theme-rain {
+  background: linear-gradient(145deg, #1e293b 0%, #0f172a 55%, #0369a1 100%);
+}
+
+.weather-hero.theme-fog {
+  background: linear-gradient(145deg, #0f766e 0%, #115e59 60%, #334155 100%);
+}
+
+.weather-hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.weather-hero-temp {
+  font-size: 36px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.weather-hero-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-top: 14px;
+}
+
+.weather-stat-pill {
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: var(--radius-md);
+  padding: 8px 4px;
+  text-align: center;
+}
+
+.weather-stat-pill span {
+  display: block;
+  font-size: 10px;
+  opacity: 0.88;
+}
+
+.weather-stat-pill strong {
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+.hourly-strip {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  scrollbar-width: none;
+}
+
+.hourly-strip::-webkit-scrollbar { display: none; }
+
+.hourly-card {
+  flex-shrink: 0;
+  min-width: 78px;
+  padding: 10px 8px;
+  border-radius: var(--radius-md);
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.hourly-card span { font-size: 11px; color: var(--muted); font-weight: 600; }
+.hourly-card strong { font-size: 14px; color: var(--green-dark); }
+.hourly-card small { font-size: 10.5px; color: var(--blue); font-weight: 700; }
+
+.temp-range-bar {
+  width: 64px;
+  height: 5px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #38bdf8, #f59e0b);
+  display: inline-block;
+}
+
+.flood-gauge-card {
+  background: #ffffff;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 14px;
+  margin-top: 12px;
+}
+
+.flood-gauge-meter {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin: 10px 0;
+}
+
+.flood-tier {
+  padding: 8px 4px;
+  border-radius: var(--radius-sm);
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  opacity: 0.35;
+  border: 1.5px solid transparent;
+}
+
+.flood-tier.tier-safe { background: #ecfdf5; color: #065f46; border-color: #a7f3d0; }
+.flood-tier.tier-warn { background: #fef3c7; color: #92400e; border-color: #fde68a; }
+.flood-tier.tier-danger { background: #fee2e2; color: #991b1b; border-color: #fecaca; }
+.flood-tier.active { opacity: 1; transform: scale(1.03); box-shadow: var(--shadow-sm); }
+
+/* ==========================================================================
+   UPGRADE 4: ACCORDIONS, 6-STEP TIMELINE & CHECKLIST PROGRESS
+   ========================================================================== */
+.accordion-card {
+  border: 1px solid #e2e8f0;
+  border-radius: var(--radius-md);
+  background: #fafcfb;
+  margin-bottom: 10px;
+  overflow: hidden;
+}
+
+.accordion-trigger {
+  width: 100%;
+  padding: 13px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
+  font-weight: 700;
+  color: var(--green-dark);
+}
+
+.accordion-body {
+  padding: 0 14px 14px;
+  border-top: 1px solid #eef2ef;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.step-timeline {
+  display: grid;
+  gap: 10px;
+  position: relative;
+}
+
+.step-item {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: #f8faf9;
+  border: 1px solid #d1fae5;
+}
+
+.step-badge {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--green);
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 13px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+/* ==========================================================================
+   UPGRADE 5: EXPENSES HERO, QUICK AMOUNTS & CATEGORY BREAKDOWN CHART
+   ========================================================================== */
+.ledger-hero {
+  border-radius: var(--radius-xl);
+  padding: 18px;
+  color: #ffffff;
+  background: linear-gradient(135deg, #064e3b 0%, #059669 100%);
+  margin-bottom: 14px;
+  box-shadow: var(--shadow);
+}
+
+.ledger-hero.is-loss {
+  background: linear-gradient(135deg, #991b1b 0%, #dc2626 100%);
+}
+
+.seg-tab.is-expense-active {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.seg-tab.is-income-active {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+.quick-amt-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.quick-amt-chip {
+  padding: 5px 10px;
+  border-radius: var(--radius-pill);
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #065f46;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.cat-bar-row {
+  margin-bottom: 10px;
+}
+
+.cat-bar-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.cat-bar-track {
+  height: 9px;
+  background: #e2e8f0;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.cat-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #059669, #10b981);
+  border-radius: 999px;
+  transition: width 0.35s ease;
+}
+
+.ledger-footer-actions {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 12px;
 }
