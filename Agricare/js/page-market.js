@@ -1,5 +1,5 @@
 /* ==========================================================================
-   AgriCare — Farmer Marketplace (Overflow-Safe Wholesale Ticker + Expandable Table)
+   AgriCare — Farmer Marketplace + Slow DAM Ticker + 64-District Price Table
    ========================================================================== */
 (function (global) {
   'use strict';
@@ -71,64 +71,312 @@
     }
   ];
 
+  const QUICK_DISTRICTS = ['all', 'সিলেট', 'সুনামগঞ্জ', 'বগুড়া', 'ঢাকা', 'রংপুর', 'রাজশাহী', 'চট্টগ্রাম'];
+  const CATEGORIES = ['সব পণ্য', 'চাল ও ধান', 'আলু ও পেঁয়াজ', 'সবজি', 'মসলা ও ডাল', 'তেল ও অন্যান্য'];
+
   let activeFilter = 'all';
-  let activeWholesaleDistrict = 'all';
   let uploadedCleanPhoto = '';
-  let marqueeTimer = null;
-  let marqueePaused = false;
 
-  function renderWholesaleTicker() {
+  // Live Wholesale/Retail Price Engine State
+  let livePriceResult = { items: [], sourceLabel: 'লোড হচ্ছে…', fetchedAt: Date.now(), isLive: false };
+  let priceType = 'wholesale'; // wholesale | retail
+  let selectedDivision = 'all';
+  let selectedDistrict = 'all';
+  let selectedCategory = 'সব পণ্য';
+  let searchQuery = '';
+
+  // Slow Ticker Animation State (~20px/sec via 0.35px/frame)
+  let tickerRafId = null;
+  let userPausedTicker = false;
+  let interactionPaused = false;
+  let resumeTimer = null;
+  let floatScrollPos = 0;
+
+  function renderSlowTickerPills(items) {
     const track = document.getElementById('marketTickerTrack');
-    const toggleBtn = document.getElementById('wholesaleExpandBtn');
-    const tablePanel = document.getElementById('wholesaleTablePanel');
-    const prevBtn = document.getElementById('tickerPrevBtn');
-    const nextBtn = document.getElementById('tickerNextBtn');
-    if (!track) return;
+    const viewport = document.getElementById('marketTickerViewport');
+    if (!track || !viewport) return;
 
-    const rates = global.AgriData?.WHOLESALE_RATES || [];
     const { el, clearNode } = global.Security;
     clearNode(track);
 
-    rates.forEach(r => {
-      const trendIcon = r.trend === 'up' ? '↑' : r.trend === 'down' ? '↓' : '•';
+    const scopeLabel = selectedDistrict !== 'all'
+      ? selectedDistrict
+      : selectedDivision !== 'all'
+        ? selectedDivision
+        : 'জাতীয়';
+
+    const listToShow = items.slice(0, 12);
+    listToShow.forEach(item => {
+      const proj = global.MarketPrices.projectPriceForScope(item, selectedDivision, selectedDistrict, priceType);
+      const trendIcon = item.trend === 'up' ? '↑' : item.trend === 'down' ? '↓' : '•';
       track.appendChild(el('span', { className: 'wholesale-pill' }, [
-        el('strong', { style: 'color:#fde047;', text: r.district }),
-        el('span', { text: `${r.crop}:` }),
-        el('strong', { text: r.price }),
+        el('strong', { style: 'color:#fde047;', text: scopeLabel }),
+        el('span', { text: `${item.nameBn}:` }),
+        el('strong', { text: proj.label }),
         el('span', { style: 'opacity:0.9;', text: trendIcon })
       ]));
     });
+  }
 
-    // Gentle auto-scroll marquee that pauses immediately on hover/touch
-    const pauseMarquee = () => { marqueePaused = true; };
-    const resumeMarquee = () => { marqueePaused = false; };
-    track.addEventListener('mouseenter', pauseMarquee);
-    track.addEventListener('mouseleave', resumeMarquee);
-    track.addEventListener('touchstart', pauseMarquee, { passive: true });
-    track.addEventListener('touchend', () => setTimeout(resumeMarquee, 2500), { passive: true });
+  function startSlowTickerLoop() {
+    const viewport = document.getElementById('marketTickerViewport');
+    const prevBtn = document.getElementById('tickerPrevBtn');
+    const nextBtn = document.getElementById('tickerNextBtn');
+    const pauseBtn = document.getElementById('tickerPauseBtn');
+    if (!viewport) return;
 
-    if (marqueeTimer) clearInterval(marqueeTimer);
-    marqueeTimer = setInterval(() => {
-      if (marqueePaused || !document.body.contains(track)) return;
-      if (track.scrollLeft + track.clientWidth >= track.scrollWidth - 4) {
-        track.scrollTo({ left: 0, behavior: 'smooth' });
-      } else {
-        track.scrollBy({ left: 1, behavior: 'auto' });
-      }
-    }, 35);
+    if (tickerRafId) cancelAnimationFrame(tickerRafId);
+
+    const pauseInteraction = () => {
+      interactionPaused = true;
+      if (resumeTimer) clearTimeout(resumeTimer);
+    };
+    const scheduleResume = () => {
+      if (resumeTimer) clearTimeout(resumeTimer);
+      resumeTimer = setTimeout(() => {
+        interactionPaused = false;
+        floatScrollPos = viewport.scrollLeft;
+      }, 3000);
+    };
+
+    viewport.addEventListener('pointerdown', pauseInteraction);
+    viewport.addEventListener('touchstart', pauseInteraction, { passive: true });
+    viewport.addEventListener('mouseenter', pauseInteraction);
+    viewport.addEventListener('focusin', pauseInteraction);
+
+    viewport.addEventListener('pointerup', scheduleResume);
+    viewport.addEventListener('touchend', scheduleResume, { passive: true });
+    viewport.addEventListener('mouseleave', scheduleResume);
+    viewport.addEventListener('focusout', scheduleResume);
 
     if (prevBtn) {
       prevBtn.addEventListener('click', () => {
-        pauseMarquee();
-        track.scrollBy({ left: -180, behavior: 'smooth' });
+        pauseInteraction();
+        viewport.scrollBy({ left: -200, behavior: 'smooth' });
+        scheduleResume();
       });
     }
     if (nextBtn) {
       nextBtn.addEventListener('click', () => {
-        pauseMarquee();
-        track.scrollBy({ left: 180, behavior: 'smooth' });
+        pauseInteraction();
+        viewport.scrollBy({ left: 200, behavior: 'smooth' });
+        scheduleResume();
       });
     }
+    if (pauseBtn) {
+      pauseBtn.addEventListener('click', () => {
+        userPausedTicker = !userPausedTicker;
+        pauseBtn.setAttribute('aria-pressed', String(userPausedTicker));
+        const icon = pauseBtn.querySelector('i');
+        if (icon) icon.className = `fa-solid ${userPausedTicker ? 'fa-play' : 'fa-pause'}`;
+      });
+    }
+
+    function step() {
+      if (!document.body.contains(viewport)) return;
+      if (!userPausedTicker && !interactionPaused) {
+        const maxScroll = viewport.scrollWidth - viewport.clientWidth;
+        if (maxScroll > 10) {
+          floatScrollPos += 0.35; // ~20px per second at 60fps
+          if (floatScrollPos >= maxScroll) {
+            floatScrollPos = 0;
+          }
+          viewport.scrollLeft = floatScrollPos;
+        }
+      } else {
+        floatScrollPos = viewport.scrollLeft;
+      }
+      tickerRafId = requestAnimationFrame(step);
+    }
+    tickerRafId = requestAnimationFrame(step);
+  }
+
+  function populateDivisionAndDistrictSelects() {
+    const divSel = document.getElementById('wholesaleDivisionSelect');
+    const distSel = document.getElementById('wholesaleDistrictSelect');
+    const map = global.AgriData?.BD_DIVISIONS_DISTRICTS || {};
+    const { el, clearNode } = global.Security;
+
+    if (divSel && !divSel.dataset.populated) {
+      clearNode(divSel);
+      divSel.appendChild(el('option', { value: 'all', text: 'সারা বাংলাদেশ (জাতীয়)' }));
+      Object.keys(map).forEach(div => {
+        divSel.appendChild(el('option', { value: div, text: `${div} বিভাগ` }));
+      });
+      divSel.dataset.populated = '1';
+      divSel.addEventListener('change', () => {
+        selectedDivision = divSel.value;
+        populateDistrictOptions();
+        syncTickerAndTable();
+      });
+    }
+
+    function populateDistrictOptions() {
+      if (!distSel) return;
+      clearNode(distSel);
+      distSel.appendChild(el('option', { value: 'all', text: selectedDivision === 'all' ? 'সব জেলা (জাতীয় গড়)' : `${selectedDivision} বিভাগের সব জেলা` }));
+      const districts = selectedDivision === 'all'
+        ? Object.values(map).flat()
+        : (map[selectedDivision] || []);
+      districts.forEach(d => {
+        distSel.appendChild(el('option', { value: d, text: d }));
+      });
+      const profileDist = global.Storage.getProfile().district;
+      if (selectedDivision !== 'all' && districts.includes(profileDist)) {
+        selectedDistrict = profileDist;
+        distSel.value = profileDist;
+      } else if (!districts.includes(selectedDistrict)) {
+        selectedDistrict = 'all';
+        distSel.value = 'all';
+      }
+    }
+
+    if (distSel && !distSel.dataset.populated) {
+      populateDistrictOptions();
+      distSel.dataset.populated = '1';
+      distSel.addEventListener('change', () => {
+        selectedDistrict = distSel.value;
+        syncTickerAndTable();
+      });
+    }
+  }
+
+  function renderTableFilters() {
+    const quickRow = document.getElementById('wholesaleQuickDistricts');
+    const catRow = document.getElementById('wholesaleCategoryChips');
+    const { el, clearNode } = global.Security;
+
+    if (quickRow) {
+      clearNode(quickRow);
+      QUICK_DISTRICTS.forEach(d => {
+        const active = (d === 'all' && selectedDistrict === 'all' && selectedDivision === 'all') || selectedDistrict === d;
+        quickRow.appendChild(el('button', {
+          type: 'button',
+          className: `news-filter-pill${active ? ' active' : ''}`,
+          text: d === 'all' ? 'সারা বাংলাদেশ' : d,
+          onClick: () => {
+            if (d === 'all') {
+              selectedDivision = 'all';
+              selectedDistrict = 'all';
+            } else {
+              selectedDivision = global.MarketPrices.findDivisionForDistrict(d);
+              selectedDistrict = d;
+            }
+            const divSel = document.getElementById('wholesaleDivisionSelect');
+            const distSel = document.getElementById('wholesaleDistrictSelect');
+            if (divSel) {
+              divSel.value = selectedDivision;
+              divSel.dispatchEvent(new Event('change'));
+            }
+            if (distSel) distSel.value = selectedDistrict;
+            syncTickerAndTable();
+          }
+        }));
+      });
+    }
+
+    if (catRow) {
+      clearNode(catRow);
+      CATEGORIES.forEach(cat => {
+        catRow.appendChild(el('button', {
+          type: 'button',
+          className: `news-filter-pill${selectedCategory === cat ? ' active' : ''}`,
+          text: cat,
+          onClick: () => {
+            selectedCategory = cat;
+            syncTickerAndTable();
+          }
+        }));
+      });
+    }
+  }
+
+  function renderWholesaleTable() {
+    const tbody = document.getElementById('wholesaleTableBody');
+    const sourceEl = document.getElementById('wholesaleSourceMeta');
+    const statusBadge = document.getElementById('wholesaleLiveBadge');
+    const speakBtn = document.getElementById('wholesaleSpeakBtn');
+    if (!tbody) return;
+
+    const { el, clearNode } = global.Security;
+    if (statusBadge) {
+      statusBadge.textContent = livePriceResult.isLive ? 'লাইভ DAM' : 'অফলাইন ক্যাশ';
+      statusBadge.className = `tag${livePriceResult.isLive ? '' : ' warning'}`;
+    }
+    if (sourceEl) {
+      const timeStr = new Date(livePriceResult.fetchedAt || Date.now()).toLocaleTimeString('bn-BD', { hour: '2-digit', minute: '2-digit' });
+      sourceEl.textContent = `সূত্র: ${livePriceResult.sourceLabel} · আপডেট: ${timeStr}`;
+    }
+
+    const marketLabel = selectedDistrict !== 'all'
+      ? selectedDistrict
+      : selectedDivision !== 'all'
+        ? `${selectedDivision} বিভাগ`
+        : 'সারা বাংলাদেশ';
+
+    const filtered = (livePriceResult.items || []).filter(item => {
+      const matchCat = selectedCategory === 'সব পণ্য' || item.category === selectedCategory;
+      const matchSearch = !searchQuery || item.nameBn.toLowerCase().includes(searchQuery.toLowerCase());
+      return matchCat && matchSearch;
+    });
+
+    clearNode(tbody);
+    if (!filtered.length) {
+      tbody.appendChild(el('tr', {}, [
+        el('td', { colspan: '4', style: 'text-align:center;color:var(--muted);padding:14px;', text: 'কোনো পণ্যের তথ্য পাওয়া যায়নি।' })
+      ]));
+      return;
+    }
+
+    const spokenSummary = [];
+    filtered.forEach(item => {
+      const proj = global.MarketPrices.projectPriceForScope(item, selectedDivision, selectedDistrict, priceType);
+      const trendCls = item.trend === 'up' ? 'trend-up' : item.trend === 'down' ? 'trend-down' : 'trend-flat';
+      const trendSymbol = item.trend === 'up' ? '↑ বাড়তি' : item.trend === 'down' ? '↓ কমতি' : '— স্থির';
+      if (spokenSummary.length < 4) {
+        spokenSummary.push(`${item.nameBn} ${proj.label}`);
+      }
+
+      tbody.appendChild(el('tr', {}, [
+        el('td', {}, [
+          el('strong', { style: 'display:block;font-size:12.5px;', text: item.nameBn }),
+          el('small', { style: 'font-size:10.5px;color:var(--muted);', text: item.category })
+        ]),
+        el('td', { style: 'font-size:11.5px;', text: marketLabel }),
+        el('td', { style: 'font-weight:700;color:var(--green-dark);', text: proj.label }),
+        el('td', { className: trendCls, text: item.change && item.change !== '০.০০%' ? `${trendSymbol} (${item.change})` : trendSymbol })
+      ]));
+    });
+
+    if (speakBtn) {
+      speakBtn.onclick = () => {
+        const modeWord = priceType === 'retail' ? 'খুচরা' : 'পাইকারি';
+        global.VoiceModule?.speakBengali(`${marketLabel} অঞ্চলের আজকের ${modeWord} বাজারদর: ${spokenSummary.join(', ')}`);
+      };
+    }
+  }
+
+  function syncTickerAndTable() {
+    renderTableFilters();
+    renderSlowTickerPills(livePriceResult.items || []);
+    const tablePanel = document.getElementById('wholesaleTablePanel');
+    if (tablePanel && !tablePanel.hidden) {
+      renderWholesaleTable();
+    }
+  }
+
+  async function initLiveWholesaleSection({ forceRefresh = false } = {}) {
+    livePriceResult = await global.MarketPrices.loadMarketPrices({ forceRefresh });
+    populateDivisionAndDistrictSelects();
+    syncTickerAndTable();
+  }
+
+  function wireWholesaleControls() {
+    const toggleBtn = document.getElementById('wholesaleExpandBtn');
+    const tablePanel = document.getElementById('wholesaleTablePanel');
+    const refreshBtn = document.getElementById('wholesaleRefreshBtn');
+    const searchInput = document.getElementById('wholesaleSearchInput');
 
     if (toggleBtn && tablePanel) {
       toggleBtn.addEventListener('click', () => {
@@ -139,43 +387,35 @@
         if (nextOpen) renderWholesaleTable();
       });
     }
-  }
 
-  function renderWholesaleTable() {
-    const filterRow = document.getElementById('wholesaleDistrictFilters');
-    const tbody = document.getElementById('wholesaleTableBody');
-    if (!tbody || !filterRow) return;
-
-    const rates = global.AgriData?.WHOLESALE_RATES || [];
-    const districts = ['all', 'সিলেট', 'বগুড়া', 'ঢাকা', 'রংপুর', 'রাজশাহী'];
-    const { el, clearNode } = global.Security;
-
-    clearNode(filterRow);
-    districts.forEach(d => {
-      filterRow.appendChild(el('button', {
-        type: 'button',
-        className: `news-filter-pill${activeWholesaleDistrict === d ? ' active' : ''}`,
-        text: d === 'all' ? 'সব বাজার' : d,
-        onClick: () => {
-          activeWholesaleDistrict = d;
-          renderWholesaleTable();
-        }
-      }));
+    document.querySelectorAll('[data-price-type]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        priceType = btn.dataset.priceType;
+        document.querySelectorAll('[data-price-type]').forEach(b => b.classList.toggle('active', b === btn));
+        syncTickerAndTable();
+      });
     });
 
-    clearNode(tbody);
-    const filtered = rates.filter(r => activeWholesaleDistrict === 'all' || r.district === activeWholesaleDistrict);
-    filtered.forEach(r => {
-      const trendCls = r.trend === 'up' ? 'trend-up' : r.trend === 'down' ? 'trend-down' : 'trend-flat';
-      tbody.appendChild(el('tr', {}, [
-        el('td', { style: 'font-weight:700;', text: r.crop }),
-        el('td', { text: r.market }),
-        el('td', { style: 'font-weight:700;color:var(--green-dark);', text: r.price }),
-        el('td', { className: trendCls, text: r.trendLabel })
-      ]));
-    });
+    if (searchInput) {
+      searchInput.addEventListener('input', global.Security.debounce(() => {
+        searchQuery = searchInput.value.trim();
+        renderWholesaleTable();
+      }, 180));
+    }
+
+    if (refreshBtn) {
+      refreshBtn.addEventListener('click', async () => {
+        if (!global.Security.rateLimit('dam_refresh', 1500)) return;
+        global.AppShell?.toast('কৃষি বিপণন অধিদপ্তর (DAM) থেকে লাইভ দর আনা হচ্ছে…');
+        await initLiveWholesaleSection({ forceRefresh: true });
+        global.AppShell?.toast('বাজারদর হালনাগাদ হয়েছে', 'success');
+      });
+    }
   }
 
+  /* ========================================================================
+     FARMER MARKETPLACE LISTINGS (Explore / Local / Sell / Buy / Mine)
+     ======================================================================== */
   function getListings() {
     return global.Storage.getMarketListings(DEMO_MARKET_LISTINGS);
   }
@@ -278,7 +518,7 @@
         }, [el('i', { className: 'fa-solid fa-trash', 'aria-hidden': 'true' })])
         : null;
 
-      const card = el('article', { className: 'market-card' }, [
+      container.appendChild(el('article', { className: 'market-card' }, [
         photoBox,
         el('div', { className: 'market-card-body' }, [
           el('p', { className: 'market-card-price', text: priceStr }),
@@ -294,9 +534,7 @@
           ]),
           el('div', { className: 'market-card-actions' }, [contactBtn, deleteBtn])
         ])
-      ]);
-
-      container.appendChild(card);
+      ]));
     });
   }
 
@@ -396,7 +634,9 @@
   }
 
   function initMarketPage() {
-    renderWholesaleTicker();
+    wireWholesaleControls();
+    startSlowTickerLoop();
+    initLiveWholesaleSection({ forceRefresh: false });
     renderListings();
 
     const filterBtns = document.querySelectorAll('[data-market-filter]');
@@ -415,18 +655,14 @@
     });
 
     if (moreBtn && moreMenu) {
-      moreBtn.addEventListener('click', () => {
-        moreMenu.hidden = !moreMenu.hidden;
-      });
+      moreBtn.addEventListener('click', () => { moreMenu.hidden = !moreMenu.hidden; });
     }
-
     if (searchBtn && searchWrap) {
       searchBtn.addEventListener('click', () => {
         searchWrap.hidden = !searchWrap.hidden;
         if (!searchWrap.hidden) searchInput?.focus();
       });
     }
-
     if (searchInput) {
       searchInput.addEventListener('input', global.Security.debounce(renderListings, 200));
     }
@@ -447,7 +683,6 @@
         createModal.hidden = false;
       });
     }
-
     if (closeCreateBtn && createModal) closeCreateBtn.addEventListener('click', () => { createModal.hidden = true; });
     if (closeDetailBtn && detailModal) closeDetailBtn.addEventListener('click', () => { detailModal.hidden = true; });
 

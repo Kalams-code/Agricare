@@ -13,7 +13,9 @@
     SCAN_RECORDS: 'agricare_v2_scan_records',
     EXPENSES: 'agricare_v2_expenses',
     LOAN_DOCS: 'agricare_v2_loan_docs',
-    NEWS_CACHE: 'agricare_v2_news_cache',
+    NEWS_CACHE: 'agri_news_cache_v4',
+    ARTICLE_CACHE: 'agri_full_articles_v4',
+    LIVE_MARKET_PRICES: 'agri_live_market_prices',
     WEATHER_CACHE: 'agricare_v2_weather_cache',
     MARKET_LISTINGS: 'agricare_v2_market_listings',
     MARKET_OWNER: 'agricare_v2_market_owner',
@@ -297,11 +299,41 @@
   }
 
   function getNewsCache() {
+    localStorage.removeItem('agricare_v2_news_cache');
+    localStorage.removeItem('agri_news_cache');
+    localStorage.removeItem('agri_news_cache_v3');
+    localStorage.removeItem('agri_article_cache');
+    localStorage.removeItem('agri_full_articles_v3');
     return readEnvelope(KEYS.NEWS_CACHE, d => d && Array.isArray(d.articles) && typeof d.fetchedAt === 'number', null);
   }
 
   function setNewsCache(articles) {
     writeEnvelope(KEYS.NEWS_CACHE, { fetchedAt: Date.now(), articles });
+  }
+
+  function getArticleCache(url) {
+    const cache = readEnvelope(KEYS.ARTICLE_CACHE, d => d && typeof d === 'object', {});
+    return cache[url] || null;
+  }
+
+  function setArticleCache(url, articleObj) {
+    const cache = readEnvelope(KEYS.ARTICLE_CACHE, d => d && typeof d === 'object', {});
+    const keys = Object.keys(cache);
+    if (keys.length >= 25) delete cache[keys[0]];
+    cache[url] = { fetchedAt: Date.now(), ...articleObj };
+    writeEnvelope(KEYS.ARTICLE_CACHE, cache);
+  }
+
+  function getLiveMarketPricesCache() {
+    return readEnvelope(
+      KEYS.LIVE_MARKET_PRICES,
+      d => d && typeof d === 'object' && Array.isArray(d.items) && typeof d.fetchedAt === 'number',
+      null
+    );
+  }
+
+  function setLiveMarketPricesCache(payload) {
+    writeEnvelope(KEYS.LIVE_MARKET_PRICES, { ...payload, fetchedAt: Date.now() });
   }
 
   function getWeatherCache(district) {
@@ -382,6 +414,10 @@
     setLoanChecklistItem,
     getNewsCache,
     setNewsCache,
+    getArticleCache,
+    setArticleCache,
+    getLiveMarketPricesCache,
+    setLiveMarketPricesCache,
     getWeatherCache,
     setWeatherCache,
     getMarketOwnerId,

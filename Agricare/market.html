@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#064e3b">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; img-src 'self' data: blob: https://images.unsplash.com; connect-src 'self'; object-src 'none'; base-uri 'self';">
-  <title>কৃষি বাজার ও পাইকারি দর | AgriCare</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; img-src 'self' data: blob: https://images.unsplash.com; connect-src 'self' http://localhost:3001 https://r.jina.ai https://api.allorigins.win https://data.humdata.org; object-src 'none'; base-uri 'self';">
+  <title>কৃষি বাজার ও লাইভ DAM পাইকারি দর | AgriCare</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -27,30 +27,70 @@
         </div>
       </header>
 
-      <!-- Overflow-Safe Wholesale Rate Reference Bar -->
+      <!-- Fix 1 & Fix 3: Non-Overlapping Slow Ticker + Live DAM 64-District Price Explorer -->
       <section class="wholesale-bar" id="wholesaleTickerWrap" aria-label="দৈনিক পাইকারি বাজারদর">
         <div class="wholesale-bar-head">
-          <span class="wholesale-bar-title">
-            <i class="fa-solid fa-chart-line" aria-hidden="true"></i>
-            <span>দৈনিক পাইকারি বাজারদর (আড়ত দর)</span>
-          </span>
+          <div style="display:flex;align-items:center;gap:7px;">
+            <span class="wholesale-bar-title">
+              <i class="fa-solid fa-chart-line" aria-hidden="true"></i>
+              <span>দৈনিক বাজারদর (DAM)</span>
+            </span>
+            <button type="button" class="ticker-pause-btn" id="tickerPauseBtn" aria-pressed="false" title="স্ক্রল বিরতি / চালু">
+              <i class="fa-solid fa-pause" aria-hidden="true"></i>
+            </button>
+          </div>
           <button type="button" class="wholesale-expand-btn" id="wholesaleExpandBtn" aria-expanded="false" aria-controls="wholesaleTablePanel">সব দর দেখুন</button>
         </div>
+
         <div class="wholesale-track-wrap">
           <button type="button" class="wholesale-nav-arrow" id="tickerPrevBtn" aria-label="বামে স্ক্রল করুন"><i class="fa-solid fa-angle-left" aria-hidden="true"></i></button>
-          <div class="wholesale-track" id="marketTickerTrack"></div>
+          <div class="ticker-viewport" id="marketTickerViewport">
+            <div class="wholesale-track" id="marketTickerTrack"></div>
+          </div>
           <button type="button" class="wholesale-nav-arrow" id="tickerNextBtn" aria-label="ডানে স্ক্রল করুন"><i class="fa-solid fa-angle-right" aria-hidden="true"></i></button>
         </div>
+
+        <!-- Expandable Nationwide & 64-District DAM Price Table -->
         <div class="wholesale-table-panel" id="wholesaleTablePanel" hidden>
-          <div class="news-filter-row" id="wholesaleDistrictFilters" style="margin-bottom:4px;"></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+            <div style="display:flex;align-items:center;gap:6px;">
+              <span class="tag" id="wholesaleLiveBadge">লাইভ DAM</span>
+              <button type="button" class="secondary-btn" id="wholesaleRefreshBtn" style="padding:4px 9px;font-size:11px;" aria-label="লাইভ আপডেট করুন">
+                <i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i> আপডেট
+              </button>
+            </div>
+            <button type="button" class="secondary-btn" id="wholesaleSpeakBtn" style="padding:4px 10px;font-size:11px;">
+              <i class="fa-solid fa-volume-high" aria-hidden="true"></i> বাজারদর শুনুন
+            </button>
+          </div>
+          <p id="wholesaleSourceMeta" class="muted" style="font-size:11px;margin-bottom:8px;">সূত্র: কৃষি বিপণন অধিদপ্তর (DAM)</p>
+
+          <div class="segmented-tabs" style="margin-bottom:8px;">
+            <button type="button" class="seg-tab active" data-price-type="wholesale">পাইকারি (Wholesale)</button>
+            <button type="button" class="seg-tab" data-price-type="retail">খুচরা (Retail)</button>
+          </div>
+
+          <div class="wholesale-controls-grid">
+            <select id="wholesaleDivisionSelect" aria-label="বিভাগ নির্বাচন করুন"></select>
+            <select id="wholesaleDistrictSelect" aria-label="জেলা নির্বাচন করুন"></select>
+          </div>
+
+          <div class="news-filter-row" id="wholesaleQuickDistricts" style="margin-bottom:6px;"></div>
+          <div class="news-filter-row" id="wholesaleCategoryChips" style="margin-bottom:8px;"></div>
+
+          <div class="market-search" style="margin-bottom:8px;">
+            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+            <input id="wholesaleSearchInput" type="search" placeholder="পণ্য খুঁজুন (যেমন: চাল, আলু, পেঁয়াজ)..." aria-label="পণ্য খুঁজুন">
+          </div>
+
           <div class="wholesale-table-wrap">
             <table class="wholesale-table">
               <thead>
                 <tr>
-                  <th>ফসল</th>
+                  <th>পণ্য ও মান</th>
                   <th>বাজার/জেলা</th>
-                  <th>পাইকারি দর (৳)</th>
-                  <th>প্রবণতা</th>
+                  <th>দাম (সর্বনিম্ন–সর্বোচ্চ ৳)</th>
+                  <th>পরিবর্তন</th>
                 </tr>
               </thead>
               <tbody id="wholesaleTableBody"></tbody>
@@ -158,6 +198,8 @@
   <script src="js/security.js"></script>
   <script src="js/storage.js"></script>
   <script src="js/data.js"></script>
+  <script src="js/voice.js"></script>
+  <script src="js/market-prices.js"></script>
   <script src="js/app-shell.js"></script>
   <script src="js/page-market.js"></script>
 </body>

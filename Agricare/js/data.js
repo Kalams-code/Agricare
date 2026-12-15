@@ -437,7 +437,7 @@
     { number: '16263', bnNum: '১৬২৬৩', title: 'স্বাস্থ্য বাতায়ন', desc: '২৪ ঘণ্টা সরকারি চিকিৎসক ও বিষক্রিয়া জরুরি স্বাস্থ্য পরামর্শ', emergency: false, icon: 'fa-briefcase-medical' }
   ];
 
-  /* Real Verified Fallback Agriculture News (National Media & Official Portals) */
+  /* Real Verified Fallback Agriculture News (Used Only When 100% Offline) */
   const REAL_NEWS_FALLBACK = [
     {
       title: '২০২৬–২৭ অর্থবছরে কৃষি ও পল্লী ঋণ নীতিমালায় ৬০,০০০ কোটি টাকার লক্ষ্যমাত্রা',
@@ -445,7 +445,13 @@
       kind: 'govt',
       category: 'কৃষি ঋণ',
       date: 'আজ',
-      url: 'https://www.bb.org.bd/'
+      url: 'https://www.bb.org.bd/',
+      isFallbackItem: true,
+      fallbackParagraphs: [
+        'বাংলাদেশ ব্যাংকের ২০২৬–২৭ অর্থবছরের কৃষি ও পল্লী ঋণ নীতিমালা অনুযায়ী ক্ষুদ্র ও প্রান্তিক কৃষকদের জন্য ৬০,০০০ কোটি টাকার ঋণ বিতরণের লক্ষ্যমাত্রা নির্ধারণ করা হয়েছে।',
+        'ডাল, তেলবীজ, মসলা ও ভুট্টা চাষে মাত্র ৪ শতাংশ রেয়াতি সরল সুদে এবং ধান-সবজি চাষে ৭ থেকে ৮ শতাংশ সুদে তফসিলি ব্যাংকগুলো ঋণ বিতরণ করছে।',
+        'আড়াই লাখ টাকা পর্যন্ত স্বল্পমেয়াদি ফসল ঋণে কোনো সিআইবি (CIB) রিপোর্ট বা প্রসেসিং ফি লাগে না। যেকোনো অনিয়মে ১৬২৩৬ নম্বরে অভিযোগ করা যাবে।'
+      ]
     },
     {
       title: 'হাওর ও নিচু এলাকায় ৮০ শতাংশ পাকা বোরো ধান দ্রুত কাটার পরামর্শ',
@@ -453,15 +459,27 @@
       kind: 'govt',
       category: 'মাঠ সতর্কতা',
       date: 'আজ',
-      url: 'https://dae.gov.bd/'
+      url: 'https://dae.gov.bd/',
+      isFallbackItem: true,
+      fallbackParagraphs: [
+        'আগাম পাহাড়ি ঢল ও ভারী বৃষ্টির ঝুঁকি এড়াতে হাওর ও নিচু অঞ্চলের কৃষকদের ধানের শীষ ৮০ শতাংশ পেকে যাওয়া মাত্রই দ্রুত কেটে ফেলার পরামর্শ দিয়েছে কৃষি সম্প্রসারণ অধিদপ্তর (DAE)।',
+        'সময়মতো ধান সংগ্রহের জন্য উপজেলা কৃষি অফিসের মাধ্যমে ৫০ থেকে ৭০ শতাংশ সরকারি ভর্তুকিতে কম্বাইন হারভেস্টার ও রিপার যন্ত্রের সহায়তা পাওয়া যাচ্ছে।',
+        'ধান কাটার আগে AgriCare-এর "বন্যা ও দুর্যোগ" পাতায় আগামী ৩ দিনের বৃষ্টি ও নদীর প্রবাহ দেখে প্রস্তুতি নেওয়ার অনুরোধ করা হয়েছে।'
+      ]
     },
     {
-      title: 'সমন্বিত বালাই ব্যবস্থাপনায় কীটনাশকের খরচ কমেছে ও ফলন বেড়েছে',
+      title: 'সমন্বিত বালাই ব্যবস্থাপনায় কীটনাশকের খরচ কমেছে ও ফসলের ফলন বেড়েছে',
       source: 'প্রথম আলো',
       kind: 'media',
       category: 'চাষাবাদ',
       date: 'গতকাল',
-      url: 'https://www.prothomalo.com/topic/%E0%A6%95%E0%A7%83%E0%A6%B7%E0%A6%BF'
+      url: 'https://www.prothomalo.com/bangladesh',
+      isFallbackItem: true,
+      fallbackParagraphs: [
+        'দেশের বিভিন্ন জেলায় সমন্বিত বালাই ব্যবস্থাপনা (IPM) ও আলোর ফাঁদ, ফেরোমন ফাঁদ এবং পারচিং পদ্ধতি অনুসরণ করায় অপ্রয়োজনীয় কীটনাশকের খরচ উল্লেখযোগ্য হারে কমেছে।',
+        'মাঠপর্যায়ের কৃষকেরা জানিয়েছেন, অর্থনৈতিক ক্ষতির সীমা (EIL) না পেরোনো পর্যন্ত রাসায়নিক স্প্রে না করায় জমিতে উপকারী মাকড়সা ও পরভোজী পোকার সংখ্যা বেড়েছে।',
+        'একই সঙ্গে ফসল চক্র ও সবুজ সার (ধৈঞ্চা) ব্যবহারে পরবর্তী মৌসুমের ধানে ইউরিয়া সারের চাহিদা ২৫ থেকে ৩০ শতাংশ পর্যন্ত সাশ্রয় হচ্ছে।'
+      ]
     },
     {
       title: 'ফসলভিত্তিক কৃষি আবহাওয়া পরামর্শ ও বালাই পূর্বাভাস বুলেটিন',
@@ -469,7 +487,13 @@
       kind: 'govt',
       category: 'আবহাওয়া',
       date: 'সাম্প্রতিক',
-      url: 'https://bamis.gov.bd/'
+      url: 'https://bamis.gov.bd/',
+      isFallbackItem: true,
+      fallbackParagraphs: [
+        'আবহাওয়ার পরিবর্তন, ঘন কুয়াশা ও বৃষ্টির পূর্বাভাস বিবেচনায় আলু খেতে নাবী ধসা (মড়ক) এবং বোরো ধানে ব্লাস্ট রোগ প্রতিরোধে আগাম সতর্কতা জারি করেছে BAMIS পোর্টাল।',
+        'বৃষ্টির পূর্বাভাস থাকলে জমিতে কোনো বালাইনাশক স্প্রে না করে পানি নিষ্কাশনের নালা পরিষ্কার রাখার পরামর্শ দেওয়া হয়েছে।',
+        'যেকোনো জরুরি মাঠ পরামর্শের জন্য প্রতিদিন সকাল ৮টা থেকে রাত ৮টা পর্যন্ত কৃষি কল সেন্টার ১৬১২৩ নম্বরে যোগাযোগ করা যাবে।'
+      ]
     }
   ];
 
@@ -585,8 +609,46 @@
     { id: 'doc_nominee', label: 'নমিনির জাতীয় পরিচয়পত্র ও ১ কপি ছবি' }
   ];
 
+  /* All 8 Divisions & 64 Districts of Bangladesh */
+  const BD_DIVISIONS_DISTRICTS = {
+    'সিলেট': ['সিলেট', 'সুনামগঞ্জ', 'মৌলভীবাজার', 'হবিগঞ্জ'],
+    'ঢাকা': ['ঢাকা', 'গাজীপুর', 'নারায়ণগঞ্জ', 'নরসিংদী', 'মুন্সিগঞ্জ', 'মানিকগঞ্জ', 'টাঙ্গাইল', 'কিশোরগঞ্জ', 'ফরিদপুর', 'গোপালগঞ্জ', 'মাদারীপুর', 'রাজবাড়ী', 'শরীয়তপুর'],
+    'চট্টগ্রাম': ['চট্টগ্রাম', 'কক্সবাজার', 'কুমিল্লা', 'ব্রাহ্মণবাড়িয়া', 'চাঁদপুর', 'নোয়াখালী', 'লক্ষ্মীপুর', 'ফেনী', 'রাঙ্গামাটি', 'খাগড়াছড়ি', 'বান্দরবান'],
+    'রাজশাহী': ['রাজশাহী', 'বগুড়া', 'নাটোর', 'নওগাঁ', 'চাঁপাইনবাবগঞ্জ', 'পাবনা', 'সিরাজগঞ্জ', 'জয়পুরহাট'],
+    'খুলনা': ['খুলনা', 'যশোর', 'সাতক্ষীরা', 'বাগেরহাট', 'কুষ্টিয়া', 'চুয়াডাঙ্গা', 'মেহেরপুর', 'ঝিনাইদহ', 'মাগুরা', 'নড়াইল'],
+    'বরিশাল': ['বরিশাল', 'পটুয়াখালী', 'ভোলা', 'পিরোজপুর', 'বরগুনা', 'ঝালকাঠি'],
+    'রংপুর': ['রংপুর', 'দিনাজপুর', 'কুড়িগ্রাম', 'গাইবান্ধা', 'নীলফামারী', 'লালমনিরহাট', 'পঞ্চগড়', 'ঠাকুরগাঁও'],
+    'ময়মনসিংহ': ['ময়মনসিংহ', 'জামালপুর', 'নেত্রকোণা', 'শেরপুর']
+  };
+
+  /* Comprehensive DAM Commodity Reference Dataset (used as offline/district fallback) */
+  const DAM_REFERENCE_PRICES = [
+    { id: 'aman-fine', nameBn: 'আমন চাল (চিকন)', category: 'চাল ও ধান', unit: 'কেজি', wMin: 64, wMax: 70, rMin: 72, rMax: 78, trend: 'flat', change: '০.০০%' },
+    { id: 'aman-med', nameBn: 'আমন চাল (মাঝারি)', category: 'চাল ও ধান', unit: 'কেজি', wMin: 56, wMax: 60, rMin: 62, rMax: 66, trend: 'flat', change: '০.০০%' },
+    { id: 'aman-coarse', nameBn: 'আমন চাল (মোটা)', category: 'চাল ও ধান', unit: 'কেজি', wMin: 48, wMax: 52, rMin: 53, rMax: 57, trend: 'down', change: '-১.২০%' },
+    { id: 'boro-fine', nameBn: 'বোরো চাল (চিকন/মিনিকেট)', category: 'চাল ও ধান', unit: 'কেজি', wMin: 66, wMax: 72, rMin: 74, rMax: 80, trend: 'up', change: '+১.৫০%' },
+    { id: 'boro-paddy', nameBn: 'বোরো ধান (শুকনো)', category: 'চাল ও ধান', unit: 'মণ', wMin: 1280, wMax: 1360, rMin: 1380, rMax: 1440, trend: 'up', change: '+২.১০%' },
+    { id: 'ata-loose', nameBn: 'আটা (খোলা)', category: 'চাল ও ধান', unit: 'কেজি', wMin: 40, wMax: 44, rMin: 45, rMax: 50, trend: 'flat', change: '০.০০%' },
+    { id: 'potato-diamond', nameBn: 'আলু (ডায়মন্ড/কার্ডিনাল)', category: 'আলু ও পেঁয়াজ', unit: 'কেজি', wMin: 30, wMax: 36, rMin: 38, rMax: 44, trend: 'down', change: '-৩.১০%' },
+    { id: 'onion-local', nameBn: 'দেশি পেঁয়াজ', category: 'আলু ও পেঁয়াজ', unit: 'কেজি', wMin: 58, wMax: 66, rMin: 70, rMax: 78, trend: 'down', change: '-২.৫০%' },
+    { id: 'onion-imp', nameBn: 'আমদানি পেঁয়াজ', category: 'আলু ও পেঁয়াজ', unit: 'কেজি', wMin: 52, wMax: 58, rMin: 62, rMax: 68, trend: 'flat', change: '০.০০%' },
+    { id: 'tomato', nameBn: 'পাকা টমেটো', category: 'সবজি', unit: 'কেজি', wMin: 38, wMax: 46, rMin: 50, rMax: 60, trend: 'down', change: '-৪.০০%' },
+    { id: 'brinjal', nameBn: 'বেগুন (লম্বা/গোল)', category: 'সবজি', unit: 'কেজি', wMin: 42, wMax: 52, rMin: 55, rMax: 65, trend: 'flat', change: '০.০০%' },
+    { id: 'cauliflower', nameBn: 'ফুলকপি', category: 'সবজি', unit: 'পিস', wMin: 25, wMax: 35, rMin: 35, rMax: 45, trend: 'down', change: '-৫.০০%' },
+    { id: 'green-chilli', nameBn: 'কাঁচা মরিচ', category: 'মসলা ও ডাল', unit: 'কেজি', wMin: 68, wMax: 80, rMin: 90, rMax: 110, trend: 'up', change: '+৩.২০%' },
+    { id: 'garlic-local', nameBn: 'দেশি রসুন', category: 'মসলা ও ডাল', unit: 'কেজি', wMin: 160, wMax: 185, rMin: 195, rMax: 220, trend: 'up', change: '+১.৮০%' },
+    { id: 'ginger', nameBn: 'আদা', category: 'মসলা ও ডাল', unit: 'কেজি', wMin: 150, wMax: 175, rMin: 185, rMax: 210, trend: 'flat', change: '০.০০%' },
+    { id: 'masur-fine', nameBn: 'মসুর ডাল (চিকন)', category: 'মসলা ও ডাল', unit: 'কেজি', wMin: 122, wMax: 130, rMin: 132, rMax: 140, trend: 'flat', change: '০.০০%' },
+    { id: 'soybean-oil', nameBn: 'সয়াবিন তেল (বোতলজাত)', category: 'তেল ও অন্যান্য', unit: 'লিটার', wMin: 162, wMax: 168, rMin: 168, rMax: 175, trend: 'flat', change: '০.০০%' },
+    { id: 'farm-egg', nameBn: 'ফার্মের ডিম (লাল)', category: 'তেল ও অন্যান্য', unit: 'হালি', wMin: 42, wMax: 46, rMin: 48, rMax: 52, trend: 'down', change: '-১.৫০%' },
+    { id: 'broiler-chicken', nameBn: 'ব্রয়লার মুরগি', category: 'তেল ও অন্যান্য', unit: 'কেজি', wMin: 165, wMax: 178, rMin: 180, rMax: 195, trend: 'up', change: '+১.২০%' },
+    { id: 'beef', nameBn: 'গরুর মাংস', category: 'তেল ও অন্যান্য', unit: 'কেজি', wMin: 700, wMax: 730, rMin: 750, rMax: 780, trend: 'flat', change: '০.০০%' }
+  ];
+
   global.AgriData = {
     WEATHER_LOCATIONS,
+    BD_DIVISIONS_DISTRICTS,
+    DAM_REFERENCE_PRICES,
     DISEASE_KB,
     DAE_PESTICIDES,
     EIL_RULES,

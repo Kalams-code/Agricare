@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#064e3b">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://unpkg.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; img-src 'self' data: blob: https://images.unsplash.com https://server.arcgisonline.com https://*.tile.openstreetmap.org; connect-src 'self' https://api.open-meteo.com https://api.rss2json.com https://api.allorigins.win https://nominatim.openstreetmap.org https://overpass-api.de; frame-src 'self' https://embed.windy.com; object-src 'none'; base-uri 'self';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://unpkg.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; img-src 'self' data: blob: https: http://localhost:3001 http://127.0.0.1:3001; connect-src 'self' http://localhost:3001 http://127.0.0.1:3001 https://r.jina.ai https://api.open-meteo.com https://flood-api.open-meteo.com https://api.rss2json.com https://api.allorigins.win https://nominatim.openstreetmap.org https://overpass-api.de; frame-src 'self' https://embed.windy.com; object-src 'none'; base-uri 'self';">
   <title>AgriCare (এগ্রিকেয়ার) | কৃষকের ডিজিটাল সহকারী</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -187,6 +187,26 @@
         <span class="nav-label" data-bn="প্রোফাইল" data-en="Profile">প্রোফাইল</span>
       </a>
     </nav>
+    <!-- In-App Full-Height News Reader Modal -->
+    <div id="newsReaderModal" class="news-reader-overlay" role="dialog" aria-modal="true" aria-label="সংবাদ পাঠক" hidden>
+      <header class="reader-topbar">
+        <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+          <button type="button" class="back-btn" id="readerBackBtn" aria-label="ফিরে যান"><i class="fa-solid fa-angle-left" aria-hidden="true"></i></button>
+          <div style="min-width:0;">
+            <span class="tag" id="readerPublisherBadge" style="background:rgba(255,255,255,0.2);color:#fff;">সংবাদ</span>
+            <span id="readerDate" style="display:block;font-size:10.5px;opacity:0.88;margin-top:2px;">—</span>
+          </div>
+        </div>
+        <div class="reader-tools">
+          <button type="button" class="reader-font-btn" id="readerFontMinus" aria-label="ফন্ট ছোট করুন">অ-</button>
+          <button type="button" class="reader-font-btn" id="readerFontPlus" aria-label="ফন্ট বড় করুন">অ+</button>
+          <button type="button" class="reader-font-btn" id="readerSpeakBtn"><i class="fa-solid fa-volume-high" aria-hidden="true"></i> সম্পূর্ণ শুনুন</button>
+          <button type="button" class="reader-font-btn" id="readerStopBtn" aria-label="থামান"><i class="fa-solid fa-stop" aria-hidden="true"></i></button>
+        </div>
+      </header>
+      <div class="reader-scroll-body" id="readerBody"></div>
+    </div>
+
     <div class="toast" id="toast"></div>
   </div>
 
