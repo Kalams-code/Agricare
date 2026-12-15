@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#064e3b">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; img-src 'self' data: blob:; connect-src 'self' https://nominatim.openstreetmap.org https://overpass-api.de; object-src 'none'; base-uri 'self';">
+  <title>কৃষি অফিস ও জরুরি হেল্পলাইন | AgriCare</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+  <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/components.css">
+</head>
+<body data-page="offices-helpline">
+  <div class="app">
+    <div class="page">
+      <header class="back-header">
+        <a class="back-btn" href="index.html" aria-label="হোমে ফিরুন"><i class="fa-solid fa-angle-left" aria-hidden="true"></i></a>
+        <div class="back-header-text">
+          <h1 class="back-title" data-bn="কৃষি অফিস ও হেল্পলাইন" data-en="DAE Offices & Helplines">কৃষি অফিস ও হেল্পলাইন</h1>
+          <p class="back-sub">যাচাইকৃত সরকারি নম্বর, DAE অফিস ও অনলাইন পোর্টাল</p>
+        </div>
+        <div class="header-mini-actions">
+          <button class="icon-btn" type="button" id="sunlightBtn" aria-pressed="false"><i class="fa-solid fa-sun" aria-hidden="true"></i></button>
+          <button class="icon-btn" type="button" id="langBtn">EN</button>
+        </div>
+      </header>
+
+      <main class="subpage-content">
+        <div class="segmented-tabs" role="tablist">
+          <button type="button" class="seg-tab active" data-dir-tab="helpline"><i class="fa-solid fa-phone" aria-hidden="true"></i> জরুরি হেল্পলাইন</button>
+          <button type="button" class="seg-tab" data-dir-tab="offices"><i class="fa-solid fa-building-columns" aria-hidden="true"></i> কৃষি অফিস (DAE)</button>
+        </div>
+
+        <!-- TAB 1: REAL VERIFIED HELPLINES -->
+        <section id="dirHelplineTab">
+          <div class="helpline-feature">
+            <span class="tag" style="background:rgba(255,255,255,0.2);color:#fff;">কৃষি তথ্য সার্ভিস (AIS)</span>
+            <h3 style="font-size:18px;margin-top:8px;">সরাসরি কৃষি বিশেষজ্ঞের সাথে কথা বলুন</h3>
+            <p style="font-size:12.5px;opacity:0.9;margin-top:4px;">প্রতিদিন সকাল ৮টা – রাত ৮টা (শুক্র, শনি ও সরকারি ছুটি ব্যতীত)</p>
+            <a class="helpline-primary-call" href="tel:16123">
+              <span class="helpline-primary-number">১৬১২৩</span>
+              <span class="tag">এখনই কল করুন 📞</span>
+            </a>
+          </div>
+
+          <div class="helpline-card-list" id="verifiedHelplineList"></div>
+        </section>
+
+        <!-- TAB 2: VERIFIED DAE DIRECTORY + LIVE OSM GPS LOOKUP -->
+        <section id="dirOfficesTab" hidden>
+          <div class="panel">
+            <h3><i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i> কাছাকাছি কৃষি অফিস খুঁজুন (GPS / OSM)</h3>
+            <p id="officeGpsStatus" class="muted" style="font-size:12px;margin-bottom:10px;">অফলাইন যাচাইকৃত তালিকা নিচে দেওয়া আছে। নিকটবর্তী অফিস ম্যাপে দেখতে নিচের বাটনে ট্যাপ করুন।</p>
+            <button type="button" class="primary-btn" id="findNearbyOfficeBtn">
+              <i class="fa-solid fa-location-dot" aria-hidden="true"></i> আমার বর্তমান অবস্থান থেকে খুঁজুন
+            </button>
+            <div id="osmOfficeResults" class="office-list" style="margin-top:12px;"></div>
+          </div>
+
+          <div class="panel">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;">
+              <h3 style="margin:0;"><i class="fa-solid fa-building-columns" aria-hidden="true"></i> যাচাইকৃত DAE অফিস</h3>
+              <select id="daeDistrictFilter" style="border:1.5px solid #e2e8f0;border-radius:10px;padding:5px 10px;font-size:12px;background:#f8fafc;">
+                <option value="all">সব জেলা</option>
+                <option value="সিলেট">সিলেট</option>
+                <option value="বগুড়া">বগুড়া</option>
+                <option value="ঢাকা">ঢাকা</option>
+              </select>
+            </div>
+            <div id="verifiedDaeList" class="office-list"></div>
+          </div>
+
+          <div class="panel">
+            <h3><i class="fa-solid fa-globe" aria-hidden="true"></i> সরকারি কৃষি পোর্টাল</h3>
+            <a class="office-service-link" href="https://dae.gov.bd/" target="_blank" rel="noopener noreferrer">
+              <i class="fa-solid fa-building-columns" style="color:var(--green);" aria-hidden="true"></i>
+              <span style="flex:1;"><strong style="display:block;">কৃষি সম্প্রসারণ অধিদপ্তর (DAE)</strong><small class="muted">dae.gov.bd</small></span>
+              <i class="fa-solid fa-arrow-up-right-from-square muted" aria-hidden="true"></i>
+            </a>
+            <a class="office-service-link" href="https://ais.gov.bd/" target="_blank" rel="noopener noreferrer">
+              <i class="fa-solid fa-book-open" style="color:var(--green);" aria-hidden="true"></i>
+              <span style="flex:1;"><strong style="display:block;">কৃষি তথ্য সার্ভিস (AIS)</strong><small class="muted">ais.gov.bd</small></span>
+              <i class="fa-solid fa-arrow-up-right-from-square muted" aria-hidden="true"></i>
+            </a>
+            <a class="office-service-link" href="https://dam.gov.bd/" target="_blank" rel="noopener noreferrer">
+              <i class="fa-solid fa-chart-line" style="color:var(--green);" aria-hidden="true"></i>
+              <span style="flex:1;"><strong style="display:block;">কৃষি বিপণন অধিদপ্তর (DAM)</strong><small class="muted">dam.gov.bd</small></span>
+              <i class="fa-solid fa-arrow-up-right-from-square muted" aria-hidden="true"></i>
+            </a>
+            <a class="office-service-link" href="https://bamis.gov.bd/" target="_blank" rel="noopener noreferrer">
+              <i class="fa-solid fa-cloud-sun" style="color:var(--green);" aria-hidden="true"></i>
+              <span style="flex:1;"><strong style="display:block;">কৃষি আবহাওয়া তথ্য সেবা (BAMIS)</strong><small class="muted">bamis.gov.bd</small></span>
+              <i class="fa-solid fa-arrow-up-right-from-square muted" aria-hidden="true"></i>
+            </a>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <nav class="bottom-nav" aria-label="মূল নেভিগেশন">
+      <a href="index.html" class="nav-item active" data-nav="home"><span class="nav-icon"><i class="fa-solid fa-house" aria-hidden="true"></i></span><span class="nav-label">হোম</span></a>
+      <a href="voice.html" class="nav-item" data-nav="voice"><span class="nav-icon"><i class="fa-solid fa-microphone" aria-hidden="true"></i></span><span class="nav-label">ভয়েস</span></a>
+      <a href="diagnose.html" class="nav-item" data-nav="diagnose"><span class="nav-icon"><i class="fa-solid fa-camera" aria-hidden="true"></i></span><span class="nav-label">স্ক্যান</span></a>
+      <a href="market.html" class="nav-item" data-nav="market"><span class="nav-icon"><i class="fa-solid fa-chart-column" aria-hidden="true"></i></span><span class="nav-label">বাজার</span></a>
+      <a href="profile.html" class="nav-item" data-nav="profile"><span class="nav-icon"><i class="fa-solid fa-user" aria-hidden="true"></i></span><span class="nav-label">প্রোফাইল</span></a>
+    </nav>
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <script src="js/security.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/app-shell.js"></script>
+  <script src="js/page-directory.js"></script>
+</body>
+</html>

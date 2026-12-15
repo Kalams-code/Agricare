@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#064e3b">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self';">
+  <title>সরকারি কৃষি ঋণ ও ফসল বীমা | AgriCare</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+  <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/components.css">
+</head>
+<body data-page="loans">
+  <div class="app">
+    <div class="page">
+      <header class="back-header">
+        <a class="back-btn" href="index.html" aria-label="হোমে ফিরুন"><i class="fa-solid fa-angle-left" aria-hidden="true"></i></a>
+        <div class="back-header-text">
+          <h1 class="back-title" data-bn="কৃষি ঋণ ও ফসল বীমা" data-en="Agri Loans & Insurance">কৃষি ঋণ ও ফসল বীমা</h1>
+          <p class="back-sub">বাংলাদেশ ব্যাংক ২০২৫–২৬ / ২০২৬–২৭ নীতিমালা ও কিস্তি হিসাব</p>
+        </div>
+        <div class="header-mini-actions">
+          <button class="icon-btn" type="button" id="sunlightBtn" aria-pressed="false"><i class="fa-solid fa-sun" aria-hidden="true"></i></button>
+          <button class="icon-btn" type="button" id="langBtn">EN</button>
+        </div>
+      </header>
+
+      <main class="subpage-content">
+        <!-- Verified Bangladesh Bank Schemes -->
+        <div class="panel">
+          <h3><i class="fa-solid fa-landmark" aria-hidden="true"></i> সরকারি রেয়াতি ও পুনঃঅর্থায়ন ঋণ</h3>
+          <div id="loanSchemesList"></div>
+        </div>
+
+        <!-- Farmers' Legal Rights -->
+        <div class="alert success">
+          <i class="fa-solid fa-scale-balanced" aria-hidden="true"></i>
+          <div>
+            <strong>কৃষকের আইনি অধিকার (বাংলাদেশ ব্যাংক):</strong><br>
+            • ২০২৬–২৭ অর্থবছরে জাতীয় কৃষি ঋণ লক্ষ্যমাত্রা <strong>৳৬০,০০০ কোটি</strong>।<br>
+            • <strong>৳২.৫০ লাখ</strong> পর্যন্ত স্বল্পমেয়াদি ফসল ঋণে কোনো CIB চার্জ বা রিপোর্ট লাগে না।<br>
+            • <strong>৳৫ লাখ / ৫ একর</strong> পর্যন্ত ফসল দায়বদ্ধতার বিপরীতে জামানত ছাড়াই ঋণ পাওয়া যায়।<br>
+            • নির্ধারিত সুদের বাইরে ব্যাংকের কোনো প্রসেসিং ফি বা গোপন চার্জ নেওয়া সম্পূর্ণ অবৈধ।
+          </div>
+        </div>
+
+        <!-- Interactive Loan Repayment Calculator -->
+        <div class="panel">
+          <h3><i class="fa-solid fa-calculator" aria-hidden="true"></i> কৃষি ঋণ সুদ ও কিস্তি ক্যালকুলেটর</h3>
+          <div class="field">
+            <label for="loanAmount">ঋণের পরিমাণ (৳)</label>
+            <input id="loanAmount" type="number" min="1000" step="1000" value="50000">
+          </div>
+          <div class="market-form-grid">
+            <div class="field">
+              <label for="loanRatePreset">সুদের হার</label>
+              <select id="loanRatePreset">
+                <option value="4">৪% রেয়াতি (ডাল/সরিষা/মসলা)</option>
+                <option value="7">৭% পুনঃঅর্থায়ন (ধান/সবজি)</option>
+                <option value="8">৮% সর্বোচ্চ কৃষি ঋণ</option>
+                <option value="custom">অন্যান্য (লিখুন)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="loanTenureMonths">মেয়াদ</label>
+              <select id="loanTenureMonths">
+                <option value="6">৬ মাস</option>
+                <option value="12" selected>১২ মাস (১ বছর)</option>
+                <option value="24">২৪ মাস (২ বছর)</option>
+              </select>
+            </div>
+          </div>
+          <div class="field" id="customRateWrap" hidden>
+            <label for="loanCustomRate">কাস্টম সুদের হার (%)</label>
+            <input id="loanCustomRate" type="number" min="0" max="30" step="0.5" value="6">
+          </div>
+          <button type="button" class="primary-btn" id="calcLoanBtn">হিসাব দেখুন</button>
+          <div id="loanCalcResult" class="result" style="background:transparent;border:none;padding:12px 0 0;box-shadow:none;"></div>
+        </div>
+
+        <!-- Interactive Bank Document Checklist -->
+        <div class="panel">
+          <h3><i class="fa-solid fa-clipboard-check" aria-hidden="true"></i> ব্যাংকে আবেদনের প্রয়োজনীয় কাগজপত্র</h3>
+          <p class="muted" style="font-size:12px;margin-bottom:10px;">আপনার সংগ্রহে থাকা কাগজগুলোতে টিক দিন (স্বয়ংক্রিয়ভাবে সেভ থাকবে):</p>
+          <div id="loanChecklistWrap"></div>
+        </div>
+
+        <!-- Crop & Weather-Index Insurance Guide -->
+        <div class="panel">
+          <h3><i class="fa-solid fa-umbrella" aria-hidden="true"></i> ফসল ও আবহাওয়া-ভিত্তিক বীমা (Weather-Index Insurance)</h3>
+          <p style="font-size:13px;line-height:1.6;color:var(--ink-secondary);">
+            অতিবৃষ্টি, পাহাড়ি ঢল বা খরায় ফসল নষ্ট হলে <strong>সাধারণ বীমা কর্পোরেশন</strong> ও পার্টনার এনজিও/ব্যাংকের আবহাওয়া-সূচক বীমায় ক্ষতিপূরণ পাওয়া যায়।<br>
+            • ক্ষতিগ্রস্ত জমি ও ফসলের <strong>AgriCare স্ক্যান বা তারিখযুক্ত ছবি</strong> প্রমাণ হিসেবে সংরক্ষণ করুন এবং ৪৮ ঘণ্টার মধ্যে স্থানীয় কৃষি অফিস (উপসহকারী কৃষি কর্মকর্তা) ও ব্যাংক শাখায় অবহিত করুন।
+          </p>
+        </div>
+      </main>
+    </div>
+
+    <nav class="bottom-nav" aria-label="মূল নেভিগেশন">
+      <a href="index.html" class="nav-item active" data-nav="home"><span class="nav-icon"><i class="fa-solid fa-house" aria-hidden="true"></i></span><span class="nav-label">হোম</span></a>
+      <a href="voice.html" class="nav-item" data-nav="voice"><span class="nav-icon"><i class="fa-solid fa-microphone" aria-hidden="true"></i></span><span class="nav-label">ভয়েস</span></a>
+      <a href="diagnose.html" class="nav-item" data-nav="diagnose"><span class="nav-icon"><i class="fa-solid fa-camera" aria-hidden="true"></i></span><span class="nav-label">স্ক্যান</span></a>
+      <a href="market.html" class="nav-item" data-nav="market"><span class="nav-icon"><i class="fa-solid fa-chart-column" aria-hidden="true"></i></span><span class="nav-label">বাজার</span></a>
+      <a href="profile.html" class="nav-item" data-nav="profile"><span class="nav-icon"><i class="fa-solid fa-user" aria-hidden="true"></i></span><span class="nav-label">প্রোফাইল</span></a>
+    </nav>
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <script src="js/security.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/app-shell.js"></script>
+  <script src="js/page-finance.js"></script>
+</body>
+</html>

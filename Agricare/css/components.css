@@ -1,0 +1,1529 @@
+/* ==========================================================================
+   AgriCare — Modular Components, Forms, Tabs, Scanner, Ledger, Maps & Modals
+   ========================================================================== */
+
+/* Panels, Forms & Buttons */
+.panel {
+  background: var(--card-bg);
+  border-radius: var(--radius-xl);
+  padding: 18px;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow);
+  border: 1px solid var(--border-subtle);
+  position: relative;
+}
+
+.panel h3 {
+  font-size: 15px;
+  font-weight: 700;
+  margin: 0 0 14px;
+  color: var(--green-dark);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.panel h3 i {
+  font-size: 16px;
+  color: var(--green);
+}
+
+.field {
+  margin: 12px 0;
+}
+
+.field label {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 600;
+  margin-bottom: 6px;
+  color: var(--ink-secondary);
+}
+
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  border: 1.5px solid #e2e8f0;
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  background: #f8fafc;
+  font-size: 14px;
+  color: var(--ink);
+  transition: var(--transition);
+}
+
+.field select {
+  cursor: pointer;
+  background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="%2364748b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>');
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  background-size: 16px;
+  padding-right: 40px;
+  appearance: none;
+}
+
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
+  border-color: var(--green);
+  background: #ffffff;
+  box-shadow: 0 0 0 4px rgba(5, 150, 105, 0.14);
+}
+
+.primary-btn {
+  width: 100%;
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, #059669 0%, #047857 100%);
+  color: var(--white);
+  padding: 14px 18px;
+  font-weight: 700;
+  font-size: 14px;
+  margin-top: 8px;
+  box-shadow: 0 4px 16px rgba(5, 150, 105, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  transition: var(--transition);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.primary-btn:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+
+.primary-btn:active {
+  transform: scale(0.98);
+}
+
+.primary-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none !important;
+}
+
+.secondary-btn {
+  background: var(--green-light);
+  color: var(--green-dark);
+  padding: 9px 14px;
+  border-radius: var(--radius-sm);
+  font-weight: 700;
+  font-size: 12.5px;
+  border: 1px solid #a7f3d0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: var(--transition);
+}
+
+.secondary-btn:hover {
+  background: #d1fae5;
+  border-color: #6ee7b7;
+}
+
+.danger-btn {
+  width: 100%;
+  border-radius: var(--radius-md);
+  background: #fef2f2;
+  color: #b91c1c;
+  border: 1.5px solid #fecaca;
+  padding: 13px 18px;
+  font-weight: 700;
+  font-size: 13.5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: var(--transition);
+}
+
+.danger-btn:hover {
+  background: #fee2e2;
+  border-color: #ef4444;
+}
+
+.result {
+  display: none;
+  background: linear-gradient(135deg, #ecfdf5 0%, #f0fdf4 100%);
+  border: 1px solid #a7f3d0;
+  border-radius: var(--radius-md);
+  padding: 16px;
+  margin-top: 14px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: #064e3b;
+  box-shadow: var(--shadow-sm);
+}
+
+.result.show {
+  display: block;
+  animation: slideIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes slideIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.muted {
+  color: var(--muted) !important;
+}
+
+.tag {
+  background: var(--green-light);
+  color: var(--green-dark);
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.tag.warning { background: #fef3c7; color: #92400e; }
+.tag.danger { background: #fee2e2; color: #991b1b; }
+.tag.info { background: #e0f2fe; color: #0369a1; }
+
+/* Segmented Tabs */
+.segmented-tabs {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 6px;
+  background: #e2ebe5;
+  padding: 5px;
+  border-radius: var(--radius-lg);
+  margin-bottom: 16px;
+}
+
+.seg-tab {
+  padding: 10px 8px;
+  border-radius: var(--radius-md);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-secondary);
+  text-align: center;
+  transition: var(--transition);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.seg-tab.active {
+  background: #ffffff;
+  color: var(--green-dark);
+  box-shadow: var(--shadow-sm);
+}
+
+/* ==========================================================================
+   ALERTS & WEATHER BANNERS
+   ========================================================================== */
+.alert {
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 13px;
+  line-height: 1.55;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow-sm);
+  border: 1px solid transparent;
+}
+
+.alert > i {
+  font-size: 19px;
+  line-height: 1.3;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.alert.warning {
+  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+  border-color: #fde68a;
+  border-left: 4px solid #f59e0b;
+  color: #92400e;
+}
+.alert.warning > i { color: #d97706; }
+
+.alert.danger {
+  background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
+  border-color: #fecaca;
+  border-left: 4px solid #ef4444;
+  color: #991b1b;
+}
+.alert.danger > i { color: #dc2626; }
+
+.alert.info {
+  background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+  border-color: #bae6fd;
+  border-left: 4px solid #0284c7;
+  color: #075985;
+}
+.alert.info > i { color: #0284c7; }
+
+.alert.success {
+  background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+  border-color: #a7f3d0;
+  border-left: 4px solid #059669;
+  color: #064e3b;
+}
+.alert.success > i { color: #059669; }
+
+.alert-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.alert-speak-btn {
+  margin-top: 8px;
+  padding: 5px 11px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.8);
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* ==========================================================================
+   AGRICULTURE NEWS SECTION (REAL LIVE + FALLBACK)
+   ========================================================================== */
+.news-section {
+  background: var(--card-bg);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xl);
+  padding: 18px;
+  margin: 4px 0 20px;
+  box-shadow: var(--shadow);
+}
+
+.news-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.news-heading h2 {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--green-dark);
+  margin: 0 0 3px;
+}
+
+.news-heading p {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 0;
+}
+
+.news-heading-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.news-live-tag {
+  background: #ecfdf5;
+  color: #065f46;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 10.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  border: 1px solid #a7f3d0;
+}
+
+.news-refresh-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #f1f5f9;
+  color: var(--green-dark);
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+}
+
+.news-list {
+  display: grid;
+  gap: 12px;
+}
+
+.news-card {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 13px;
+  border: 1px solid #eef2ef;
+  border-radius: var(--radius-md);
+  background: #fafcfb;
+  transition: var(--transition);
+}
+
+.news-card:hover {
+  background: #ffffff;
+  border-color: #a7f3d0;
+  box-shadow: 0 6px 18px rgba(6, 78, 59, 0.06);
+}
+
+.news-icon {
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  border-radius: 13px;
+  background: var(--green-light);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--green);
+  font-size: 18px;
+}
+
+.news-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.news-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.news-category {
+  font-weight: 700;
+  color: var(--green);
+}
+
+.news-copy h3 {
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.42;
+  margin: 0 0 4px;
+  color: var(--ink);
+}
+
+.news-copy p {
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 0;
+  color: #475569;
+}
+
+.news-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 7px;
+  color: var(--green);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* ==========================================================================
+   AI LEAF SCANNER, LASER ANIMATION, DOSAGE CALC & EIL
+   ========================================================================== */
+.upload-box {
+  border: 2px dashed #a7f3d0;
+  background: #f0fdf4;
+  border-radius: var(--radius-xl);
+  padding: 26px 16px;
+  text-align: center;
+  position: relative;
+  transition: var(--transition);
+  cursor: pointer;
+}
+
+.upload-box:hover {
+  border-color: var(--green);
+  background: #ecfdf5;
+}
+
+.upload-box input[type="file"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  width: 100%;
+  height: 100%;
+}
+
+.upload-box .upload-icon {
+  font-size: 32px;
+  color: var(--green);
+  display: block;
+  margin-bottom: 10px;
+}
+
+.scanner-stage {
+  position: relative;
+  margin: 14px auto 0;
+  max-width: 100%;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 2px solid #a7f3d0;
+  background: #064e3b;
+}
+
+.preview {
+  width: 100%;
+  max-height: 230px;
+  object-fit: cover;
+  display: block;
+}
+
+.scan-laser {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, transparent, #34d399, #a7f3d0, #34d399, transparent);
+  box-shadow: 0 0 18px 4px rgba(52, 211, 153, 0.8);
+  animation: leafScan 1.4s ease-in-out infinite;
+  z-index: 4;
+}
+
+@keyframes leafScan {
+  0% { top: 4%; }
+  50% { top: 94%; }
+  100% { top: 4%; }
+}
+
+.privacy-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #ecfdf5;
+  color: #065f46;
+  border: 1px solid #a7f3d0;
+  border-radius: var(--radius-pill);
+  padding: 5px 12px;
+  font-size: 11px;
+  font-weight: 700;
+  margin-top: 10px;
+}
+
+.demo-sample-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.demo-chip-btn {
+  padding: 9px 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid #d1fae5;
+  background: #f8faf9;
+  color: var(--green-dark);
+  font-size: 12px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  text-align: left;
+  transition: var(--transition);
+}
+
+.demo-chip-btn:hover {
+  background: var(--green-light);
+  border-color: var(--green);
+}
+
+.diag-card {
+  background: #ffffff;
+  border: 1px solid #a7f3d0;
+  border-radius: var(--radius-xl);
+  padding: 18px;
+  margin-top: 14px;
+  box-shadow: var(--shadow);
+}
+
+.diag-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.diag-title {
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--green-dark);
+}
+
+.diag-subtitle {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.confidence-track {
+  height: 8px;
+  background: #e2e8f0;
+  border-radius: 999px;
+  overflow: hidden;
+  margin: 8px 0 12px;
+}
+
+.confidence-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #059669, #10b981);
+  border-radius: 999px;
+}
+
+.remedy-tabs {
+  display: flex;
+  gap: 6px;
+  margin: 12px 0;
+}
+
+.remedy-tab {
+  flex: 1;
+  padding: 8px 6px;
+  border-radius: var(--radius-sm);
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink-secondary);
+}
+
+.remedy-tab.active {
+  background: var(--green-light);
+  border-color: var(--green);
+  color: var(--green-dark);
+}
+
+.remedy-box {
+  background: #f8faf9;
+  border: 1px solid #e2ebe5;
+  border-radius: var(--radius-md);
+  padding: 12px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.dosage-calc-box {
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background: #f0f9ff;
+  border: 1px solid #bae6fd;
+}
+
+.dosage-output {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.dosage-stat {
+  background: #ffffff;
+  border: 1px solid #bae6fd;
+  border-radius: var(--radius-sm);
+  padding: 10px;
+  text-align: center;
+}
+
+.dosage-stat span {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.dosage-stat strong {
+  font-size: 16px;
+  color: #0369a1;
+}
+
+.diag-action-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* EIL Counter */
+.eil-counter-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: #f8fafc;
+  border: 1.5px solid #e2e8f0;
+  border-radius: var(--radius-md);
+  padding: 10px 14px;
+}
+
+.eil-step-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--green-light);
+  color: var(--green-dark);
+  font-size: 18px;
+  font-weight: 800;
+  border: 1px solid #a7f3d0;
+  display: grid;
+  place-items: center;
+}
+
+.eil-count-val {
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--green-dark);
+}
+
+/* ==========================================================================
+   VOICE ASSISTANT UI
+   ========================================================================== */
+.voice-content {
+  padding: 16px 16px 0;
+}
+
+.voicebox {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 24px 18px;
+}
+
+.voice-hero-icon {
+  font-size: 36px;
+  color: var(--green);
+  margin-bottom: 4px;
+}
+
+.mic-btn {
+  height: 104px;
+  width: 104px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #059669 0%, #047857 100%);
+  color: var(--white);
+  font-size: 36px;
+  box-shadow: 0 0 0 14px #d1fae5, 0 0 0 28px #ecfdf5, 0 12px 30px rgba(5, 150, 105, 0.3);
+  margin: 22px auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: var(--transition);
+}
+
+.mic-btn.listening {
+  animation: micPulse 1.4s infinite;
+  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+}
+
+@keyframes micPulse {
+  0% { box-shadow: 0 0 0 14px rgba(239, 68, 68, 0.25), 0 0 0 28px rgba(239, 68, 68, 0.12); transform: scale(1); }
+  50% { box-shadow: 0 0 0 22px rgba(239, 68, 68, 0.35), 0 0 0 42px rgba(239, 68, 68, 0.08); transform: scale(1.06); }
+  100% { box-shadow: 0 0 0 14px rgba(239, 68, 68, 0.25), 0 0 0 28px rgba(239, 68, 68, 0.12); transform: scale(1); }
+}
+
+.voice-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 7px;
+  margin-top: 14px;
+}
+
+.voice-chip {
+  padding: 6px 11px;
+  border-radius: var(--radius-pill);
+  background: var(--green-light);
+  color: var(--green-dark);
+  border: 1px solid #a7f3d0;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.voice-input {
+  display: flex;
+  gap: 8px;
+  margin-top: 18px;
+  width: 100%;
+}
+
+.voice-input input {
+  flex: 1;
+  border: 1.5px solid #e2e8f0;
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  background: #ffffff;
+  font-size: 14px;
+}
+
+.voice-input button {
+  background: var(--green);
+  color: var(--white);
+  border-radius: var(--radius-md);
+  padding: 0 18px;
+  font-weight: 700;
+  font-size: 13.5px;
+}
+
+.tts-controls {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+/* ==========================================================================
+   MARKETPLACE & FIXED IMAGE BLEED
+   ========================================================================== */
+.market-topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 15px 18px;
+  background: #ffffff;
+  border-bottom: 1px solid #eef2ef;
+  position: sticky;
+  top: 0;
+  z-index: 25;
+}
+
+.market-topbar h1 {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--green-dark);
+}
+
+.market-top-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.market-top-actions button {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #f1f5f2;
+  color: var(--green-dark);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.market-ticker {
+  background: #064e3b;
+  color: #ecfdf5;
+  padding: 8px 14px;
+  font-size: 11.5px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  overflow-x: auto;
+  white-space: nowrap;
+  scrollbar-width: none;
+}
+
+.market-ticker::-webkit-scrollbar {
+  display: none;
+}
+
+.ticker-pill {
+  background: rgba(255, 255, 255, 0.14);
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.market-content {
+  padding: 14px 16px;
+}
+
+.market-tab-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 2px 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.market-tab-row::-webkit-scrollbar {
+  display: none;
+}
+
+.market-tab,
+.market-filter {
+  padding: 7px 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.market-tab.active,
+.market-filter.active {
+  border-color: var(--green);
+  background: var(--green-light);
+  color: var(--green-dark);
+  font-weight: 700;
+}
+
+.market-sell-tab {
+  background: linear-gradient(135deg, #059669 0%, #047857 100%);
+  color: var(--white);
+  border: none;
+  font-weight: 700;
+}
+
+.market-more-menu {
+  display: flex;
+  gap: 8px;
+  padding: 0 2px 12px;
+  overflow-x: auto;
+}
+
+.market-search {
+  position: relative;
+  margin-bottom: 12px;
+}
+
+.market-search i {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+}
+
+.market-search input {
+  width: 100%;
+  border: 1.5px solid #e2e8f0;
+  border-radius: var(--radius-md);
+  background: #ffffff;
+  padding: 11px 14px 11px 38px;
+  font-size: 13px;
+}
+
+.market-results-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 4px 2px 12px;
+}
+
+.market-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.market-card {
+  min-width: 0;
+  background: var(--card-bg);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+}
+
+/* Fixed image bleed: placeholder underneath, img on top */
+.market-photo {
+  height: 136px;
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(145deg, #ecfdf5, #d1fae5);
+  color: var(--green-dark);
+  cursor: pointer;
+}
+
+.market-placeholder {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--green-dark);
+}
+
+.market-placeholder i {
+  font-size: 30px;
+}
+
+.market-photo img {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.market-kind {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 2;
+  padding: 4px 8px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.95);
+  color: var(--green-dark);
+  font-size: 9.5px;
+  font-weight: 800;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.market-kind.buy {
+  color: var(--blue-dark);
+  background: rgba(240, 249, 255, 0.95);
+}
+
+.market-card-body {
+  padding: 11px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.market-card-price {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--green-dark);
+  margin-bottom: 4px;
+}
+
+.market-card-title {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.35;
+  margin-bottom: 6px;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.market-card-meta {
+  display: grid;
+  gap: 3px;
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 10.5px;
+}
+
+.market-card-meta span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.market-card-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: auto;
+}
+
+.market-contact {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 8px;
+  border-radius: var(--radius-sm);
+  background: var(--green);
+  color: var(--white);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.market-delete {
+  padding: 8px 10px;
+  border: 1px solid #fee2e2;
+  border-radius: var(--radius-sm);
+  background: #fef2f2;
+  color: var(--red);
+}
+
+.market-form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 12px;
+}
+
+/* ==========================================================================
+   WEATHER, FLOOD MAP & HAOR HARVEST METER
+   ========================================================================== */
+.weather-current-panel {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px;
+  background: linear-gradient(145deg, #ecfdf5 0%, #d1fae5 100%);
+  border: 1px solid #a7f3d0;
+  border-radius: var(--radius-xl);
+}
+
+.weather-current-icon {
+  width: 64px;
+  height: 64px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 18px;
+  background: #ffffff;
+  color: var(--green);
+  font-size: 30px;
+}
+
+.weather-day-row {
+  display: grid;
+  grid-template-columns: 1.2fr 36px 1fr 70px;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  padding: 8px 6px;
+  border-bottom: 1px solid #f1f5f2;
+}
+
+.weather-day-row:last-child { border-bottom: 0; }
+
+.risk-map-modes {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.risk-map-modes .secondary-btn.active {
+  background: var(--green);
+  color: #ffffff;
+  border-color: var(--green);
+}
+
+.risk-map {
+  width: 100%;
+  height: 360px;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: #e2e8f0;
+  border: 1px solid var(--border-subtle);
+}
+
+.risk-location-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.risk-location-row .field { flex: 1; margin: 0; }
+
+.risk-weather {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.risk-weather-stat {
+  padding: 11px 12px;
+  border-radius: var(--radius-md);
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
+.risk-weather-stat span { display: block; font-size: 11px; color: var(--muted); }
+.risk-weather-stat strong { font-size: 15px; color: var(--green-dark); }
+
+.risk-assessment {
+  margin-top: 12px;
+  padding: 13px;
+  border-radius: var(--radius-md);
+  background: #e0f2fe;
+  color: #0369a1;
+  font-size: 12.5px;
+  border-left: 4px solid #0284c7;
+}
+.risk-assessment.warning { background: #fef3c7; color: #92400e; border-left-color: #f59e0b; }
+.risk-assessment.danger { background: #fee2e2; color: #991b1b; border-left-color: #ef4444; }
+
+.haor-meter-box {
+  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+  border: 1px solid #fde68a;
+  border-radius: var(--radius-lg);
+  padding: 16px;
+}
+
+.haor-panicle-wrap {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 12px 0;
+}
+
+/* ==========================================================================
+   CALENDAR & ROTATION
+   ========================================================================== */
+.calendar-month-nav {
+  display: grid;
+  grid-template-columns: 40px 1fr 40px;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.calendar-month-nav h3 { justify-content: center; margin: 0; }
+
+.calendar-month-nav button {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--green-light);
+  color: var(--green-dark);
+  border: 1px solid #a7f3d0;
+  display: grid;
+  place-items: center;
+}
+
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.calendar-weekday {
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  padding: 6px 2px;
+}
+
+.calendar-day {
+  min-height: 50px;
+  padding: 6px 2px;
+  border-radius: var(--radius-sm);
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.calendar-day.today {
+  background: linear-gradient(135deg, #059669 0%, #047857 100%);
+  color: #ffffff;
+}
+
+.calendar-day small { font-size: 9px; opacity: 0.8; }
+
+.rotation-timeline {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.rotation-season-card {
+  border: 1px solid #d1fae5;
+  background: #f8faf9;
+  border-left: 4px solid var(--green);
+  border-radius: var(--radius-md);
+  padding: 12px;
+}
+
+/* ==========================================================================
+   EXPENSES LEDGER & LOANS
+   ========================================================================== */
+.ledger-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.ledger-summary-card {
+  background: #ffffff;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 12px 8px;
+  text-align: center;
+  box-shadow: var(--shadow-sm);
+}
+
+.ledger-summary-card span { display: block; font-size: 11px; color: var(--muted); font-weight: 600; }
+.ledger-summary-card strong { font-size: 15px; font-weight: 800; }
+
+.ratio-bar {
+  height: 10px;
+  background: #fee2e2;
+  border-radius: 999px;
+  overflow: hidden;
+  display: flex;
+  margin-bottom: 14px;
+}
+
+.ratio-bar-income {
+  background: #059669;
+  height: 100%;
+  transition: width 0.3s ease;
+}
+
+.category-chip-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 8px 0;
+}
+
+.cat-chip {
+  padding: 7px 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.cat-chip.active {
+  background: var(--green-light);
+  border-color: var(--green);
+  color: var(--green-dark);
+}
+
+.ledger-entry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #eef2ef;
+  border-radius: var(--radius-md);
+  background: #fafcfb;
+  margin-bottom: 8px;
+}
+
+.checklist-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: var(--radius-md);
+  margin-bottom: 8px;
+  cursor: pointer;
+}
+
+.checklist-item input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--green);
+}
+
+/* ==========================================================================
+   OFFICES & HELPLINES
+   ========================================================================== */
+.helpline-feature {
+  padding: 20px;
+  margin-bottom: 16px;
+  border-radius: var(--radius-xl);
+  color: var(--white);
+  background: linear-gradient(135deg, #059669 0%, #064e3b 100%);
+  box-shadow: 0 12px 30px rgba(6, 78, 59, 0.22);
+}
+
+.helpline-primary-call {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  border-radius: var(--radius-md);
+  background: #ffffff;
+  color: var(--green-dark);
+  margin-top: 12px;
+}
+
+.helpline-primary-number { font-size: 22px; font-weight: 900; }
+
+.helpline-card-list,
+.office-list {
+  display: grid;
+  gap: 10px;
+}
+
+.helpline-card {
+  display: grid;
+  grid-template-columns: 42px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid #eef2ef;
+  border-radius: var(--radius-lg);
+  background: #ffffff;
+  box-shadow: var(--shadow-sm);
+}
+
+.helpline-card-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: #fef3c7;
+  color: #d97706;
+  display: grid;
+  place-items: center;
+  font-size: 17px;
+}
+
+.helpline-card.is-emergency .helpline-card-icon {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.helpline-card-action {
+  padding: 7px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--green-light);
+  color: var(--green-dark);
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+.helpline-card.is-emergency .helpline-card-action {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.office-list-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 13px;
+  border: 1px solid #eef2ef;
+  border-radius: var(--radius-md);
+  background: #fafcfb;
+}
+
+.office-service-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid #f1f5f2;
+}
+
+.office-service-link:last-child { border-bottom: 0; }
+
+/* ==========================================================================
+   MODALS (CONSENT, DEALER-PROOF, LISTING DETAIL, PRESCRIPTION)
+   ========================================================================== */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.72);
+  backdrop-filter: blur(6px);
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 430px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: #ffffff;
+  border-radius: var(--radius-xl);
+  padding: 20px;
+  box-shadow: var(--shadow-lg);
+  color: var(--ink);
+}
+
+.dealer-proof-card {
+  border: 3px solid #064e3b;
+  background: #ffffff;
+}
+
+.dealer-generic-box {
+  background: #064e3b;
+  color: #ffffff;
+  padding: 18px;
+  border-radius: var(--radius-lg);
+  text-align: center;
+  margin: 14px 0;
+}
+
+.dealer-generic-box strong {
+  display: block;
+  font-size: 20px;
+  margin: 4px 0;
+}
+
+/* Profile & Records */
+.list-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid #f1f5f2;
+  font-size: 13.5px;
+}
+
+.list-row:last-child { border-bottom: 0; }
+
+.record-card {
+  border: 1px solid #e2e8f0;
+  border-radius: var(--radius-md);
+  padding: 12px;
+  background: #fafcfb;
+  margin-bottom: 10px;
+}
+
+.prescription-sheet {
+  border: 2px solid #064e3b;
+  border-radius: var(--radius-md);
+  padding: 16px;
+  background: #ffffff;
+}
+
+@media print {
+  .bottom-nav,
+  .back-header,
+  .no-print {
+    display: none !important;
+  }
+  .modal-backdrop {
+    position: static;
+    background: #ffffff;
+    padding: 0;
+  }
+}

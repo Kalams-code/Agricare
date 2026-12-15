@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#064e3b">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self';">
+  <title>বাংলা ভয়েস অ্যাসিস্ট্যান্ট | AgriCare</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+  <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/components.css">
+</head>
+<body data-page="voice">
+  <div class="app">
+    <div class="page">
+      <header class="back-header">
+        <a class="back-btn" href="index.html" aria-label="হোমে ফিরুন"><i class="fa-solid fa-angle-left" aria-hidden="true"></i></a>
+        <div class="back-header-text">
+          <h1 class="back-title" data-bn="বাংলা ভয়েস অ্যাসিস্ট্যান্ট" data-en="Bengali Voice AI">বাংলা ভয়েস অ্যাসিস্ট্যান্ট</h1>
+          <p class="back-sub">মুখের কথায় রোগ, সার ও ঋণ পরামর্শ (STT + TTS)</p>
+        </div>
+        <div class="header-mini-actions">
+          <button class="icon-btn" type="button" id="sunlightBtn" aria-pressed="false"><i class="fa-solid fa-sun" aria-hidden="true"></i></button>
+          <button class="icon-btn" type="button" id="langBtn">EN</button>
+        </div>
+      </header>
+
+      <main class="voice-content">
+        <div class="panel voicebox">
+          <i class="fa-solid fa-seedling voice-hero-icon" aria-hidden="true"></i>
+          <h3 style="justify-content:center;margin-top:8px;">কী জানতে চান?</h3>
+          <p style="font-size:12.5px;color:var(--muted);">মাইক্রোফোনে চাপ দিয়ে বাংলায় বলুন অথবা নিচের প্রশ্নগুলোতে ট্যাপ করুন।</p>
+
+          <button class="mic-btn" type="button" id="micBtn" aria-label="কথা বলা শুরু করুন">
+            <i class="fa-solid fa-microphone" aria-hidden="true"></i>
+          </button>
+          <p id="voiceStatus" style="font-size:12.5px;color:var(--green-dark);font-weight:700;">ট্যাপ করে কথা বলা শুরু করুন</p>
+
+          <div class="voice-chips" id="voiceChips"></div>
+
+          <div class="voice-input">
+            <input id="voiceText" type="text" placeholder="যেমন: ধানের পাতায় চোখের মতো দাগ" aria-label="কৃষি বিষয়ক প্রশ্ন লিখুন">
+            <button type="button" id="voiceAskBtn">জিজ্ঞাসা</button>
+          </div>
+
+          <div id="voiceResult" class="result" style="width:100%;text-align:left;"></div>
+        </div>
+      </main>
+    </div>
+
+    <nav class="bottom-nav" aria-label="মূল নেভিগেশন">
+      <a href="index.html" class="nav-item" data-nav="home"><span class="nav-icon"><i class="fa-solid fa-house" aria-hidden="true"></i></span><span class="nav-label">হোম</span></a>
+      <a href="voice.html" class="nav-item active" data-nav="voice"><span class="nav-icon"><i class="fa-solid fa-microphone" aria-hidden="true"></i></span><span class="nav-label">ভয়েস</span></a>
+      <a href="diagnose.html" class="nav-item" data-nav="diagnose"><span class="nav-icon"><i class="fa-solid fa-camera" aria-hidden="true"></i></span><span class="nav-label">স্ক্যান</span></a>
+      <a href="market.html" class="nav-item" data-nav="market"><span class="nav-icon"><i class="fa-solid fa-chart-column" aria-hidden="true"></i></span><span class="nav-label">বাজার</span></a>
+      <a href="profile.html" class="nav-item" data-nav="profile"><span class="nav-icon"><i class="fa-solid fa-user" aria-hidden="true"></i></span><span class="nav-label">প্রোফাইল</span></a>
+    </nav>
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <script src="js/security.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/voice.js"></script>
+  <script src="js/app-shell.js"></script>
+</body>
+</html>

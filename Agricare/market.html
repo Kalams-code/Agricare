@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#064e3b">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; img-src 'self' data: blob: https://images.unsplash.com; connect-src 'self'; object-src 'none'; base-uri 'self';">
+  <title>কৃষি বাজার ও পাইকারি দর | AgriCare</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+  <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/components.css">
+</head>
+<body data-page="market">
+  <div class="app">
+    <div class="page">
+      <header class="market-topbar">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <a href="index.html" class="back-btn" style="background:#f1f5f2;color:var(--green-dark);border-color:#e2e8f0;" aria-label="হোমে ফিরুন"><i class="fa-solid fa-angle-left" aria-hidden="true"></i></a>
+          <h1 data-bn="কৃষি বাজারদর" data-en="Marketplace">কৃষি বাজারদর</h1>
+        </div>
+        <div class="market-top-actions">
+          <button type="button" id="marketSearchToggle" aria-label="খুঁজুন"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
+          <button type="button" id="marketMoreBtn" aria-label="আরও ফিল্টার"><i class="fa-solid fa-ellipsis" aria-hidden="true"></i></button>
+        </div>
+      </header>
+
+      <!-- Wholesale Rate Reference Ticker -->
+      <div class="market-ticker" id="marketTicker" aria-label="দৈনিক পাইকারি বাজারদর"></div>
+
+      <main class="market-content">
+        <div class="market-tab-row" role="tablist">
+          <button class="market-tab market-sell-tab" type="button" id="openCreateListingBtn">+ বিজ্ঞাপন দিন</button>
+          <button class="market-tab active" type="button" data-market-filter="all">এক্সপ্লোর</button>
+          <button class="market-tab" type="button" data-market-filter="local">স্থানীয়</button>
+          <button class="market-tab" type="button" data-market-filter="sell">বিক্রি</button>
+          <button class="market-tab" type="button" data-market-filter="buy">কিনতে চাই</button>
+        </div>
+
+        <div class="market-more-menu" id="marketMoreMenu" hidden>
+          <button class="market-filter" type="button" data-market-filter="mine">আমার বিজ্ঞাপন</button>
+          <button class="market-filter" type="button" data-market-filter="all">সব দেখুন</button>
+        </div>
+
+        <div class="market-search" id="marketSearchWrap" hidden>
+          <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+          <input id="marketSearch" type="search" placeholder="ফসল, পণ্য বা এলাকা খুঁজুন" aria-label="বিজ্ঞাপন খুঁজুন">
+        </div>
+
+        <div class="market-results-heading">
+          <h3 style="font-size:14.5px;color:var(--green-dark);">সাম্প্রতিক ফসল ও পণ্য</h3>
+          <span id="marketCount" class="muted" style="font-size:11.5px;font-weight:700;">0টি বিজ্ঞাপন</span>
+        </div>
+        <div id="marketListings" class="market-grid" aria-live="polite"></div>
+      </main>
+    </div>
+
+    <!-- Listing Detail Modal -->
+    <div id="marketDetailModal" class="modal-backdrop" hidden>
+      <div class="modal-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <span class="tag">পণ্য বিস্তারিত</span>
+          <button type="button" class="secondary-btn" id="closeDetailModalBtn">বন্ধ করুন</button>
+        </div>
+        <div id="marketDetailBody"></div>
+      </div>
+    </div>
+
+    <!-- Create Listing Modal -->
+    <div id="marketCreateModal" class="modal-backdrop" hidden>
+      <div class="modal-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <h3 style="font-size:16px;color:var(--green-dark);"><i class="fa-solid fa-bullhorn" aria-hidden="true"></i> নতুন বিজ্ঞাপন</h3>
+          <button type="button" class="secondary-btn" id="closeCreateModalBtn">বাতিল</button>
+        </div>
+        <form id="marketListingForm">
+          <div class="market-form-grid">
+            <div class="field">
+              <label for="listingType">ধরন</label>
+              <select id="listingType" required>
+                <option value="sell">আমি বিক্রি করছি</option>
+                <option value="buy">আমি কিনতে চাই</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="listingCrop">ফসল</label>
+              <select id="listingCrop" required>
+                <option value="ধান">ধান</option>
+                <option value="আলু">আলু</option>
+                <option value="পেঁয়াজ">পেঁয়াজ</option>
+                <option value="টমেটো">টমেটো</option>
+                <option value="মরিচ">মরিচ</option>
+                <option value="ভুট্টা">ভুট্টা</option>
+                <option value="সবজি">সবজি</option>
+              </select>
+            </div>
+          </div>
+          <div class="field"><label for="listingTitle">শিরোনাম</label><input id="listingTitle" maxlength="70" placeholder="যেমন: খেতের টাটকা আলু বিক্রি হবে" required></div>
+          <div class="market-form-grid">
+            <div class="field"><label for="listingPrice">দাম (৳)</label><input id="listingPrice" type="number" min="0" step="1" placeholder="৪৫" required></div>
+            <div class="field"><label for="listingUnit">একক</label><select id="listingUnit"><option>কেজি</option><option>মণ</option><option>বস্তা</option></select></div>
+            <div class="field"><label for="listingQuantity">পরিমাণ</label><input id="listingQuantity" type="number" min="1" placeholder="৫০" required></div>
+            <div class="field"><label for="listingDistrict">জেলা</label><select id="listingDistrict"><option>সিলেট</option><option>সুনামগঞ্জ</option><option>বগুড়া</option><option>রাজশাহী</option><option>ঢাকা</option><option>খুলনা</option><option>রংপুর</option><option>বরিশাল</option><option>চট্টগ্রাম</option><option>কুড়িগ্রাম</option></select></div>
+          </div>
+          <div class="field"><label for="listingPhone">মোবাইল নম্বর</label><input id="listingPhone" type="tel" maxlength="18" placeholder="01XXXXXXXXX" required></div>
+          <div class="field"><label for="listingDescription">বিবরণ (ঐচ্ছিক)</label><textarea id="listingDescription" rows="2" maxlength="200" placeholder="মান ও সংগ্রহের সময় লিখুন"></textarea></div>
+          <div class="field">
+            <label for="listingPhoto">ছবি (EXIF/GPS স্বয়ংক্রিয়ভাবে মুছে যাবে)</label>
+            <input id="listingPhoto" type="file" accept="image/jpeg,image/png,image/webp">
+            <img id="marketPhotoPreview" style="width:100%;max-height:140px;object-fit:cover;border-radius:10px;margin-top:8px;" alt="প্রিভিউ" hidden>
+          </div>
+          <button class="primary-btn" type="submit">বিজ্ঞাপন প্রকাশ করুন</button>
+        </form>
+      </div>
+    </div>
+
+    <nav class="bottom-nav" aria-label="মূল নেভিগেশন">
+      <a href="index.html" class="nav-item" data-nav="home"><span class="nav-icon"><i class="fa-solid fa-house" aria-hidden="true"></i></span><span class="nav-label">হোম</span></a>
+      <a href="voice.html" class="nav-item" data-nav="voice"><span class="nav-icon"><i class="fa-solid fa-microphone" aria-hidden="true"></i></span><span class="nav-label">ভয়েস</span></a>
+      <a href="diagnose.html" class="nav-item" data-nav="diagnose"><span class="nav-icon"><i class="fa-solid fa-camera" aria-hidden="true"></i></span><span class="nav-label">স্ক্যান</span></a>
+      <a href="market.html" class="nav-item active" data-nav="market"><span class="nav-icon"><i class="fa-solid fa-chart-column" aria-hidden="true"></i></span><span class="nav-label">বাজার</span></a>
+      <a href="profile.html" class="nav-item" data-nav="profile"><span class="nav-icon"><i class="fa-solid fa-user" aria-hidden="true"></i></span><span class="nav-label">প্রোফাইল</span></a>
+    </nav>
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <script src="js/security.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/app-shell.js"></script>
+  <script src="js/page-market.js"></script>
+</body>
+</html>

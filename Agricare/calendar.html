@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#064e3b">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self';">
+  <title>বপন ক্যালেন্ডার ও ফসল চক্র | AgriCare</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+  <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/components.css">
+</head>
+<body data-page="calendar">
+  <div class="app">
+    <div class="page">
+      <header class="back-header">
+        <a class="back-btn" href="index.html" aria-label="হোমে ফিরুন"><i class="fa-solid fa-angle-left" aria-hidden="true"></i></a>
+        <div class="back-header-text">
+          <h1 class="back-title" data-bn="বপন, ফসল চক্র ও ক্যালেন্ডার" data-en="Calendar & Crop Rotation">বপন, ফসল চক্র ও ক্যালেন্ডার</h1>
+          <p class="back-sub">BRRI/BARI জাত, মাটি পুনরুদ্ধার ও বাংলা-ইংরেজি বর্ষপঞ্জি</p>
+        </div>
+        <div class="header-mini-actions">
+          <button class="icon-btn" type="button" id="sunlightBtn" aria-pressed="false"><i class="fa-solid fa-sun" aria-hidden="true"></i></button>
+          <button class="icon-btn" type="button" id="langBtn">EN</button>
+        </div>
+      </header>
+
+      <main class="subpage-content">
+        <div class="segmented-tabs" role="tablist">
+          <button type="button" class="seg-tab active" data-cal-tab="planting">বপন পরামর্শ</button>
+          <button type="button" class="seg-tab" data-cal-tab="rotation">ফসল চক্র</button>
+          <button type="button" class="seg-tab" data-cal-tab="calendars">বাংলা / ইংরেজি</button>
+        </div>
+
+        <!-- TAB 1: SMART PLANTING CALENDAR -->
+        <section id="calPlantingTab">
+          <div class="panel">
+            <h3><i class="fa-solid fa-seedling" aria-hidden="true"></i> স্মার্ট বপন ও জাত নির্বাচন</h3>
+            <div class="field">
+              <label for="crop">ফসল নির্বাচন করুন</label>
+              <select id="crop">
+                <option value="বোরো ধান">বোরো ধান</option>
+                <option value="আমন ধান">আমন ধান</option>
+                <option value="আলু">আলু</option>
+                <option value="টমেটো">টমেটো</option>
+                <option value="ভুট্টা">ভুট্টা</option>
+                <option value="মরিচ">মরিচ</option>
+                <option value="পেঁয়াজ">পেঁয়াজ</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="district">জেলা</label>
+              <select id="district">
+                <option value="সিলেট">সিলেট</option>
+                <option value="সুনামগঞ্জ">সুনামগঞ্জ</option>
+                <option value="বগুড়া">বগুড়া</option>
+                <option value="রাজশাহী">রাজশাহী</option>
+                <option value="ঢাকা">ঢাকা</option>
+                <option value="খুলনা">খুলনা</option>
+                <option value="রংপুর">রংপুর</option>
+                <option value="কুড়িগ্রাম">কুড়িগ্রাম</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="land">জমির ধরন</label>
+              <select id="land">
+                <option value="উঁচু জমি">উঁচু জমি</option>
+                <option value="মাঝারি জমি">মাঝারি জমি</option>
+                <option value="নিচু / হাওর জমি">নিচু / হাওর জমি</option>
+              </select>
+            </div>
+            <button type="button" class="primary-btn" id="plantAdviceBtn">বপন ও জাত পরামর্শ দেখুন</button>
+            <div id="plantResult" class="result"></div>
+          </div>
+        </section>
+
+        <!-- TAB 2: POST-HARVEST CROP ROTATION & SOIL RECOVERY -->
+        <section id="calRotationTab" hidden>
+          <div class="panel">
+            <h3><i class="fa-solid fa-recycle" aria-hidden="true"></i> পরবর্তী ফসল ও মাটির পুনরুদ্ধার</h3>
+            <p class="muted" style="font-size:12.5px;margin-bottom:10px;">আগের ফসল কাটার পর ডাল বা সবুজ সার (ধৈঞ্চা) চাষ করলে মাটির রোগচক্র ভেঙে যায় ও পরবর্তী ফসলে ২৫–৩০% ইউরিয়া সার সাশ্রয় হয়।</p>
+            <div class="field">
+              <label for="rotCrop">সদ্য কাটা ফসল</label>
+              <select id="rotCrop">
+                <option value="বোরো ধান">বোরো ধান</option>
+                <option value="আমন ধান">আমন ধান</option>
+                <option value="আলু">আলু</option>
+                <option value="টমেটো">টমেটো</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="rotSoil">মাটির ধরন</label>
+              <select id="rotSoil">
+                <option value="দোআঁশ">দোআঁশ</option>
+                <option value="বেলে-দোআঁশ">বেলে-দোআঁশ</option>
+                <option value="এঁটেল">এঁটেল</option>
+              </select>
+            </div>
+            <button type="button" class="primary-btn" id="rotationAdviceBtn">৩-মৌসুম ফসল চক্র দেখুন</button>
+          </div>
+          <div id="rotationResult" hidden></div>
+        </section>
+
+        <!-- TAB 3: INTERACTIVE BANGLA & ENGLISH CALENDARS -->
+        <section id="calInteractiveTab" hidden>
+          <div class="panel">
+            <div style="display:flex;gap:8px;margin-bottom:14px;">
+              <button type="button" class="secondary-btn active" id="calSwitchBn" style="flex:1;">বাংলা সন (সংশোধিত)</button>
+              <button type="button" class="secondary-btn" id="calSwitchEn" style="flex:1;">English (Gregorian)</button>
+            </div>
+            <div class="calendar-month-nav">
+              <button type="button" id="calPrevBtn" aria-label="আগের মাস"><i class="fa-solid fa-angle-left" aria-hidden="true"></i></button>
+              <h3 id="interactiveCalendarMonth">—</h3>
+              <button type="button" id="calNextBtn" aria-label="পরের মাস"><i class="fa-solid fa-angle-right" aria-hidden="true"></i></button>
+            </div>
+            <div id="interactiveCalendarGrid" class="calendar-grid"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <nav class="bottom-nav" aria-label="মূল নেভিগেশন">
+      <a href="index.html" class="nav-item active" data-nav="home"><span class="nav-icon"><i class="fa-solid fa-house" aria-hidden="true"></i></span><span class="nav-label">হোম</span></a>
+      <a href="voice.html" class="nav-item" data-nav="voice"><span class="nav-icon"><i class="fa-solid fa-microphone" aria-hidden="true"></i></span><span class="nav-label">ভয়েস</span></a>
+      <a href="diagnose.html" class="nav-item" data-nav="diagnose"><span class="nav-icon"><i class="fa-solid fa-camera" aria-hidden="true"></i></span><span class="nav-label">স্ক্যান</span></a>
+      <a href="market.html" class="nav-item" data-nav="market"><span class="nav-icon"><i class="fa-solid fa-chart-column" aria-hidden="true"></i></span><span class="nav-label">বাজার</span></a>
+      <a href="profile.html" class="nav-item" data-nav="profile"><span class="nav-icon"><i class="fa-solid fa-user" aria-hidden="true"></i></span><span class="nav-label">প্রোফাইল</span></a>
+    </nav>
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <script src="js/security.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/app-shell.js"></script>
+  <script src="js/page-tools.js"></script>
+</body>
+</html>

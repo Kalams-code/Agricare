@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#064e3b">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self';">
+  <title>আমার প্রোফাইল, রেকর্ড ও গোপনীয়তা | AgriCare</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+  <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/components.css">
+</head>
+<body data-page="profile">
+  <div class="app">
+    <div class="page">
+      <header class="back-header">
+        <a class="back-btn" href="index.html" aria-label="হোমে ফিরুন"><i class="fa-solid fa-angle-left" aria-hidden="true"></i></a>
+        <div class="back-header-text">
+          <h1 class="back-title" data-bn="আমার প্রোফাইল ও নিরাপত্তা" data-en="Profile & Privacy">আমার প্রোফাইল ও নিরাপত্তা</h1>
+          <p class="back-sub">অফলাইন রেকর্ড, সিঙ্ক কিউ ও ডেটা নিয়ন্ত্রণ</p>
+        </div>
+        <div class="header-mini-actions">
+          <button class="icon-btn" type="button" id="onlineStatusPill"><span class="status-dot"></span><span class="status-text">অনলাইন</span></button>
+          <button class="icon-btn" type="button" id="langBtn">EN</button>
+        </div>
+      </header>
+
+      <main class="subpage-content">
+        <div class="panel" style="text-align:center;">
+          <div style="width:76px;height:76px;border-radius:50%;margin:0 auto 10px;border:3px solid #a7f3d0;overflow:hidden;background:#ecfdf5;">
+            <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <circle cx="32" cy="32" r="30" fill="#ecfdf5"/>
+              <path d="M14 56c2-11 10-16 18-16s16 5 18 16" fill="#059669"/>
+              <path d="M25 40c2 4 12 4 14 0" stroke="#dc2626" stroke-width="3.5" stroke-linecap="round"/>
+              <circle cx="32" cy="27" r="10" fill="#d97706"/>
+              <circle cx="28.5" cy="26.5" r="1.3" fill="#0f172a"/>
+              <circle cx="35.5" cy="26.5" r="1.3" fill="#0f172a"/>
+              <path d="M29 31c1.8 1.8 4.2 1.8 6 0" stroke="#0f172a" stroke-width="1.5" stroke-linecap="round"/>
+              <path d="M12 21c6-9 34-9 40 0l-5 2H17l-5-2Z" fill="#eab308" stroke="#a16207" stroke-width="1.5"/>
+              <path d="M22 15c3-5 17-5 20 0" fill="#facc15" stroke="#a16207" stroke-width="1.2"/>
+            </svg>
+          </div>
+          <h2 id="profileName" style="font-size:18px;font-weight:800;">কৃষক ভাই</h2>
+          <p id="profileLocation" class="muted" style="font-size:12.5px;">সিলেট, বাংলাদেশ</p>
+        </div>
+
+        <!-- Edit Name & District -->
+        <div class="panel">
+          <h3><i class="fa-solid fa-user-pen" aria-hidden="true"></i> আমার তথ্য পরিবর্তন</h3>
+          <div class="field">
+            <label for="myName">কৃষকের নাম</label>
+            <input id="myName" type="text" maxlength="60" placeholder="আপনার নাম লিখুন">
+          </div>
+          <div class="field">
+            <label for="myDistrict">জেলা (আবহাওয়া, বন্যা ও বাজারদরে ব্যবহৃত)</label>
+            <select id="myDistrict">
+              <option value="সিলেট">সিলেট</option>
+              <option value="সুনামগঞ্জ">সুনামগঞ্জ</option>
+              <option value="বগুড়া">বগুড়া</option>
+              <option value="কুড়িগ্রাম">কুড়িগ্রাম</option>
+              <option value="রাজশাহী">রাজশাহী</option>
+              <option value="ঢাকা">ঢাকা</option>
+              <option value="খুলনা">খুলনা</option>
+              <option value="রংপুর">রংপুর</option>
+              <option value="বরিশাল">বরিশাল</option>
+              <option value="চট্টগ্রাম">চট্টগ্রাম</option>
+            </select>
+          </div>
+          <button type="button" class="primary-btn" id="saveProfileBtn">তথ্য সংরক্ষণ করুন</button>
+        </div>
+
+        <!-- Offline Scan Records & Sync Queue -->
+        <div class="panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;">
+            <h3 style="margin:0;"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> সংরক্ষিত স্ক্যান রেকর্ড</h3>
+            <button type="button" class="secondary-btn" id="syncPendingBtn">🔄 পেন্ডিং রেকর্ড সিঙ্ক করুন</button>
+          </div>
+          <div id="scanRecordsList"></div>
+        </div>
+
+        <!-- Privacy & Security Controls -->
+        <div class="panel">
+          <h3><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> গোপনীয়তা ও নিরাপত্তা নিয়ন্ত্রণ</h3>
+          <div class="list-row">
+            <span>EXIF / GPS মেটাডেটা স্ক্রাবার</span>
+            <span class="tag">সক্রিয় ✅</span>
+          </div>
+          <div class="list-row">
+            <span>XSS ও Magic-Byte সুরক্ষা</span>
+            <span class="tag">সক্রিয় ✅</span>
+          </div>
+          <div class="list-row">
+            <span>সম্মতি (Consent) স্ট্যাটাস</span>
+            <span id="privacyConsentStatus" class="tag info">—</span>
+          </div>
+          <div style="margin-top:12px;display:grid;gap:8px;">
+            <button type="button" class="secondary-btn" id="profileSunlightBtn" style="width:100%;padding:12px;">
+              ☀️ রোদ মোড (High-Contrast Mode) টগল করুন
+            </button>
+            <button type="button" class="danger-btn" id="wipeAllDataBtn">
+              🗑️ আমার সকল তথ্য মুছে ফেলুন (Delete All My Data)
+            </button>
+          </div>
+        </div>
+
+        <!-- Direct Helplines -->
+        <div class="panel">
+          <h3><i class="fa-solid fa-phone" aria-hidden="true"></i> সরাসরি হেল্পলাইন</h3>
+          <a class="list-row" href="tel:16123"><span>কৃষি কল সেন্টার (AIS)</span><span class="tag">১৬১২৩ 📞</span></a>
+          <a class="list-row" href="tel:3331"><span>কৃষক বন্ধু ফোন সেবা (DAE)</span><span class="tag">৩৩৩১ 📞</span></a>
+          <a class="list-row" href="tel:1090"><span>দুর্যোগ হেল্পলাইন</span><span class="tag">১০৯০ 📞</span></a>
+          <a class="list-row" href="tel:999"><span>জাতীয় জরুরি সেবা</span><span class="tag danger">৯৯৯ 📞</span></a>
+        </div>
+      </main>
+    </div>
+
+    <nav class="bottom-nav" aria-label="মূল নেভিগেশন">
+      <a href="index.html" class="nav-item" data-nav="home"><span class="nav-icon"><i class="fa-solid fa-house" aria-hidden="true"></i></span><span class="nav-label">হোম</span></a>
+      <a href="voice.html" class="nav-item" data-nav="voice"><span class="nav-icon"><i class="fa-solid fa-microphone" aria-hidden="true"></i></span><span class="nav-label">ভয়েস</span></a>
+      <a href="diagnose.html" class="nav-item" data-nav="diagnose"><span class="nav-icon"><i class="fa-solid fa-camera" aria-hidden="true"></i></span><span class="nav-label">স্ক্যান</span></a>
+      <a href="market.html" class="nav-item" data-nav="market"><span class="nav-icon"><i class="fa-solid fa-chart-column" aria-hidden="true"></i></span><span class="nav-label">বাজার</span></a>
+      <a href="profile.html" class="nav-item active" data-nav="profile"><span class="nav-icon"><i class="fa-solid fa-user" aria-hidden="true"></i></span><span class="nav-label">প্রোফাইল</span></a>
+    </nav>
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <script src="js/security.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/app-shell.js"></script>
+  <script src="js/page-directory.js"></script>
+</body>
+</html>

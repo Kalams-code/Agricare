@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#064e3b">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://unpkg.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; img-src 'self' data: blob: https://images.unsplash.com https://server.arcgisonline.com https://*.tile.openstreetmap.org; connect-src 'self' https://api.open-meteo.com https://api.rss2json.com https://nominatim.openstreetmap.org https://overpass-api.de; frame-src 'self' https://embed.windy.com; object-src 'none'; base-uri 'self';">
+  <title>AgriCare (এগ্রিকেয়ার) | কৃষকের ডিজিটাল সহকারী</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+  <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/components.css">
+</head>
+<body data-page="home">
+  <div class="app">
+    <div class="page">
+      <!-- Header -->
+      <header class="header-bg">
+        <div class="header-wave"></div>
+        <div class="topbar">
+          <a class="user-profile" href="profile.html" aria-label="প্রোফাইল খুলুন">
+            <div class="avatar" aria-hidden="true">
+              <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="32" cy="32" r="30" fill="#ecfdf5"/>
+                <path d="M14 56c2-11 10-16 18-16s16 5 18 16" fill="#059669"/>
+                <path d="M25 40c2 4 12 4 14 0" stroke="#dc2626" stroke-width="3.5" stroke-linecap="round"/>
+                <circle cx="32" cy="27" r="10" fill="#d97706"/>
+                <circle cx="28.5" cy="26.5" r="1.3" fill="#0f172a"/>
+                <circle cx="35.5" cy="26.5" r="1.3" fill="#0f172a"/>
+                <path d="M29 31c1.8 1.8 4.2 1.8 6 0" stroke="#0f172a" stroke-width="1.5" stroke-linecap="round"/>
+                <path d="M12 21c6-9 34-9 40 0l-5 2H17l-5-2Z" fill="#eab308" stroke="#a16207" stroke-width="1.5"/>
+                <path d="M22 15c3-5 17-5 20 0" fill="#facc15" stroke="#a16207" stroke-width="1.2"/>
+              </svg>
+            </div>
+            <div class="user-info">
+              <span class="user-greeting" data-bn="আসসালামু আলাইকুম" data-en="Assalamu Alaikum">আসসালামু আলাইকুম</span>
+              <span class="user-name" id="displayName">কৃষক ভাই</span>
+              <span class="user-district-sub"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> <span id="displayDistrict">সিলেট, বাংলাদেশ</span></span>
+            </div>
+          </a>
+          <div class="top-icons">
+            <button class="icon-btn" type="button" id="onlineStatusPill" title="অনলাইন / অফলাইন সিমুলেটর">
+              <span class="status-dot" aria-hidden="true"></span>
+              <span class="status-text">অনলাইন</span>
+            </button>
+            <button class="icon-btn" type="button" id="sunlightBtn" aria-pressed="false" title="রোদ মোড">
+              <i class="fa-solid fa-sun" aria-hidden="true"></i>
+              <span data-bn="রোদ" data-en="Sun">রোদ</span>
+            </button>
+            <button class="icon-btn" type="button" id="langBtn">EN</button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Content -->
+      <main class="content">
+        <!-- 3-Column Date & Live Temperature Strip -->
+        <div class="banner-wrap home-info-grid" aria-label="আজকের তারিখ ও তাপমাত্রা">
+          <a class="home-info-card" href="calendar.html#bangla" aria-label="বাংলা ক্যালেন্ডার খুলুন">
+            <i class="fa-solid fa-calendar-days home-info-icon" aria-hidden="true"></i>
+            <span class="home-info-label" data-bn="বাংলা তারিখ" data-en="Bangla Date">বাংলা তারিখ</span>
+            <strong class="home-info-value" id="banglaDate">—</strong>
+            <span class="home-info-meta">বাংলা সন</span>
+          </a>
+          <a class="home-info-card" href="weather-flood.html#forecast" aria-label="আগামী সাত দিনের আবহাওয়া দেখুন">
+            <i class="fa-solid fa-cloud-sun home-info-icon" aria-hidden="true"></i>
+            <span class="home-info-label" data-bn="তাপমাত্রা" data-en="Temperature">তাপমাত্রা</span>
+            <strong class="home-info-value home-temp-value"><span id="homeTemperature">—</span><small>°C</small></strong>
+            <span class="home-info-meta" id="homeWeatherLocation">লোড হচ্ছে</span>
+          </a>
+          <a class="home-info-card" href="calendar.html#english" aria-label="ইংরেজি ক্যালেন্ডার খুলুন">
+            <i class="fa-solid fa-calendar-day home-info-icon" aria-hidden="true"></i>
+            <span class="home-info-label" data-bn="ইংরেজি তারিখ" data-en="English Date">ইংরেজি তারিখ</span>
+            <strong class="home-info-value" id="englishDate">—</strong>
+            <span class="home-info-meta">Gregorian</span>
+          </a>
+        </div>
+
+        <!-- 10-Tile Launcher Grid -->
+        <div class="grid-container">
+          <a href="voice.html" class="grid-item">
+            <div class="grid-icon-wrap"><i class="fa-solid fa-microphone" aria-hidden="true"></i></div>
+            <span class="grid-label" data-bn="কথা বলুন" data-en="Voice AI">কথা বলুন</span>
+          </a>
+          <a href="diagnose.html" class="grid-item">
+            <div class="grid-icon-wrap"><i class="fa-solid fa-bug" aria-hidden="true"></i></div>
+            <span class="grid-label" data-bn="রোগ ও পোকা" data-en="AI Scan + EIL">রোগ ও পোকা</span>
+          </a>
+          <a href="verifier.html" class="grid-item">
+            <div class="grid-icon-wrap"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i></div>
+            <span class="grid-label" data-bn="বালাইনাশক যাচাই" data-en="AP Verifier">বালাইনাশক যাচাই</span>
+          </a>
+          <a href="market.html" class="grid-item">
+            <div class="grid-icon-wrap"><i class="fa-solid fa-chart-column" aria-hidden="true"></i></div>
+            <span class="grid-label" data-bn="বাজারদর" data-en="Market">বাজারদর</span>
+          </a>
+          <a href="calendar.html" class="grid-item">
+            <div class="grid-icon-wrap"><i class="fa-solid fa-seedling" aria-hidden="true"></i></div>
+            <span class="grid-label" data-bn="বপন ও ফসল চক্র" data-en="Crop Plan">বপন ও ফসল চক্র</span>
+          </a>
+          <a href="weather-flood.html#flood" class="grid-item">
+            <div class="grid-icon-wrap"><i class="fa-solid fa-cloud-showers-heavy" aria-hidden="true"></i></div>
+            <span class="grid-label" data-bn="বন্যা ও দুর্যোগ" data-en="Flood & Haor">বন্যা ও দুর্যোগ</span>
+          </a>
+          <a href="expenses.html" class="grid-item">
+            <div class="grid-icon-wrap"><i class="fa-solid fa-wallet" aria-hidden="true"></i></div>
+            <span class="grid-label" data-bn="খরচের হিসাব" data-en="Expenses">খরচের হিসাব</span>
+          </a>
+          <a href="loans.html" class="grid-item">
+            <div class="grid-icon-wrap"><i class="fa-solid fa-landmark" aria-hidden="true"></i></div>
+            <span class="grid-label" data-bn="ঋণ ও বীমা" data-en="Agri Loans">ঋণ ও বীমা</span>
+          </a>
+          <a href="offices-helpline.html#offices" class="grid-item">
+            <div class="grid-icon-wrap"><i class="fa-solid fa-building-columns" aria-hidden="true"></i></div>
+            <span class="grid-label" data-bn="কৃষি অফিস" data-en="DAE Office">কৃষি অফিস</span>
+          </a>
+          <a href="offices-helpline.html#helpline" class="grid-item">
+            <div class="grid-icon-wrap"><i class="fa-solid fa-phone" aria-hidden="true"></i></div>
+            <span class="grid-label" data-bn="হেল্পলাইন" data-en="Helpline">হেল্পলাইন</span>
+          </a>
+        </div>
+
+        <!-- Real Dynamic Weather Alert Banner -->
+        <div id="homeWeatherAlert" class="alert info" aria-live="polite">
+          <i class="fa-solid fa-cloud-sun" aria-hidden="true"></i>
+          <div class="alert-body">লাইভ আবহাওয়া সতর্কতা লোড হচ্ছে…</div>
+        </div>
+
+        <!-- Real Bangladesh Agriculture News Section -->
+        <section class="news-section" aria-labelledby="newsTitle">
+          <div class="news-heading">
+            <div>
+              <h2 id="newsTitle" data-bn="আপনার জন্য কৃষি সংবাদ" data-en="Bangladesh Agri News">আপনার জন্য কৃষি সংবাদ</h2>
+              <p data-bn="বাংলাদেশ কৃষি, আবহাওয়া ও বাজারদর হালনাগাদ" data-en="Live & verified agricultural updates">বাংলাদেশ কৃষি, আবহাওয়া ও বাজারদর হালনাগাদ</p>
+            </div>
+            <div class="news-heading-actions">
+              <span class="news-live-tag" id="newsSourceTag">লাইভ সংবাদ</span>
+              <button class="news-refresh-btn" type="button" id="newsRefreshBtn" aria-label="সংবাদ রিফ্রেশ করুন">
+                <i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
+          <div class="news-list" id="newsList" aria-live="polite">
+            <p class="muted" style="text-align:center;padding:12px;">সংবাদ লোড হচ্ছে…</p>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Bottom Nav -->
+    <nav class="bottom-nav" aria-label="মূল নেভিগেশন">
+      <a href="index.html" class="nav-item active" data-nav="home">
+        <span class="nav-icon"><i class="fa-solid fa-house" aria-hidden="true"></i></span>
+        <span class="nav-label" data-bn="হোম" data-en="Home">হোম</span>
+      </a>
+      <a href="voice.html" class="nav-item" data-nav="voice">
+        <span class="nav-icon"><i class="fa-solid fa-microphone" aria-hidden="true"></i></span>
+        <span class="nav-label" data-bn="ভয়েস" data-en="Voice">ভয়েস</span>
+      </a>
+      <a href="diagnose.html" class="nav-item" data-nav="diagnose">
+        <span class="nav-icon"><i class="fa-solid fa-camera" aria-hidden="true"></i></span>
+        <span class="nav-label" data-bn="স্ক্যান" data-en="Scan">স্ক্যান</span>
+      </a>
+      <a href="market.html" class="nav-item" data-nav="market">
+        <span class="nav-icon"><i class="fa-solid fa-chart-column" aria-hidden="true"></i></span>
+        <span class="nav-label" data-bn="বাজার" data-en="Market">বাজার</span>
+      </a>
+      <a href="profile.html" class="nav-item" data-nav="profile">
+        <span class="nav-icon"><i class="fa-solid fa-user" aria-hidden="true"></i></span>
+        <span class="nav-label" data-bn="প্রোফাইল" data-en="Profile">প্রোফাইল</span>
+      </a>
+    </nav>
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <script src="js/security.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/voice.js"></script>
+  <script src="js/weather.js"></script>
+  <script src="js/news.js"></script>
+  <script src="js/app-shell.js"></script>
+</body>
+</html>
