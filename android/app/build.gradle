@@ -1,0 +1,48 @@
+plugins {
+    id 'com.android.application'
+}
+
+def configuredBackendUrl = providers.gradleProperty('AI_BACKEND_BASE_URL')
+        .orElse('https://your-backend.example')
+        .get()
+def escapedBackendUrl = configuredBackendUrl.replace('\\', '\\\\').replace('"', '\\"')
+
+android {
+    namespace 'com.agricare.mobile'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.agricare.mobile'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+        buildConfigField 'String', 'AI_BACKEND_BASE_URL', '"' + escapedBackendUrl + '"'
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+}
+
+def generatedFrontendAssets = layout.buildDirectory.dir('generated/frontendAssets')
+tasks.register('copyFrontendAssets', Sync) {
+    from(rootProject.file('../frontend'))
+    into(generatedFrontendAssets.map { it.dir('frontend') })
+}
+
+android.sourceSets.main.assets.srcDir(generatedFrontendAssets)
+tasks.named('preBuild').configure {
+    dependsOn('copyFrontendAssets')
+}
+
+dependencies {
+    implementation 'androidx.activity:activity:1.10.0'
+    implementation 'androidx.core:core:1.15.0'
+    implementation 'androidx.webkit:webkit:1.12.1'
+}
