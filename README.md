@@ -137,37 +137,26 @@ Agricare/
 
 ---
 
-## 🚀 Quick Start (Local Development)
+## 🚀 Quick Start 
+Get started with **AgriCare (এগ্রিকেয়ার)** in just a few steps:
 
-### Prerequisites
-- [Node.js](https://nodejs.org/) (v18+ recommended; servers use zero external npm dependencies)
-- A [Supabase](https://supabase.com/) project (see [SUPABASE_SETUP.md](SUPABASE_SETUP.md) for full details)
+### Option 1: Download the Android App (APK)
+1. Download the latest **AgriCare APK** from the [Releases](https://github.com/YOUR_USERNAME/YOUR_REPO/releases/latest) page.
+2. Open the downloaded `.apk` file on your Android phone.
+3. If prompted, allow **"Install from Unknown Sources"** (or allow your browser to install apps).
+4. Tap **Install**, then open **AgriCare** and sign up or log in.
 
-### 1. Configure Supabase
-1. Run [`supabase/schema.sql`](supabase/schema.sql) in your Supabase **SQL Editor** to create tables, RLS policies, and the `market-listing-photos` storage bucket.
-2. Add your public Project URL and anon key to `js/supabase-config.js` *(never commit a service-role key or Gemini API key)*.
-3. Deploy the Edge Functions using the Supabase CLI:
-   ```bash
-   supabase link --project-ref YOUR_PROJECT_REF
-   supabase functions deploy agricare-ai
-   supabase functions deploy agricare-admin-ai
-   ```
-4. In **Authentication → URL Configuration**, add `http://127.0.0.1:3000/login.html` to **Redirect URLs**.
+### Option 2: Use Directly in Your Browser (No Download Needed)
+1. Open the live web app at **[YOUR_APP_URL](https://YOUR_APP_URL)** in **Google Chrome** or **Microsoft Edge**.
+2. Create an account or log in to sync your farm profile, loans, and records.
+3. *(Optional)* Tap your browser menu (**⋮**) → **"Add to Home screen"** or **"Install app"** to use AgriCare like a native mobile app.
 
-### 2. Start the Local Servers
-From the `Agricare/` directory:
+### First-Time Setup
+1. Sign up with your **name, mobile number, NID, district, and farm details** (2 short steps).
+2. Review and accept the **Privacy & AI Consent** prompt in **Settings** to enable the Bengali Voice Assistant and AI Leaf Scanner.
+3. Allow **Microphone** (for voice questions) and **Camera** (for leaf scanning) permissions when prompted.
 
-```bash
-# Terminal 1 — Serve the web app (http://127.0.0.1:3000)
-node server/static-server.js
-
-# Terminal 2 (Optional) — Local DAM price & agri news proxy (port 3001)
-node server/dam-proxy.js
-```
-
-Open **http://127.0.0.1:3000/** in Chrome or Microsoft Edge (opening HTML files directly via `file://` is not supported for auth or microphone access).
-
-> **Tip for Natural Bengali Voices:** Microsoft Edge (Windows) provides built-in `Nabanita` and `Pradeep` Natural/Neural online Bengali voices, and Android Chrome provides Google Bangla voices. You can preview and select your preferred voice and reading speed in **Settings → ভয়েস ও অডিও সেটিংস**.
+> **Tip for Natural Bengali Voice:** For the most natural-sounding Bangla narration, use **Microsoft Edge** (Windows) or **Google Chrome** (Android) and pick your preferred voice and reading speed in **Settings → ভয়েস ও অডিও সেটিংস**.
 
 ---
 
