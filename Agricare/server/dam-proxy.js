@@ -176,6 +176,20 @@ function inferCategory(title) {
    ========================================================================== */
 function parseDamRows(html) {
   const rows = [];
+  const stockboxRegex = /<span[^>]*class=["'][^"']*stockbox[^"']*["'][^>]*>([\s\S]*?)<\/span>\s*<\/span>/gi;
+  let sMatch;
+  while ((sMatch = stockboxRegex.exec(html)) !== null) {
+    const text = stripHtml(sMatch[1]);
+    const colonIdx = text.indexOf(':');
+    if (colonIdx > 0) {
+      const rawName = text.slice(0, colonIdx).trim();
+      const rawPrice = text.slice(colonIdx + 1).trim();
+      if (rawName && /\d|[\u09E6-\u09EF]/.test(rawPrice)) {
+        rows.push({ rawName, rawPrice });
+      }
+    }
+  }
+
   const trRegex = /<tr[^>]*>([\s\S]*?)<\/tr>/gi;
   let match;
   while ((match = trRegex.exec(html)) !== null) {
@@ -185,7 +199,7 @@ function parseDamRows(html) {
     while ((cMatch = tdRegex.exec(match[1])) !== null) {
       cells.push(stripHtml(cMatch[1]));
     }
-    if (cells.length >= 2 && /\d/.test(cells.join(' '))) {
+    if (cells.length >= 2 && /\d|[\u09E6-\u09EF]/.test(cells.join(' '))) {
       rows.push({ rawName: cells[0], rawPrice: cells.slice(1).join(' · ') });
     }
   }

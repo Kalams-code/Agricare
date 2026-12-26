@@ -1,0 +1,5 @@
+[functions.agricare-ai]
+verify_jwt = true
+
+[functions.agricare-admin-ai]
+verify_jwt = true

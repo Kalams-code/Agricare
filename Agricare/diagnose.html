@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#064e3b">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co https://generativelanguage.googleapis.com; object-src 'none'; base-uri 'self';">
   <title>রোগ ও পোকা শনাক্তকরণ | AgriCare</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -12,6 +12,8 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
   <link rel="stylesheet" href="css/theme.css">
   <link rel="stylesheet" href="css/components.css">
+  <script src="js/supabase-config.js"></script>
+  <script src="js/auth.js"></script>
 </head>
 <body data-page="diagnose">
   <div class="app">
@@ -20,18 +22,17 @@
         <a class="back-btn" href="index.html" aria-label="হোমে ফিরুন"><i class="fa-solid fa-angle-left" aria-hidden="true"></i></a>
         <div class="back-header-text">
           <h1 class="back-title" data-bn="রোগ ও পোকা শনাক্তকরণ" data-en="AI Leaf Scan & EIL">রোগ ও পোকা শনাক্তকরণ</h1>
-          <p class="back-sub">AI পাতা স্ক্যান + ডোজ ক্যালকুলেটর + EIL মাত্রা</p>
+          <p class="back-sub">AI পাতা স্ক্যান + ডোজ ক্যালকুলেটর + মাঠ পর্যবেক্ষণ</p>
         </div>
         <div class="header-mini-actions">
           <button class="icon-btn" type="button" id="sunlightBtn" aria-pressed="false"><i class="fa-solid fa-sun" aria-hidden="true"></i></button>
-          <button class="icon-btn" type="button" id="langBtn">EN</button>
         </div>
       </header>
 
       <main class="subpage-content">
         <div class="segmented-tabs" role="tablist">
           <button type="button" class="seg-tab active" data-diag-tab="scanner"><i class="fa-solid fa-camera" aria-hidden="true"></i> ছবি স্ক্যান ও চিকিৎসা</button>
-          <button type="button" class="seg-tab" data-diag-tab="eil"><i class="fa-solid fa-calculator" aria-hidden="true"></i> পোকার আক্রমণ মাত্রা (EIL)</button>
+          <button type="button" class="seg-tab" data-diag-tab="eil"><i class="fa-solid fa-calculator" aria-hidden="true"></i> AI মাঠ পর্যবেক্ষণ</button>
         </div>
 
         <!-- TAB 1: AI LEAF SCANNER -->
@@ -42,6 +43,7 @@
               <i class="fa-solid fa-cloud-arrow-up upload-icon" aria-hidden="true"></i>
               <p style="font-size:13px;font-weight:700;color:var(--ink);">পাতা বা আক্রান্ত অংশের ছবি দিন</p>
               <p style="font-size:11px;color:var(--muted);">সর্বোচ্চ ৫ MB (JPEG, PNG, WebP) · EXIF/GPS স্বয়ংক্রিয়ভাবে মুছে যাবে</p>
+              <p style="font-size:11px;color:var(--muted);">সম্মতি দিলে ছবিটি AgriCare shared AI service হয়ে Google AI-তে বিশ্লেষণের জন্য পাঠানো হবে।</p>
               <input id="pestImage" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" aria-label="পাতার ছবি নির্বাচন করুন">
             </div>
 
@@ -51,11 +53,6 @@
             </div>
             <div id="exifPrivacyPill" class="privacy-pill" hidden>
               <i class="fa-solid fa-lock" aria-hidden="true"></i> 🔒 জিপিএস ও গোপন তথ্য মুছে ফেলা হয়েছে
-            </div>
-
-            <div style="margin-top:14px;">
-              <span style="font-size:12px;font-weight:700;color:var(--muted);">দ্রুত পরীক্ষার জন্য নমুনা পাতা বেছে নিন:</span>
-              <div class="demo-sample-grid" id="demoSampleButtons"></div>
             </div>
 
             <div class="field" style="margin-top:14px;">
@@ -80,8 +77,9 @@
         <!-- TAB 2: EIL PEST THRESHOLD CALCULATOR -->
         <section id="tabEilPanel" hidden>
           <div class="panel">
-            <h3><i class="fa-solid fa-bug-slash" aria-hidden="true"></i> অর্থনৈতিক ক্ষতির সীমা (EIL) যাচাই</h3>
-            <p class="muted" style="font-size:12.5px;margin-bottom:12px;">অপ্রয়োজনীয় কীটনাশক ও খরচ বাঁচাতে জমির কয়েকটি গুছি ঘুরে পোকার সংখ্যা গুনে দেখুন।</p>
+            <h3><i class="fa-solid fa-bug-slash" aria-hidden="true"></i> AI মাঠ পর্যবেক্ষণ</h3>
+            <p class="muted" style="font-size:12.5px;margin-bottom:12px;">পোকার নাম, ফসলের পর্যায় ও গুনতি দিয়ে AI-এর কাছ থেকে পরিস্থিতিভিত্তিক পর্যবেক্ষণ নিন।</p>
+            <p class="muted" style="font-size:11.5px;margin-bottom:12px;">যাচাইকৃত স্থানীয় EIL/ETL সীমা যুক্ত নেই—এটি স্প্রে প্রয়োজন কি না নির্ধারণ করে না। AI ব্যবহার করতে <a href="settings.html">সেটিংসে</a> shared AI service-এর সম্মতি দিন।</p>
 
             <div class="field">
               <label for="eilPest">পোকার নাম নির্বাচন করুন</label>
@@ -103,20 +101,20 @@
             </div>
 
             <div class="field">
-              <label>প্রতি গুছিতে / ডগায় গড় পোকার সংখ্যা</label>
+              <label>প্রতি গুছি / ডগায় পর্যবেক্ষিত গড় সংখ্যা</label>
               <div class="eil-counter-row">
                 <button type="button" class="eil-step-btn" id="eilMinusBtn" aria-label="সংখ্যা কমান">−</button>
-                <span class="eil-count-val" id="eilCountVal">৪</span>
+                <span class="eil-count-val" id="eilCountVal">—</span>
                 <button type="button" class="eil-step-btn" id="eilPlusBtn" aria-label="সংখ্যা বাড়ান">+</button>
               </div>
             </div>
 
             <button type="button" class="primary-btn" id="eilEvaluateBtn">
-              <i class="fa-solid fa-scale-balanced" aria-hidden="true"></i> স্প্রে প্রয়োজন কি না যাচাই করুন
+              <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> AI দিয়ে পর্যবেক্ষণ করুন
             </button>
           </div>
 
-          <div id="eilResult" class="alert" hidden></div>
+          <div id="eilResult" class="alert" role="status" aria-live="polite" hidden></div>
         </section>
       </main>
     </div>
@@ -134,6 +132,7 @@
   <script src="js/security.js"></script>
   <script src="js/storage.js"></script>
   <script src="js/data.js"></script>
+  <script src="js/ai-client.js"></script>
   <script src="js/voice.js"></script>
   <script src="js/app-shell.js"></script>
   <script src="js/page-diagnose.js"></script>

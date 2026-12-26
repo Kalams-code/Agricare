@@ -4,14 +4,16 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#064e3b">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self';">
-  <title>আমার প্রোফাইল, রেকর্ড ও গোপনীয়তা | AgriCare</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'self';">
+  <title>আমার প্রোফাইল ও রেকর্ড | AgriCare</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
   <link rel="stylesheet" href="css/theme.css">
   <link rel="stylesheet" href="css/components.css">
+  <script src="js/supabase-config.js"></script>
+  <script src="js/auth.js"></script>
 </head>
 <body data-page="profile">
   <div class="app">
@@ -19,19 +21,20 @@
       <header class="back-header">
         <a class="back-btn" href="index.html" aria-label="হোমে ফিরুন"><i class="fa-solid fa-angle-left" aria-hidden="true"></i></a>
         <div class="back-header-text">
-          <h1 class="back-title" data-bn="আমার প্রোফাইল ও নিরাপত্তা" data-en="Profile & Privacy">আমার প্রোফাইল ও নিরাপত্তা</h1>
-          <p class="back-sub">অফলাইন রেকর্ড, সিঙ্ক কিউ ও ডেটা নিয়ন্ত্রণ</p>
+          <h1 class="back-title" data-bn="আমার প্রোফাইল" data-en="My Profile">আমার প্রোফাইল</h1>
+          <p class="back-sub">কৃষকের তথ্য ও সংরক্ষিত স্ক্যান রেকর্ড</p>
         </div>
         <div class="header-mini-actions">
           <button class="icon-btn" type="button" id="onlineStatusPill"><span class="status-dot"></span><span class="status-text">অনলাইন</span></button>
-          <button class="icon-btn" type="button" id="langBtn">EN</button>
+          <a class="icon-btn" href="settings.html" aria-label="সেটিংস" title="সেটিংস"><i class="fa-solid fa-gear" aria-hidden="true"></i></a>
         </div>
       </header>
 
       <main class="subpage-content">
         <div class="panel" style="text-align:center;">
-          <div style="width:76px;height:76px;border-radius:50%;margin:0 auto 10px;border:3px solid #a7f3d0;overflow:hidden;background:#ecfdf5;">
-            <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <button type="button" class="profile-avatar-preview" id="profileAvatarButton" aria-label="প্রোফাইল ছবি বদলান" title="ছবি বদলাতে ট্যাপ করুন">
+            <img id="profileAvatarImage" alt="আপনার প্রোফাইল ছবি" hidden>
+            <svg id="profileAvatarFallback" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
               <circle cx="32" cy="32" r="30" fill="#ecfdf5"/>
               <path d="M14 56c2-11 10-16 18-16s16 5 18 16" fill="#059669"/>
               <path d="M25 40c2 4 12 4 14 0" stroke="#dc2626" stroke-width="3.5" stroke-linecap="round"/>
@@ -42,33 +45,143 @@
               <path d="M12 21c6-9 34-9 40 0l-5 2H17l-5-2Z" fill="#eab308" stroke="#a16207" stroke-width="1.5"/>
               <path d="M22 15c3-5 17-5 20 0" fill="#facc15" stroke="#a16207" stroke-width="1.2"/>
             </svg>
+            <span class="profile-avatar-camera" aria-hidden="true"><i class="fa-solid fa-camera"></i></span>
+          </button>
+          <input id="profileAvatarInput" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+          <h2 id="profileName" style="font-size:18px;font-weight:800;">প্রোফাইল সেট করুন</h2>
+          <p id="profileLocation" class="muted" style="font-size:12.5px;">জেলা নির্বাচন করুন</p>
+          <div id="profileSyncPill" class="profile-sync-pill" aria-live="polite">
+            <i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i>
+            <span id="profileSyncText">তথ্য পূরণ করলে AI, আবহাওয়া ও ঋণ সিঙ্ক হবে</span>
           </div>
-          <h2 id="profileName" style="font-size:18px;font-weight:800;">কৃষক ভাই</h2>
-          <p id="profileLocation" class="muted" style="font-size:12.5px;">সিলেট, বাংলাদেশ</p>
         </div>
 
-        <!-- Edit Name & District -->
+        <!-- Farmer & Farm Profile -->
         <div class="panel">
-          <h3><i class="fa-solid fa-user-pen" aria-hidden="true"></i> আমার তথ্য পরিবর্তন</h3>
+          <h3><i class="fa-solid fa-user-pen" aria-hidden="true"></i> কৃষক ও খামারের তথ্য</h3>
+          <p class="muted" style="font-size:12px;margin:-6px 0 12px;">আপনার এনআইডি, মোবাইল ও নাম কখনো Google AI-তে পাঠানো হয় না। কেবল খামারের সাধারণ তথ্য (জেলা, মাটি, জমি, ফসল ও ধাপ) পরামর্শের জন্য ব্যবহৃত হয়।</p>
           <div class="field">
             <label for="myName">কৃষকের নাম</label>
-            <input id="myName" type="text" maxlength="60" placeholder="আপনার নাম লিখুন">
+            <input id="myName" type="text" maxlength="80" placeholder="আপনার পূর্ণ নাম লিখুন">
           </div>
           <div class="field">
-            <label for="myDistrict">জেলা (আবহাওয়া, বন্যা ও বাজারদরে ব্যবহৃত)</label>
-            <select id="myDistrict">
-              <option value="সিলেট">সিলেট</option>
-              <option value="সুনামগঞ্জ">সুনামগঞ্জ</option>
-              <option value="বগুড়া">বগুড়া</option>
-              <option value="কুড়িগ্রাম">কুড়িগ্রাম</option>
-              <option value="রাজশাহী">রাজশাহী</option>
-              <option value="ঢাকা">ঢাকা</option>
-              <option value="খুলনা">খুলনা</option>
-              <option value="রংপুর">রংপুর</option>
-              <option value="বরিশাল">বরিশাল</option>
-              <option value="চট্টগ্রাম">চট্টগ্রাম</option>
+            <label for="myPhone">মোবাইল নম্বর (১১ সংখ্যা)</label>
+            <input id="myPhone" type="tel" inputmode="numeric" maxlength="16" placeholder="যেমন: 017XXXXXXXX">
+          </div>
+          <div class="field">
+            <label for="myNid">জাতীয় পরিচয়পত্র / NID নম্বর (গোপনীয়)</label>
+            <div class="nid-input-wrap">
+              <input id="myNid" type="password" inputmode="numeric" maxlength="20" placeholder="১০, ১৩ বা ১৭ সংখ্যার NID নম্বর" autocomplete="off">
+              <button type="button" class="nid-toggle-btn" id="toggleNidBtn" aria-label="NID দেখুন" aria-pressed="false">
+                <i class="fa-solid fa-eye" aria-hidden="true"></i>
+              </button>
+            </div>
+            <p class="muted" style="font-size:11px;margin:4px 0 0;"><i class="fa-solid fa-lock" aria-hidden="true"></i> ডিফল্টভাবে লুকানো থাকে · কখনো Google AI-তে পাঠানো হয় না। <span id="myNidMaskedHint"></span></p>
+          </div>
+          <div class="profile-field-grid">
+            <div class="field">
+              <label for="myDistrict">জেলা (৬৪ জেলা)</label>
+              <select id="myDistrict">
+                <option value="" selected>জেলা নির্বাচন করুন</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="myUpazila">উপজেলা / ইউনিয়ন</label>
+              <input id="myUpazila" type="text" maxlength="60" placeholder="যেমন: সিলেট সদর">
+            </div>
+          </div>
+          <div class="profile-field-grid">
+            <div class="field">
+              <label for="myFarmerType">কৃষকের ধরন</label>
+              <select id="myFarmerType">
+                <option value="">নির্বাচন করুন</option>
+                <option value="নিজস্ব জমির কৃষক">নিজস্ব জমির কৃষক</option>
+                <option value="বর্গাচাষী">বর্গাচাষী</option>
+                <option value="লীজ/আধি চাষী">লীজ/আধি চাষী</option>
+                <option value="কৃষি উদ্যোক্তা">কৃষি উদ্যোক্তা</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="myCropStage">বর্তমান ফসলের ধাপ</label>
+              <select id="myCropStage">
+                <option value="">নির্বাচন করুন</option>
+                <option value="বীজতলা">বীজতলা</option>
+                <option value="চারা রোপণ">চারা রোপণ</option>
+                <option value="কুশি/বাড়ন্ত">কুশি/বাড়ন্ত</option>
+                <option value="থোর/ফুল">থোর/ফুল</option>
+                <option value="দানা গঠন/পাকা">দানা গঠন/পাকা</option>
+                <option value="ফসল কাটা/জমি প্রস্তুতি">ফসল কাটা/জমি প্রস্তুতি</option>
+              </select>
+            </div>
+          </div>
+          <label class="market-contact-consent" style="margin:6px 0 12px;">
+            <input id="myKrishiCard" type="checkbox">
+            <span>আমার কৃষি উপকরণ সহায়তা কার্ড (Krishi Card) আছে</span>
+          </label>
+          <div class="profile-field-grid">
+            <div class="field">
+              <label for="farmArea">মোট চাষের জমি</label>
+              <input id="farmArea" type="number" min="0.01" max="100000" step="0.01" inputmode="decimal" placeholder="যেমন: ৫০">
+            </div>
+            <div class="field">
+              <label for="farmAreaUnit">জমির একক</label>
+              <select id="farmAreaUnit">
+                <option value="শতাংশ">শতাংশ</option>
+                <option value="বিঘা">বিঘা</option>
+                <option value="একর">একর</option>
+              </select>
+            </div>
+          </div>
+          <div class="profile-field-grid">
+            <div class="field">
+              <label for="farmLandType">জমির ধরন</label>
+              <select id="farmLandType">
+                <option value="">নির্বাচন করুন</option>
+                <option value="উঁচু জমি">উঁচু জমি</option>
+                <option value="মাঝারি জমি">মাঝারি জমি</option>
+                <option value="নিচু / হাওর জমি">নিচু / হাওর জমি</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="farmSoilType">মাটির ধরন</label>
+              <select id="farmSoilType">
+                <option value="">নির্বাচন করুন</option>
+                <option value="দোআঁশ">দোআঁশ</option>
+                <option value="বেলে-দোআঁশ">বেলে-দোআঁশ</option>
+                <option value="এঁটেল">এঁটেল</option>
+                <option value="পলি/হাওর">পলি/হাওর</option>
+                <option value="জানি না">জানি না</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="farmIrrigation">পানির / সেচের উৎস</label>
+            <select id="farmIrrigation">
+              <option value="">নির্বাচন করুন</option>
+              <option value="বৃষ্টিনির্ভর">বৃষ্টিনির্ভর</option>
+              <option value="নলকূপ/পাম্প">নলকূপ / পাম্প</option>
+              <option value="খাল/নদী">খাল / নদী</option>
+              <option value="মিশ্র">মিশ্র উৎস</option>
+              <option value="জানি না">জানি না</option>
             </select>
           </div>
+          <fieldset class="profile-crop-fieldset">
+            <legend>প্রধান ফসল (৪% রেয়াতি ঋণ ও AI পরামর্শে ব্যবহৃত)</legend>
+            <div class="profile-crop-grid">
+              <label><input type="checkbox" name="profileCrop" value="ধান"> <span>ধান</span></label>
+              <label><input type="checkbox" name="profileCrop" value="আলু"> <span>আলু</span></label>
+              <label><input type="checkbox" name="profileCrop" value="টমেটো"> <span>টমেটো</span></label>
+              <label><input type="checkbox" name="profileCrop" value="ভুট্টা"> <span>ভুট্টা (৪% ঋণ)</span></label>
+              <label><input type="checkbox" name="profileCrop" value="মরিচ"> <span>মরিচ (৪% ঋণ)</span></label>
+              <label><input type="checkbox" name="profileCrop" value="পেঁয়াজ"> <span>পেঁয়াজ (৪% ঋণ)</span></label>
+              <label><input type="checkbox" name="profileCrop" value="ডাল"> <span>ডাল (৪% ঋণ)</span></label>
+              <label><input type="checkbox" name="profileCrop" value="সরিষা/তেলবীজ"> <span>সরিষা/তেলবীজ (৪% ঋণ)</span></label>
+              <label><input type="checkbox" name="profileCrop" value="মসলা"> <span>মসলা (৪% ঋণ)</span></label>
+              <label><input type="checkbox" name="profileCrop" value="বেগুন"> <span>বেগুন</span></label>
+              <label><input type="checkbox" name="profileCrop" value="সবজি"> <span>সবজি</span></label>
+            </div>
+          </fieldset>
+          <p id="profileFormError" class="field-error" role="alert" hidden></p>
           <button type="button" class="primary-btn" id="saveProfileBtn">তথ্য সংরক্ষণ করুন</button>
         </div>
 
@@ -81,39 +194,6 @@
           <div id="scanRecordsList"></div>
         </div>
 
-        <!-- Privacy & Security Controls -->
-        <div class="panel">
-          <h3><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> গোপনীয়তা ও নিরাপত্তা নিয়ন্ত্রণ</h3>
-          <div class="list-row">
-            <span>EXIF / GPS মেটাডেটা স্ক্রাবার</span>
-            <span class="tag">সক্রিয় ✅</span>
-          </div>
-          <div class="list-row">
-            <span>XSS ও Magic-Byte সুরক্ষা</span>
-            <span class="tag">সক্রিয় ✅</span>
-          </div>
-          <div class="list-row">
-            <span>সম্মতি (Consent) স্ট্যাটাস</span>
-            <span id="privacyConsentStatus" class="tag info">—</span>
-          </div>
-          <div style="margin-top:12px;display:grid;gap:8px;">
-            <button type="button" class="secondary-btn" id="profileSunlightBtn" style="width:100%;padding:12px;">
-              ☀️ রোদ মোড (High-Contrast Mode) টগল করুন
-            </button>
-            <button type="button" class="danger-btn" id="wipeAllDataBtn">
-              🗑️ আমার সকল তথ্য মুছে ফেলুন (Delete All My Data)
-            </button>
-          </div>
-        </div>
-
-        <!-- Direct Helplines -->
-        <div class="panel">
-          <h3><i class="fa-solid fa-phone" aria-hidden="true"></i> সরাসরি হেল্পলাইন</h3>
-          <a class="list-row" href="tel:16123"><span>কৃষি কল সেন্টার (AIS)</span><span class="tag">১৬১২৩ 📞</span></a>
-          <a class="list-row" href="tel:3331"><span>কৃষক বন্ধু ফোন সেবা (DAE)</span><span class="tag">৩৩৩১ 📞</span></a>
-          <a class="list-row" href="tel:1090"><span>দুর্যোগ হেল্পলাইন</span><span class="tag">১০৯০ 📞</span></a>
-          <a class="list-row" href="tel:999"><span>জাতীয় জরুরি সেবা</span><span class="tag danger">৯৯৯ 📞</span></a>
-        </div>
       </main>
     </div>
 

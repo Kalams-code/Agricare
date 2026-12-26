@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#064e3b">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; img-src 'self' data: blob: https://images.unsplash.com; connect-src 'self' http://localhost:3001 https://r.jina.ai https://api.allorigins.win https://data.humdata.org; object-src 'none'; base-uri 'self';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; img-src 'self' data: blob: https://images.unsplash.com https://nrrxrzqjoarjvlcywcnn.supabase.co; connect-src 'self' https://*.supabase.co http://localhost:3001 https://r.jina.ai https://api.allorigins.win https://data.humdata.org; object-src 'none'; base-uri 'self';">
   <title>কৃষি বাজার ও লাইভ DAM পাইকারি দর | AgriCare</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -12,6 +12,8 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
   <link rel="stylesheet" href="css/theme.css">
   <link rel="stylesheet" href="css/components.css">
+  <script src="js/supabase-config.js"></script>
+  <script src="js/auth.js"></script>
 </head>
 <body data-page="market">
   <div class="app">
@@ -27,7 +29,7 @@
         </div>
       </header>
 
-      <!-- Fix 1 & Fix 3: Non-Overlapping Slow Ticker + Live DAM 64-District Price Explorer -->
+      <!-- Online DAM price explorer, expanded only when the user requests it. -->
       <section class="wholesale-bar" id="wholesaleTickerWrap" aria-label="দৈনিক পাইকারি বাজারদর">
         <div class="wholesale-bar-head">
           <div style="display:flex;align-items:center;gap:7px;">
@@ -35,22 +37,10 @@
               <i class="fa-solid fa-chart-line" aria-hidden="true"></i>
               <span>দৈনিক বাজারদর (DAM)</span>
             </span>
-            <button type="button" class="ticker-pause-btn" id="tickerPauseBtn" aria-pressed="false" title="স্ক্রল বিরতি / চালু">
-              <i class="fa-solid fa-pause" aria-hidden="true"></i>
-            </button>
           </div>
-          <button type="button" class="wholesale-expand-btn" id="wholesaleExpandBtn" aria-expanded="false" aria-controls="wholesaleTablePanel">সব দর দেখুন</button>
+          <button type="button" class="wholesale-expand-btn" id="wholesaleExpandBtn" aria-expanded="false" aria-controls="wholesaleTablePanel">দৈনিক দর দেখুন</button>
         </div>
 
-        <div class="wholesale-track-wrap">
-          <button type="button" class="wholesale-nav-arrow" id="tickerPrevBtn" aria-label="বামে স্ক্রল করুন"><i class="fa-solid fa-angle-left" aria-hidden="true"></i></button>
-          <div class="ticker-viewport" id="marketTickerViewport">
-            <div class="wholesale-track" id="marketTickerTrack"></div>
-          </div>
-          <button type="button" class="wholesale-nav-arrow" id="tickerNextBtn" aria-label="ডানে স্ক্রল করুন"><i class="fa-solid fa-angle-right" aria-hidden="true"></i></button>
-        </div>
-
-        <!-- Expandable Nationwide & 64-District DAM Price Table -->
         <div class="wholesale-table-panel" id="wholesaleTablePanel" hidden>
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
             <div style="display:flex;align-items:center;gap:6px;">
@@ -119,22 +109,11 @@
         </div>
 
         <div class="market-results-heading">
-          <h3 style="font-size:14.5px;color:var(--green-dark);">সাম্প্রতিক ফসল ও পণ্য</h3>
+          <h3 style="font-size:14.5px;color:var(--green-dark);">সবার বিজ্ঞাপন</h3>
           <span id="marketCount" class="muted" style="font-size:11.5px;font-weight:700;">0টি বিজ্ঞাপন</span>
         </div>
         <div id="marketListings" class="market-grid" aria-live="polite"></div>
       </main>
-    </div>
-
-    <!-- Listing Detail Modal -->
-    <div id="marketDetailModal" class="modal-backdrop" hidden>
-      <div class="modal-card">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-          <span class="tag">পণ্য বিস্তারিত</span>
-          <button type="button" class="secondary-btn" id="closeDetailModalBtn">বন্ধ করুন</button>
-        </div>
-        <div id="marketDetailBody"></div>
-      </div>
     </div>
 
     <!-- Create Listing Modal -->
@@ -167,13 +146,15 @@
             </div>
           </div>
           <div class="field"><label for="listingTitle">শিরোনাম</label><input id="listingTitle" maxlength="70" placeholder="যেমন: খেতের টাটকা আলু বিক্রি হবে" required></div>
+          <div class="field"><label for="listingSellerName">বিজ্ঞাপনে দেখানোর নাম</label><input id="listingSellerName" maxlength="60" placeholder="আপনার নাম" required></div>
           <div class="market-form-grid">
             <div class="field"><label for="listingPrice">দাম (৳)</label><input id="listingPrice" type="number" min="0" step="1" placeholder="৪৫" required></div>
             <div class="field"><label for="listingUnit">একক</label><select id="listingUnit"><option>কেজি</option><option>মণ</option><option>বস্তা</option></select></div>
             <div class="field"><label for="listingQuantity">পরিমাণ</label><input id="listingQuantity" type="number" min="1" placeholder="৫০" required></div>
-            <div class="field"><label for="listingDistrict">জেলা</label><select id="listingDistrict"><option>সিলেট</option><option>সুনামগঞ্জ</option><option>বগুড়া</option><option>রাজশাহী</option><option>ঢাকা</option><option>খুলনা</option><option>রংপুর</option><option>বরিশাল</option><option>চট্টগ্রাম</option><option>কুড়িগ্রাম</option></select></div>
+            <div class="field"><label for="listingDistrict">জেলা</label><select id="listingDistrict" required><option value="" selected disabled>জেলা নির্বাচন করুন</option><option>সিলেট</option><option>সুনামগঞ্জ</option><option>বগুড়া</option><option>রাজশাহী</option><option>ঢাকা</option><option>খুলনা</option><option>রংপুর</option><option>বরিশাল</option><option>চট্টগ্রাম</option><option>কুড়িগ্রাম</option></select></div>
           </div>
-          <div class="field"><label for="listingPhone">মোবাইল নম্বর</label><input id="listingPhone" type="tel" maxlength="18" placeholder="01XXXXXXXXX" required></div>
+          <div class="field"><label for="listingPhone">যোগাযোগের মোবাইল নম্বর</label><input id="listingPhone" type="tel" maxlength="18" placeholder="01XXXXXXXXX" required></div>
+          <label class="market-contact-consent"><input id="listingContactConsent" type="checkbox" required><span>আমি সম্মত—আমার দেওয়া মোবাইল নম্বর এই অ্যাপের লগইন করা সব ব্যবহারকারী বিজ্ঞাপনটি দেখে কল/WhatsApp যোগাযোগের জন্য দেখতে পারবেন।</span></label>
           <div class="field"><label for="listingDescription">বিবরণ (ঐচ্ছিক)</label><textarea id="listingDescription" rows="2" maxlength="200" placeholder="মান ও সংগ্রহের সময় লিখুন"></textarea></div>
           <div class="field">
             <label for="listingPhoto">ছবি (EXIF/GPS স্বয়ংক্রিয়ভাবে মুছে যাবে)</label>

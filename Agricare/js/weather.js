@@ -16,6 +16,15 @@
   }
 
   function evaluateWeatherAlert(data, district) {
+    const profile = global.Storage?.getProfile?.() || {};
+    const isHaorLand = profile.landType === 'নিচু / হাওর জমি';
+    const haorTip = isHaorLand
+      ? ' [হাওর/নিচু জমি সতর্কতা: ধান ৮০% পাকামাত্রই দ্রুত কেটে উঁচু স্থানে তুলুন ও নালা পরিষ্কার রাখুন।]'
+      : '';
+    const haorSpeak = isHaorLand
+      ? ' আপনার নিচু বা হাওর জমিতে ধান আশি শতাংশ পাকলেই দ্রুত কেটে নিন।'
+      : '';
+
     const current = data.current || {};
     const daily = data.daily || {};
     const temp = Number(current.temperature_2m ?? 28);
@@ -36,8 +45,8 @@
         level: 'danger',
         icon: 'fa-cloud-showers-heavy',
         title: `ভারী বৃষ্টি ও জলাবদ্ধতা সতর্কতা (${district})`,
-        message: `আগামী ৪৮ ঘণ্টায় ${rain48h.toLocaleString('bn-BD', { maximumFractionDigits: 1 })} মিমি বৃষ্টির সম্ভাবনা (${prob48h.toLocaleString('bn-BD')}%)। জমির পানি নিষ্কাশনের নালা পরিষ্কার করুন এবং ৮০% পাকা বোরো ধান দ্রুত কেটে ফেলুন।`,
-        speak: `${district} জেলায় ভারী বৃষ্টি ও ঝড়ের আশঙ্কা রয়েছে। আগামী দুই দিনে প্রায় ${Math.round(rain48h)} মিলিমিটার বৃষ্টি হতে পারে। জমির পানি বের করে দিন এবং আশি শতাংশ পাকা ধান কেটে নিন।`
+        message: `আগামী ৪৮ ঘণ্টায় ${rain48h.toLocaleString('bn-BD', { maximumFractionDigits: 1 })} মিমি বৃষ্টির সম্ভাবনা (${prob48h.toLocaleString('bn-BD')}%)। জমির পানি নিষ্কাশনের নালা পরিষ্কার করুন এবং ৮০% পাকা বোরো ধান দ্রুত কেটে ফেলুন।${haorTip}`,
+        speak: `${district} জেলায় ভারী বৃষ্টি ও ঝড়ের আশঙ্কা রয়েছে। আগামী দুই দিনে প্রায় ${Math.round(rain48h)} মিলিমিটার বৃষ্টি হতে পারে। জমির পানি বের করে দিন এবং আশি শতাংশ পাকা ধান কেটে নিন।${haorSpeak}`
       };
     }
 
@@ -46,8 +55,8 @@
         level: 'warning',
         icon: 'fa-cloud-rain',
         title: `মাঝারি বৃষ্টি ও স্প্রে সতর্কতা (${district})`,
-        message: `বৃষ্টির সম্ভাবনা ${prob48h.toLocaleString('bn-BD')}% (প্রায় ${rain48h.toLocaleString('bn-BD', { maximumFractionDigits: 1 })} মিমি)। বৃষ্টির আগে জমিতে কোনো বালাইনাশক বা সার স্প্রে করবেন না—ওষুধ ধুয়ে নষ্ট হয়ে যাবে।`,
-        speak: `${district} এলাকায় বৃষ্টির সম্ভাবনা রয়েছে। বৃষ্টির আগে জমিতে কোনো কীটনাশক বা ছত্রাকনাশক স্প্রে করবেন না।`
+        message: `বৃষ্টির সম্ভাবনা ${prob48h.toLocaleString('bn-BD')}% (প্রায় ${rain48h.toLocaleString('bn-BD', { maximumFractionDigits: 1 })} মিমি)। বৃষ্টির আগে জমিতে কোনো বালাইনাশক বা সার স্প্রে করবেন না—ওষুধ ধুয়ে নষ্ট হয়ে যাবে।${haorTip}`,
+        speak: `${district} এলাকায় বৃষ্টির সম্ভাবনা রয়েছে। বৃষ্টির আগে জমিতে কোনো কীটনাশক বা ছত্রাকনাশক স্প্রে করবেন না।${haorSpeak}`
       };
     }
 
@@ -72,11 +81,11 @@
     }
 
     return {
-      level: 'success',
-      icon: 'fa-sun',
-      title: `মাঠের আবহাওয়া অনুকূল (${district})`,
-      message: `বর্তমান তাপমাত্রা ${Math.round(temp).toLocaleString('bn-BD')}°C · আর্দ্রতা ${Math.round(humidity).toLocaleString('bn-BD')}% · বাতাস ${Math.round(wind).toLocaleString('bn-BD')} কিমি/ঘণ্টা। ফসল পরিচর্যা ও প্রয়োজনীয় স্প্রে করার জন্য আবহাওয়া নিরাপদ।`,
-      speak: `${district} জেলার আবহাওয়া আজ অনুকূল। বর্তমান তাপমাত্রা ${Math.round(temp)} ডিগ্রি সেলসিয়াস। মাঠের কাজ ও স্প্রে করার জন্য আবহাওয়া নিরাপদ।`
+      level: isHaorLand ? 'warning' : 'success',
+      icon: isHaorLand ? 'fa-water' : 'fa-sun',
+      title: isHaorLand ? `হাওর ও নিচু জমি নজরদারি (${district})` : `মাঠের আবহাওয়া অনুকূল (${district})`,
+      message: `বর্তমান তাপমাত্রা ${Math.round(temp).toLocaleString('bn-BD')}°C · আর্দ্রতা ${Math.round(humidity).toLocaleString('bn-BD')}% · বাতাস ${Math.round(wind).toLocaleString('bn-BD')} কিমি/ঘণ্টা। ফসল পরিচর্যা ও প্রয়োজনীয় স্প্রে করার জন্য আবহাওয়া নিরাপদ।${haorTip}`,
+      speak: `${district} জেলার আবহাওয়া আজ অনুকূল। বর্তমান তাপমাত্রা ${Math.round(temp)} ডিগ্রি সেলসিয়াস। মাঠের কাজ ও স্প্রে করার জন্য আবহাওয়া নিরাপদ।${haorSpeak}`
     };
   }
 
@@ -190,10 +199,17 @@
 
   async function loadHomeWeather() {
     const profile = global.Storage.getProfile();
-    const district = profile.district || 'সিলেট';
+    const district = profile.district;
     const tempEl = document.getElementById('homeTemperature');
     const locEl = document.getElementById('homeWeatherLocation');
     const alertBox = document.getElementById('homeWeatherAlert');
+
+    if (!district) {
+      if (tempEl) tempEl.textContent = '—';
+      if (locEl) locEl.textContent = 'প্রোফাইলে জেলা নির্বাচন করুন';
+      if (alertBox) alertBox.hidden = true;
+      return;
+    }
 
     if (locEl) locEl.textContent = `${district} · Open-Meteo`;
 

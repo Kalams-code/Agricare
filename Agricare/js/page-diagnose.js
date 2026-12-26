@@ -4,106 +4,10 @@
 (function (global) {
   'use strict';
 
-  const DEMO_SAMPLES = [
-    {
-      id: 'rice-blast',
-      label: 'ধানের ব্লাস্ট',
-      crop: 'ধান',
-      icon: 'fa-wheat-awn',
-      bg: '#3f6212',
-      spotColor: '#f1f5f9',
-      borderColor: '#78350f'
-    },
-    {
-      id: 'potato-late-blight',
-      label: 'আলুর নাবী ধসা',
-      crop: 'আলু',
-      icon: 'fa-cloud-rain',
-      bg: '#365314',
-      spotColor: '#1e1b4b',
-      borderColor: '#0f172a'
-    },
-    {
-      id: 'tomato-leaf-curl',
-      label: 'টমেটোর পাতা কোঁকড়ানো',
-      crop: 'টমেটো',
-      icon: 'fa-leaf',
-      bg: '#4d7c0f',
-      spotColor: '#fef08a',
-      borderColor: '#ca8a04'
-    },
-    {
-      id: 'healthy-leaf',
-      label: 'সুস্থ পাতা',
-      crop: 'ধান',
-      icon: 'fa-circle-check',
-      bg: '#15803d',
-      spotColor: '#22c55e',
-      borderColor: '#166534'
-    }
-  ];
-
   let currentImageDataUrl = '';
-  let currentMatchedId = '';
   let currentDiagnosis = null;
   let currentRemedyTab = 'chemical';
-  let eilCount = 4;
-
-  function generateSampleLeafDataUrl(sample) {
-    const canvas = document.createElement('canvas');
-    canvas.width = 480;
-    canvas.height = 300;
-    const ctx = canvas.getContext('2d');
-
-    // Natural soil/field backdrop
-    ctx.fillStyle = '#1e293b';
-    ctx.fillRect(0, 0, 480, 300);
-
-    // Leaf shape
-    ctx.fillStyle = sample.bg;
-    ctx.beginPath();
-    ctx.moveTo(40, 160);
-    ctx.quadraticCurveTo(240, 20, 440, 150);
-    ctx.quadraticCurveTo(240, 280, 40, 160);
-    ctx.fill();
-
-    // Leaf midrib vein
-    ctx.strokeStyle = '#bef264';
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.moveTo(48, 160);
-    ctx.lineTo(430, 150);
-    ctx.stroke();
-
-    // Disease lesion markers or healthy shine
-    if (sample.id !== 'healthy-leaf') {
-      const spots = [
-        [150, 130, 24, 11],
-        [235, 175, 28, 13],
-        [310, 125, 22, 10],
-        [190, 110, 18, 9],
-        [355, 162, 20, 10]
-      ];
-      spots.forEach(([x, y, rx, ry]) => {
-        ctx.fillStyle = sample.borderColor;
-        ctx.beginPath();
-        ctx.ellipse(x, y, rx + 4, ry + 3, 0.15, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = sample.spotColor;
-        ctx.beginPath();
-        ctx.ellipse(x, y, rx, ry, 0.15, 0, Math.PI * 2);
-        ctx.fill();
-      });
-    } else {
-      ctx.fillStyle = 'rgba(255,255,255,0.16)';
-      ctx.beginPath();
-      ctx.ellipse(220, 115, 110, 18, -0.05, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    return canvas.toDataURL('image/jpeg', 0.85);
-  }
+  let eilCount = null;
 
   function showPreviewStage(dataUrl, exifStripped) {
     const stage = document.getElementById('scannerStage');
@@ -114,19 +18,47 @@
     if (privacyPill) privacyPill.hidden = !exifStripped;
   }
 
-  function pickDiagnosisForCrop(crop, hintId) {
-    const kb = global.AgriData.DISEASE_KB;
-    if (hintId) {
-      const exact = kb.find(d => d.id === hintId);
-      if (exact) return exact;
-    }
-    const cropMatches = kb.filter(d => d.crop === crop && d.id !== 'healthy-leaf');
-    if (cropMatches.length) {
-      // Deterministic choice based on image length so repeated clicks stay consistent
-      const idx = currentImageDataUrl.length % cropMatches.length;
-      return cropMatches[idx];
-    }
-    return kb[0];
+  function buildLeafAnalysisPrompt(crop) {
+    const candidates = (global.AgriData.DISEASE_KB || [])
+      .filter(item => item.crop === crop)
+      .map(item => ({ id: item.id, name: item.bnName, symptoms: item.symptoms }));
+    const farmContext = global.Storage?.getAiFarmContext?.() || '';
+    const contextLine = farmContext
+      ? `\nখামারের প্রাসঙ্গিক তথ্য (ব্যক্তিগত পরিচয় ছাড়া; মাটি/জমির ধরন/ফসলের ধাপ বিবেচনা করুন): ${farmContext}`
+      : '';
+    return `আপনি বাংলাদেশের কৃষকের জন্য উদ্ভিদ-রোগ পর্যবেক্ষক। ছবিটি ${crop} ফসলের বলে ব্যবহারকারী জানিয়েছেন।${contextLine}\nশুধু ছবিতে দৃশ্যমান লক্ষণ দেখে নিচের তালিকার সবচেয়ে সম্ভাব্য একটি ID নির্বাচন করুন; তালিকার বাইরে হলে diseaseId="unknown" দিন। নিশ্চিত না হলে confidence 35-এর নিচে দিন। রোগ নিশ্চিত করে বলবেন না, ছবির অস্পষ্টতা থাকলে তা বলুন। কোনো কীটনাশক/সার/ওষুধ, মাত্রা, ব্র্যান্ড বা PHI সুপারিশ করবেন না। পরবর্তী করণীয় হিসেবে সর্বোচ্চ ৩টি সহজ, কম-ঝুঁকির, অ-রাসায়নিক পর্যবেক্ষণ/পরিচর্যার কাজ দিন; রোগ অনুযায়ী নিরাপদ কাজ জানা না থাকলে ফাঁকা তালিকা দিন। নির্দিষ্ট রোগ-নির্ভর অনুমান বা ক্ষতিকর/অপরিবর্তনীয় কাজ বলবেন না। পর্যবেক্ষণের একটি সংক্ষিপ্ত উপায় এবং কখন কৃষি বিশেষজ্ঞের সাহায্য নিতে হবে তা লিখুন। কেবল JSON দিন: {"diseaseId":"ID অথবা unknown","confidence":0-100,"observation":"বাংলায় সংক্ষিপ্ত দৃশ্যমান লক্ষণ","nextSteps":["করণীয় ১","করণীয় ২"],"monitoring":"কী দেখে পর্যবেক্ষণ করবেন","expertHelp":"কখন বিশেষজ্ঞের সাহায্য নেবেন"}.\nপ্রার্থী: ${JSON.stringify(candidates)}`;
+  }
+
+  function cleanAiText(value, maxLength = 220) {
+    return typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, maxLength) : '';
+  }
+
+  function buildAiGuidanceText(disease) {
+    const actions = (disease.aiNextSteps || []).map((step, index) => `${index + 1}. ${step}`).join('\n');
+    return [
+      `ফসল: ${disease.crop} · সম্ভাব্য সমস্যা: ${disease.bnName}`,
+      disease.aiObservation ? `ছবিতে দেখা: ${disease.aiObservation}` : '',
+      actions ? `এখন করণীয়:\n${actions}` : '',
+      disease.aiMonitoring ? `পর্যবেক্ষণ: ${disease.aiMonitoring}` : '',
+      disease.aiExpertHelp ? `বিশেষজ্ঞের সাহায্য: ${disease.aiExpertHelp}` : '',
+      'AI-এর পরামর্শ প্রাথমিক; ওষুধ প্রয়োগের আগে স্থানীয় কৃষি বিশেষজ্ঞের সঙ্গে যাচাই করুন।'
+    ].filter(Boolean).join('\n');
+  }
+
+  function showUncertainDiagnosis(message, observation) {
+    const container = document.getElementById('pestResult');
+    if (!container) return;
+    const { el, clearNode } = global.Security;
+    clearNode(container);
+    container.appendChild(el('div', { className: 'alert warning' }, [
+      el('i', { className: 'fa-solid fa-triangle-exclamation', 'aria-hidden': 'true' }),
+      el('div', { className: 'alert-body' }, [
+        el('strong', { text: 'ছবি থেকে নির্ভরযোগ্য রোগ শনাক্ত করা যায়নি' }),
+        el('p', { style: 'margin-top:6px;', text: observation || message || 'আরও পরিষ্কার আলোতে আক্রান্ত অংশের কাছ থেকে ছবি তুলুন।' }),
+        el('p', { style: 'margin-top:6px;', text: 'পাতার দুই পাশ ও পুরো গাছের ছবি দিন, অথবা কৃষি কল সেন্টার ১৬১২৩-এ বিশেষজ্ঞের পরামর্শ নিন।' })
+      ])
+    ]));
+    container.classList.add('show');
   }
 
   function renderDiagnosisResult(disease, latencyMs) {
@@ -156,7 +88,7 @@
 
     // Confidence bar
     card.appendChild(el('div', { style: 'display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:var(--ink-secondary);' }, [
-      el('span', { text: 'শনাক্তকরণ নির্ভুলতা (Confidence)' }),
+      el('span', { text: 'AI confidence estimate (নিশ্চয়তা নয়)' }),
       el('span', { text: `${disease.confidenceDefault.toLocaleString('bn-BD')}%` })
     ]));
     card.appendChild(el('div', { className: 'confidence-track' }, [
@@ -168,6 +100,12 @@
       el('strong', { text: 'লক্ষণ: ' }),
       document.createTextNode(disease.symptoms)
     ]));
+    if (disease.aiObservation) {
+      card.appendChild(el('p', { style: 'font-size:12px;color:var(--muted);margin-bottom:10px;' }, [
+        el('strong', { text: 'ছবিতে AgriCare AI যা দেখেছে: ' }),
+        document.createTextNode(disease.aiObservation)
+      ]));
+    }
 
     card.appendChild(el('button', {
       type: 'button',
@@ -228,9 +166,87 @@
     card.appendChild(remedyBox);
     updateRemedyView('chemical');
 
-    // Interactive Land-Area Dosage Calculator
+    if (disease.aiNextSteps?.length || disease.aiMonitoring || disease.aiExpertHelp) {
+      const aiPlan = el('div', { className: 'remedy-box', style: 'margin-top:10px;background:#effaf4;border-color:#bbf7d0;' });
+      aiPlan.appendChild(el('strong', { style: 'display:block;margin-bottom:8px;color:var(--green-dark);', text: '🤖 AgriCare AI-এর অতিরিক্ত করণীয় · প্রাথমিক পরামর্শ' }));
+      aiPlan.appendChild(el('p', { style: 'font-size:11.5px;color:var(--muted);margin-bottom:8px;', text: 'এগুলো অ-রাসায়নিক পর্যবেক্ষণ/পরিচর্যার ধারণা। AI-এর রোগ অনুমান নিশ্চিত নয়।' }));
+
+      if (disease.aiNextSteps?.length) {
+        aiPlan.appendChild(el('strong', { style: 'display:block;font-size:12px;margin:6px 0;', text: 'এখন যা করতে পারেন' }));
+        const checklist = el('div', { style: 'display:grid;gap:8px;' });
+        disease.aiNextSteps.forEach((step, index) => {
+          const checkbox = el('input', { type: 'checkbox', 'aria-label': `করণীয় ${index + 1} সম্পন্ন` });
+          checkbox.style.cssText = 'width:18px;height:18px;flex-shrink:0;accent-color:var(--green);margin-top:2px;';
+          checklist.appendChild(el('label', { style: 'display:flex;gap:8px;align-items:flex-start;font-size:12.5px;line-height:1.5;cursor:pointer;' }, [
+            checkbox,
+            el('span', { text: step })
+          ]));
+        });
+        aiPlan.appendChild(checklist);
+      }
+
+      if (disease.aiMonitoring) {
+        aiPlan.appendChild(el('p', { style: 'font-size:12px;margin-top:8px;' }, [
+          el('strong', { text: 'কীভাবে নজর রাখবেন: ' }),
+          document.createTextNode(disease.aiMonitoring)
+        ]));
+      }
+      if (disease.aiExpertHelp) {
+        aiPlan.appendChild(el('p', { style: 'font-size:12px;margin-top:6px;' }, [
+          el('strong', { text: 'কখন বিশেষজ্ঞের সাহায্য নেবেন: ' }),
+          document.createTextNode(disease.aiExpertHelp)
+        ]));
+      }
+
+      const guidanceText = buildAiGuidanceText(disease);
+      aiPlan.appendChild(el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;' }, [
+        el('button', {
+          type: 'button',
+          className: 'secondary-btn',
+          text: '📋 করণীয় কপি করুন',
+          onClick: async () => {
+            try {
+              await navigator.clipboard.writeText(guidanceText);
+              global.AppShell?.toast('করণীয় তালিকা কপি হয়েছে', 'success');
+            } catch (_) {
+              global.AppShell?.toast('কপি করা যায়নি—নিরাপদ সংযোগে আবার চেষ্টা করুন', 'error');
+            }
+          }
+        }),
+        el('button', {
+          type: 'button',
+          className: 'secondary-btn',
+          text: '↗ শেয়ার করুন',
+          onClick: async () => {
+            try {
+              if (!navigator.share) throw new Error('share unsupported');
+              await navigator.share({ title: 'AgriCare · ফসলের করণীয়', text: guidanceText });
+            } catch (error) {
+              if (error.name !== 'AbortError') global.AppShell?.toast('এই ডিভাইসে শেয়ার সুবিধা পাওয়া যায়নি', 'error');
+            }
+          }
+        })
+      ]));
+      card.appendChild(aiPlan);
+    }
+
+    // Interactive Land-Area Dosage Calculator (auto-synced from farmer profile)
+    const savedProfile = global.Storage?.getProfile?.() || {};
     let landValue = 33;
     let landUnit = 'decimal'; // decimal or bigha
+    if (savedProfile.farmArea && Number(savedProfile.farmArea) > 0) {
+      const areaNum = Number(savedProfile.farmArea);
+      if (savedProfile.farmAreaUnit === 'বিঘা') {
+        landUnit = 'bigha';
+        landValue = Math.max(1, Math.min(500, Math.round(areaNum)));
+      } else if (savedProfile.farmAreaUnit === 'একর') {
+        landUnit = 'decimal';
+        landValue = Math.max(1, Math.min(500, Math.round(areaNum * 100)));
+      } else {
+        landUnit = 'decimal';
+        landValue = Math.max(1, Math.min(500, Math.round(areaNum)));
+      }
+    }
     const dosageBox = el('div', { className: 'dosage-calc-box' });
     const waterOut = el('strong', { id: 'calcWaterOut', text: '—' });
     const medOut = el('strong', { id: 'calcMedOut', text: '—' });
@@ -250,14 +266,14 @@
       type: 'range',
       min: '1',
       max: '200',
-      value: '33',
+      value: String(Math.min(200, landValue)),
       style: 'width:100%;accent-color:var(--green);margin:8px 0;'
     });
     const landNumInput = el('input', {
       type: 'number',
       min: '1',
       max: '500',
-      value: '33',
+      value: String(landValue),
       style: 'width:80px;border:1.5px solid #bae6fd;border-radius:8px;padding:6px 8px;background:#fff;font-weight:700;'
     });
     const unitSelect = el('select', {
@@ -266,6 +282,7 @@
       el('option', { value: 'decimal', text: 'শতাংশ (Decimal)' }),
       el('option', { value: 'bigha', text: 'বিঘা (৩৩ শতাংশ)' })
     ]);
+    unitSelect.value = landUnit;
 
     landRange.addEventListener('input', () => {
       landValue = Math.max(1, Number(landRange.value) || 1);
@@ -396,29 +413,12 @@
     const fileInput = document.getElementById('pestImage');
     const cropSelect = document.getElementById('pestCrop');
     const analyzeBtn = document.getElementById('analyzePestBtn');
-    const demoWrap = document.getElementById('demoSampleButtons');
     const laser = document.getElementById('scanLaser');
-    const { el, clearNode } = global.Security;
 
-    if (demoWrap) {
-      clearNode(demoWrap);
-      DEMO_SAMPLES.forEach(sample => {
-        const btn = el('button', {
-          type: 'button',
-          className: 'demo-chip-btn',
-          onClick: () => {
-            currentImageDataUrl = generateSampleLeafDataUrl(sample);
-            currentMatchedId = sample.id;
-            if (cropSelect) cropSelect.value = sample.crop;
-            showPreviewStage(currentImageDataUrl, true);
-            global.AppShell?.toast(`ডেমো নমুনা লোড হয়েছে: ${sample.label}`, 'success');
-          }
-        }, [
-          el('i', { className: `fa-solid ${sample.icon}`, 'aria-hidden': 'true' }),
-          el('span', { text: sample.label })
-        ]);
-        demoWrap.appendChild(btn);
-      });
+    if (cropSelect) {
+      const crops = global.Storage?.getProfile?.().primaryCrops || [];
+      const firstMatch = crops.find(c => [...cropSelect.options].some(o => o.value === c));
+      if (firstMatch) cropSelect.value = firstMatch;
     }
 
     if (fileInput) {
@@ -428,7 +428,6 @@
         try {
           const clean = await global.Security.stripExifAndCompress(file);
           currentImageDataUrl = clean.dataUrl;
-          currentMatchedId = '';
           showPreviewStage(clean.dataUrl, true);
           global.AppShell?.toast('ছবি যাচাই ও EXIF/GPS মুছে ফেলা হয়েছে', 'success');
         } catch (err) {
@@ -439,24 +438,53 @@
     }
 
     if (analyzeBtn) {
-      analyzeBtn.addEventListener('click', () => {
+      analyzeBtn.addEventListener('click', async () => {
         if (!global.Security.rateLimit('analyze_pest', 600)) return;
         if (!currentImageDataUrl) {
-          global.AppShell?.toast('প্রথমে পাতার ছবি তুলুন বা নিচের ডেমো নমুনা বেছে নিন', 'error');
+          global.AppShell?.toast('প্রথমে পাতার ছবি তুলুন বা আপলোড করুন', 'error');
           return;
         }
         analyzeBtn.disabled = true;
         if (laser) laser.hidden = false;
         const t0 = performance.now();
-
-        setTimeout(() => {
+        const originalLabel = analyzeBtn.textContent;
+        analyzeBtn.textContent = 'AgriCare AI বিশ্লেষণ করছে…';
+        try {
+          const crop = cropSelect ? cropSelect.value : 'ধান';
+          const raw = await global.AgriAI.analyzeLeaf(currentImageDataUrl, buildLeafAnalysisPrompt(crop));
+          let result;
+          try {
+            result = JSON.parse(raw.replace(/^```(?:json)?\s*|\s*```$/gi, ''));
+          } catch (_) {
+            throw new Error('AgriCare AI-এর উত্তর সঠিকভাবে পড়া যায়নি—আবার চেষ্টা করুন');
+          }
+          const disease = (global.AgriData.DISEASE_KB || []).find(item =>
+            item.id === result.diseaseId && item.crop === crop
+          );
+          const confidence = Math.max(0, Math.min(100, Number(result.confidence) || 0));
+          if (!disease || confidence < 35) {
+            showUncertainDiagnosis('', String(result.observation || '').slice(0, 240));
+            return;
+          }
+          const latency = Math.max(1, Math.round(performance.now() - t0));
+          renderDiagnosisResult({
+            ...disease,
+            confidenceDefault: confidence,
+            aiObservation: cleanAiText(result.observation, 240),
+            aiNextSteps: Array.isArray(result.nextSteps)
+              ? result.nextSteps.slice(0, 3).map(step => cleanAiText(step)).filter(Boolean)
+              : [],
+            aiMonitoring: cleanAiText(result.monitoring),
+            aiExpertHelp: cleanAiText(result.expertHelp)
+          }, latency);
+        } catch (error) {
+          showUncertainDiagnosis(error.message || 'AgriCare AI বিশ্লেষণ ব্যর্থ হয়েছে');
+          global.AppShell?.toast(error.message || 'AgriCare AI বিশ্লেষণ ব্যর্থ হয়েছে', 'error');
+        } finally {
           if (laser) laser.hidden = true;
           analyzeBtn.disabled = false;
-          const crop = cropSelect ? cropSelect.value : 'ধান';
-          const matched = pickDiagnosisForCrop(crop, currentMatchedId);
-          const latency = Math.max(120, Math.round(performance.now() - t0));
-          renderDiagnosisResult(matched, latency);
-        }, 1250);
+          analyzeBtn.textContent = originalLabel;
+        }
       });
     }
   }
@@ -474,45 +502,122 @@
     const { el, clearNode } = global.Security;
 
     function updateCountDisplay() {
-      if (countVal) countVal.textContent = eilCount.toLocaleString('bn-BD');
+      if (countVal) countVal.textContent = eilCount === null ? '—' : eilCount.toLocaleString('bn-BD');
     }
     updateCountDisplay();
 
     if (minusBtn) {
       minusBtn.addEventListener('click', () => {
-        eilCount = Math.max(0, eilCount - 1);
+        eilCount = Math.max(0, (eilCount ?? 0) - 1);
         updateCountDisplay();
       });
     }
     if (plusBtn) {
       plusBtn.addEventListener('click', () => {
-        eilCount = Math.min(50, eilCount + 1);
+        eilCount = Math.min(50, (eilCount ?? 0) + 1);
         updateCountDisplay();
       });
     }
 
-    function evaluateEil() {
+    function buildEilPrompt(pest, stage, count) {
+      const farmContext = global.Storage?.getAiFarmContext?.() || '';
+      const ctxLine = farmContext ? `\nখামারের প্রাসঙ্গিক তথ্য (ব্যক্তিগত পরিচয় ছাড়া): ${farmContext}` : '';
+      return `আপনি বাংলাদেশের কৃষকের জন্য দায়িত্বশীল ফসল পর্যবেক্ষণ সহকারী। নিচের মাঠ-পর্যবেক্ষণ ইনপুটের ভিত্তিতে বাংলায় ছোট, ব্যবহারিক পরামর্শ দিন।
+পোকা: ${pest}
+ফসলের পর্যায়: ${stage}
+ব্যবহারকারীর গড় গুনতি: ${count} (প্রতি গুছি/ডগা; নমুনা পদ্ধতি ও একক অনিশ্চিত হতে পারে)${ctxLine}
+
+গুরুত্বপূর্ণ সীমা:
+- যাচাইকৃত স্থানীয় উৎস/নমুনা পদ্ধতি ছাড়া EIL/ETL-এর কোনো সংখ্যাগত সীমা বলবেন না, গুনতিকে সীমার সঙ্গে তুলনা করবেন না, এবং নিরাপদ/বিপজ্জনক বা স্প্রে দরকার—এমন সিদ্ধান্ত দেবেন না।
+- কীটনাশক, রাসায়নিক/জৈব স্প্রে, পণ্য, মাত্রা বা প্রয়োগের নির্দেশ দেবেন না।
+- ইনপুট থেকে নিশ্চিত না হওয়া তথ্য বানাবেন না। গুনতি যদি সিদ্ধান্তের জন্য যথেষ্ট না হয়, সেটি স্পষ্ট করে আরও কীভাবে নমুনা নিতে হবে বলুন।
+- সর্বোচ্চ ৩টি কম-ঝুঁকির পর্যবেক্ষণ বা সাধারণ পরিচর্যার ধাপ দিন; নিশ্চিত না হলে সতর্কভাবে বলুন। বিশেষজ্ঞের পরামর্শের জন্য বাংলাদেশ কৃষি কল সেন্টার ১৬১২৩ উল্লেখ করুন।
+- শুধু এই JSON দিন: {"summary":"সীমাবদ্ধতা-সহ সংক্ষিপ্ত পর্যবেক্ষণ","monitoring":"আরও কীভাবে/কী দেখে পর্যবেক্ষণ করবেন","steps":["কম-ঝুঁকির ধাপ"],"expertHelp":"কখন বিশেষজ্ঞের সঙ্গে যোগাযোগ করবেন"}`;
+    }
+
+    function renderEilMessage(className, title, message) {
+      clearNode(resultEl);
+      resultEl.className = `alert ${className}`;
+      resultEl.appendChild(el('i', {
+        className: `fa-solid ${className === 'warning' ? 'fa-triangle-exclamation' : 'fa-robot'}`,
+        'aria-hidden': 'true'
+      }));
+      resultEl.appendChild(el('div', { className: 'alert-body' }, [
+        el('strong', { text: title }),
+        el('p', { style: 'margin-top:6px;', text: message })
+      ]));
+      resultEl.hidden = false;
+    }
+
+    async function evaluateEil() {
       const pest = pestSel.value;
       const stage = stageSel.value;
-      const rule = global.AgriData.EIL_RULES[pest];
-      if (!rule) return;
-      const threshold = rule.thresholds[stage] ?? 5;
-      const above = eilCount >= threshold;
+      if (eilCount === null) {
+        renderEilMessage('warning', 'গুনতি যোগ করুন', 'মাঠে পর্যবেক্ষণ করে গুনতি যোগ করুন; অনুমানভিত্তিক মান ব্যবহার করবেন না।');
+        return;
+      }
+      if (!global.AgriAI?.generateJson) {
+        renderEilMessage('warning', 'AI সেবা পাওয়া যাচ্ছে না', 'এই মুহূর্তে AI সংযোগ করা যাচ্ছে না।');
+        return;
+      }
 
-      clearNode(resultEl);
-      resultEl.className = `alert ${above ? 'danger' : 'success'}`;
-      resultEl.appendChild(el('i', { className: `fa-solid ${above ? 'fa-triangle-exclamation' : 'fa-shield-halved'}`, 'aria-hidden': 'true' }));
-      resultEl.appendChild(el('div', { className: 'alert-body' }, [
-        el('strong', { text: above ? `⚠️ অর্থনৈতিক ক্ষতির সীমা (ETL: ${threshold.toLocaleString('bn-BD')} ${rule.unit}) অতিক্রম করেছে!` : `✅ নিরাপদ সীমার নিচে (ETL: ${threshold.toLocaleString('bn-BD')} ${rule.unit})` }),
-        el('p', { style: 'margin-top:6px;', text: above ? rule.aboveRemedy : rule.belowAdvice }),
-        el('button', {
+      const originalMarkup = evalBtn?.innerHTML || '';
+      const controls = [pestSel, stageSel, minusBtn, plusBtn, evalBtn].filter(Boolean);
+      controls.forEach(control => { control.disabled = true; });
+      if (evalBtn) {
+        evalBtn.textContent = 'AI পর্যবেক্ষণ তৈরি হচ্ছে…';
+      }
+      renderEilMessage('info', 'AI পর্যবেক্ষণ তৈরি হচ্ছে', 'আপনার নির্বাচিত পোকা, পর্যায় ও গুনতি দিয়ে AI পর্যবেক্ষণ প্রস্তুত হচ্ছে।');
+
+      try {
+        const raw = await global.AgriAI.generateJson(buildEilPrompt(pest, stage, eilCount));
+        const advice = JSON.parse(raw);
+        const summary = cleanAiText(advice.summary, 300);
+        const monitoring = cleanAiText(advice.monitoring, 260);
+        const steps = Array.isArray(advice.steps)
+          ? advice.steps.slice(0, 3).map(step => cleanAiText(step, 180)).filter(Boolean)
+          : [];
+        const expertHelp = cleanAiText(advice.expertHelp, 220);
+        if (!summary) throw new Error('AI-এর উত্তরটি বোঝা যায়নি—আবার চেষ্টা করুন');
+
+        clearNode(resultEl);
+        resultEl.className = 'alert info';
+        resultEl.appendChild(el('i', { className: 'fa-solid fa-robot', 'aria-hidden': 'true' }));
+        const body = el('div', { className: 'alert-body' }, [
+          el('strong', { text: 'AI-এর প্রাথমিক পর্যবেক্ষণ' }),
+          el('p', { style: 'margin-top:6px;', text: summary })
+        ]);
+        if (monitoring) body.appendChild(el('p', { style: 'margin-top:6px;' }, [
+          el('strong', { text: 'পর্যবেক্ষণ: ' }),
+          document.createTextNode(monitoring)
+        ]));
+        if (steps.length) {
+          body.appendChild(el('ul', { style: 'margin:6px 0 0 18px;' }, steps.map(step => el('li', { text: step }))));
+        }
+        if (expertHelp) body.appendChild(el('p', { style: 'margin-top:6px;' }, [
+          el('strong', { text: 'বিশেষজ্ঞের সহায়তা: ' }),
+          document.createTextNode(expertHelp)
+        ]));
+        body.appendChild(el('p', {
+          style: 'margin-top:8px;font-size:11px;',
+          text: 'এটি যাচাইকৃত EIL/ETL সীমা নয়। AI-এর উত্তর যাচাই করুন; স্প্রে সিদ্ধান্তের আগে স্থানীয় কৃষি কর্মকর্তার পরামর্শ নিন।'
+        }));
+        body.appendChild(el('button', {
           type: 'button',
           className: 'alert-speak-btn',
           text: '🔊 বাংলায় শুনুন',
-          onClick: () => global.VoiceModule?.speakBengali(above ? rule.aboveRemedy : rule.belowAdvice)
-        })
-      ]));
-      resultEl.hidden = false;
+          onClick: () => global.VoiceModule?.speakBengali([summary, monitoring, ...steps, expertHelp].filter(Boolean).join('। '))
+        }));
+        resultEl.appendChild(body);
+        resultEl.hidden = false;
+      } catch (error) {
+        renderEilMessage('warning', 'AI পর্যবেক্ষণ পাওয়া যায়নি', `${error.message || 'আবার চেষ্টা করুন'}। স্প্রে সিদ্ধান্তের জন্য স্থানীয় কৃষি কর্মকর্তা বা কৃষি কল সেন্টার ১৬১২৩-এ যোগাযোগ করুন।`);
+      } finally {
+        if (evalBtn) {
+          evalBtn.innerHTML = originalMarkup;
+        }
+        controls.forEach(control => { control.disabled = false; });
+      }
     }
 
     if (evalBtn) evalBtn.addEventListener('click', evaluateEil);

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#064e3b">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'self';">
   <title>বাংলা ভয়েস অ্যাসিস্ট্যান্ট | AgriCare</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -12,6 +12,8 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
   <link rel="stylesheet" href="css/theme.css">
   <link rel="stylesheet" href="css/components.css">
+  <script src="js/supabase-config.js"></script>
+  <script src="js/auth.js"></script>
 </head>
 <body data-page="voice">
   <div class="app">
@@ -24,29 +26,40 @@
         </div>
         <div class="header-mini-actions">
           <button class="icon-btn" type="button" id="sunlightBtn" aria-pressed="false"><i class="fa-solid fa-sun" aria-hidden="true"></i></button>
-          <button class="icon-btn" type="button" id="langBtn">EN</button>
+          <button class="icon-btn voice-new-chat-btn" type="button" id="voiceNewChatBtn" aria-label="নতুন কথোপকথন" title="নতুন কথোপকথন"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i></button>
         </div>
       </header>
 
       <main class="voice-content">
         <div class="panel voicebox">
-          <i class="fa-solid fa-seedling voice-hero-icon" aria-hidden="true"></i>
-          <h3 style="justify-content:center;margin-top:8px;">কী জানতে চান?</h3>
-          <p style="font-size:12.5px;color:var(--muted);">মাইক্রোফোনে চাপ দিয়ে বাংলায় বলুন অথবা নিচের প্রশ্নগুলোতে ট্যাপ করুন।</p>
-
-          <button class="mic-btn" type="button" id="micBtn" aria-label="কথা বলা শুরু করুন">
-            <i class="fa-solid fa-microphone" aria-hidden="true"></i>
-          </button>
-          <p id="voiceStatus" style="font-size:12.5px;color:var(--green-dark);font-weight:700;">ট্যাপ করে কথা বলা শুরু করুন</p>
-
+          <div class="voice-intro" id="voiceIntro">
+            <i class="fa-solid fa-seedling voice-hero-icon" aria-hidden="true"></i>
+            <h3>কী জানতে চান?</h3>
+            <p>মাইক্রোফোনে চাপ দিয়ে বাংলায় বলুন অথবা নিচের প্রশ্নগুলোতে ট্যাপ করুন।</p>
+            <div id="voiceProfileSyncBar" class="voice-sync-bar" hidden></div>
+            <p class="voice-privacy-note">সম্মতি দিলে আপনার প্রশ্ন ও খামারের সাধারণ তথ্য (এনআইডি/ফোন ছাড়া) AgriCare shared AI service হয়ে Google AI-তে পাঠানো হবে। কথোপকথন এই ট্যাবে সাময়িকভাবে থাকবে। <a href="settings.html">সেটিংস খুলুন</a></p>
+          </div>
           <div class="voice-chips" id="voiceChips"></div>
 
-          <div class="voice-input">
-            <input id="voiceText" type="text" placeholder="যেমন: ধানের পাতায় চোখের মতো দাগ" aria-label="কৃষি বিষয়ক প্রশ্ন লিখুন">
-            <button type="button" id="voiceAskBtn">জিজ্ঞাসা</button>
-          </div>
+          <div id="voiceResult" class="voice-chat-log result" role="log" aria-live="polite" aria-relevant="additions text"></div>
 
-          <div id="voiceResult" class="result" style="width:100%;text-align:left;"></div>
+          <div class="voice-composer">
+            <button class="mic-btn" type="button" id="micBtn" aria-label="কথা বলা শুরু করুন" aria-pressed="false">
+              <i class="fa-solid fa-microphone" aria-hidden="true"></i>
+            </button>
+            <p id="voiceStatus" class="voice-status">ট্যাপ করে কথা বলা শুরু করুন</p>
+            <button type="button" class="secondary-btn voice-fallback-btn" id="voiceRecordFallbackBtn" hidden>
+              <i class="fa-solid fa-circle-dot" aria-hidden="true"></i> ভয়েস মেসেজ রেকর্ড করুন (বিকল্প)
+            </button>
+            <div id="voiceSpeakingIndicator" class="voice-speaking-indicator" hidden>
+              <i class="fa-solid fa-waveform-lines fa-beat-fade" aria-hidden="true"></i>
+              <span id="voiceSpeakingName">পড়ছে…</span>
+            </div>
+            <div class="voice-input">
+              <input id="voiceText" type="text" maxlength="1200" placeholder="যেমন: ধানের পাতায় চোখের মতো দাগ" aria-label="কৃষি বিষয়ক প্রশ্ন লিখুন">
+              <button type="button" id="voiceAskBtn">পাঠান</button>
+            </div>
+          </div>
         </div>
       </main>
     </div>
@@ -64,6 +77,7 @@
   <script src="js/security.js"></script>
   <script src="js/storage.js"></script>
   <script src="js/data.js"></script>
+  <script src="js/ai-client.js"></script>
   <script src="js/voice.js"></script>
   <script src="js/app-shell.js"></script>
 </body>

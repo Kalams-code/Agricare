@@ -27,11 +27,20 @@
     const breakEvenOut = document.getElementById('breakEvenAdvice');
     const chartWrap = document.getElementById('expenseChartWrap');
     const listWrap = document.getElementById('expenseList');
-    const clearSampleBtn = document.getElementById('clearSampleLedgerBtn');
+    const clearLedgerBtn = document.getElementById('clearLedgerBtn');
     const printBtn = document.getElementById('printLedgerBtn');
     const csvBtn = document.getElementById('csvLedgerBtn');
     const shareBtn = document.getElementById('shareLedgerBtn');
     if (!form || !listWrap) return;
+
+    // Auto-select farmer's first primary crop in expense form
+    if (cropInput) {
+      const crops = global.Storage?.getProfile?.().primaryCrops || [];
+      if (crops.length) {
+        const match = [...cropInput.options].find(o => o.value === crops[0] || (crops[0] === 'ধান' && o.value.includes('ধান')));
+        if (match) cropInput.value = match.value;
+      }
+    }
 
     const EXPENSE_CATS = [
       { label: 'বীজ', icon: 'fa-seedling' },
@@ -345,9 +354,9 @@
     if (searchInput) searchInput.addEventListener('input', global.Security.debounce(computeAndRender, 180));
     if (yieldInput) yieldInput.addEventListener('input', computeAndRender);
 
-    if (clearSampleBtn) {
-      clearSampleBtn.addEventListener('click', () => {
-        if (!confirm('নমুনাসহ সব বর্তমান হিসাব মুছে নতুন খাতা শুরু করবেন?')) return;
+    if (clearLedgerBtn) {
+      clearLedgerBtn.addEventListener('click', () => {
+        if (!confirm('সব সংরক্ষিত হিসাব মুছে নতুন খাতা শুরু করবেন?')) return;
         global.Storage.clearAllExpenses();
         computeAndRender();
         global.AppShell?.toast('নতুন খালি খাতা প্রস্তুত হয়েছে', 'success');
@@ -404,6 +413,18 @@
     };
 
     const { el, clearNode } = global.Security;
+    const CONCESSIONAL_CROPS = ['ডাল', 'সরিষা/তেলবীজ', 'মসলা', 'পেঁয়াজ', 'মরিচ', 'ভুট্টা'];
+    const HILL_DISTRICTS = ['রাঙ্গামাটি', 'খাগড়াছড়ি', 'বান্দরবান'];
+    const NORTH_DISTRICTS = [...(global.AgriData?.BD_DIVISIONS_DISTRICTS?.['রাজশাহী'] || []), ...(global.AgriData?.BD_DIVISIONS_DISTRICTS?.['রংপুর'] || [])];
+    const MONTH_NAMES_BN = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];
+
+    function areaInAcres(profile) {
+      const area = Number(profile?.farmArea);
+      if (!Number.isFinite(area) || area <= 0) return null;
+      if (profile.farmAreaUnit === 'একর') return area;
+      if (profile.farmAreaUnit === 'বিঘা') return area / 3;
+      return area / 100;
+    }
 
     function activateTab(tabKey) {
       tabBtns.forEach(b => b.classList.toggle('active', b.dataset.loanTab === tabKey));
@@ -413,6 +434,133 @@
     }
 
     tabBtns.forEach(b => b.addEventListener('click', () => activateTab(b.dataset.loanTab)));
+
+    // Tab 1A: Profile-Synced Eligibility Verdict Card
+    const eligBody = document.getElementById('loanEligibilityBody');
+    const eligBadge = document.getElementById('loanEligibilityBadge');
+    const askAiBtn = document.getElementById('loanAskAiBtn');
+    const profile = global.Storage.getProfile();
+    const acres = areaInAcres(profile);
+    const hasConcessionalCrop = (profile.primaryCrops || []).some(c => CONCESSIONAL_CROPS.includes(c));
+    const isHillDistrict = HILL_DISTRICTS.includes(profile.district);
+    const isChattogram = profile.district === 'চট্টগ্রাম';
+    const isNorth = NORTH_DISTRICTS.includes(profile.district);
+
+    if (eligBody) {
+      clearNode(eligBody);
+      const rateBadgeText = hasConcessionalCrop
+        ? '৪% রেয়াতি সুদ'
+        : isHillDistrict
+          ? '৫% বিশেষ সুদ (পার্বত্য)'
+          : isNorth
+            ? '৭% পুনঃঅর্থায়ন তহবিল'
+            : '৭%–৮% ফসল ঋণ';
+      const rateDetail = hasConcessionalCrop
+        ? `আপনার ফসলে (${profile.primaryCrops.filter(c => CONCESSIONAL_CROPS.includes(c)).join(', ')}) ৪% সরল সুদে রেয়াতি ঋণ প্রযোজ্য।`
+        : isHillDistrict || isChattogram
+          ? 'পার্বত্য তিন জেলায় ৫% বিশেষ সুদ ও চট্টগ্রামের সাধারণ ফসলে ৭%–৮% কৃষি পুনঃঅর্থায়ন ঋণ প্রযোজ্য।'
+          : 'ধান, আলু ও সাধারণ ফসলে ৭%–৮% কৃষি পুনঃঅর্থায়ন ও ফসল ঋণ প্রযোজ্য (রাজশাহী/রংপুর বিভাগে সর্বোচ্চ ৭%)।';
+
+      if (eligBadge) {
+        eligBadge.textContent = (profile.district || profile.primaryCrops.length || profile.farmArea)
+          ? 'প্রোফাইল সিঙ্কড'
+          : 'সাধারণ নির্দেশনা';
+      }
+
+      const badgesRow = el('div', { style: 'display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;' }, [
+        el('span', { className: 'tag', text: rateBadgeText }),
+        acres !== null
+          ? el('span', { className: 'tag info', text: `জমি: ${acres.toFixed(2).replace(/\.00$/, '')} একর` })
+          : null,
+        profile.farmerType ? el('span', { className: 'tag warning', text: profile.farmerType }) : null
+      ]);
+      eligBody.appendChild(badgesRow);
+      eligBody.appendChild(el('p', { style: 'font-size:13px;line-height:1.55;margin-bottom:8px;color:var(--ink-secondary);', text: rateDetail }));
+
+      const cibBox = el('div', { className: `alert ${acres === null || acres <= 5 ? 'success' : 'info'}`, style: 'margin-bottom:8px;padding:10px 12px;font-size:12.5px;' }, [
+        el('i', { className: `fa-solid ${acres === null || acres <= 5 ? 'fa-circle-check' : 'fa-circle-info'}`, 'aria-hidden': 'true' }),
+        el('div', {
+          text: acres === null || acres <= 5
+            ? '✓ ৫ একর পর্যন্ত জমিতে ফসল দায়বদ্ধতার বিপরীতে জামানত ছাড়াই ঋণ এবং ৳২.৫০ লাখ পর্যন্ত কোনো CIB চার্জ/রিপোর্ট লাগে না।'
+            : `আপনার জমি ৫ একরের বেশি (${acres.toFixed(2)} একর); ৳২.৫০ লাখ পর্যন্ত CIB ছাড় থাকলেও ৫ একরের অতিরিক্ত ঋণে ব্যাংকের স্বাভাবিক জামানত নিয়ম প্রযোজ্য হতে পারে।`
+        })
+      ]);
+      eligBody.appendChild(cibBox);
+
+      if (profile.farmerType === 'বর্গাচাষী') {
+        eligBody.appendChild(el('div', { className: 'alert warning', style: 'margin-bottom:8px;padding:10px 12px;font-size:12.5px;' }, [
+          el('i', { className: 'fa-solid fa-handshake', 'aria-hidden': 'true' }),
+          el('div', {
+            text: 'বর্গাচাষী নির্দেশনা: ব্যক্তিগত/গ্রুপ গ্যারান্টি, বর্গা চুক্তিপত্র ও ইউপি চেয়ারম্যান বা উপসহকারী কৃষি কর্মকর্তার (SAAO) প্রত্যয়ন দিয়ে ঋণ নিতে পারবেন। ২০২৬–২৭ নীতিমালায় বাধ্যতামূলক পাসবই বাতিল করা হয়েছে (কৃষি কার্ড বা SAAO প্রত্যয়নই যথেষ্ট)।'
+          })
+        ]));
+      } else {
+        eligBody.appendChild(el('p', { style: 'font-size:12px;color:var(--muted);margin-bottom:6px;', text: '২০২৬–২৭ নীতিমালা: বাধ্যতামূলক পাসবই বাতিল করা হয়েছে; কৃষি কার্ড অথবা SAAO প্রত্যয়নপত্রই যথেষ্ট।' }));
+      }
+
+      if (!profile.hasKrishiCard) {
+        eligBody.appendChild(el('div', { className: 'alert info', style: 'margin-bottom:0;padding:10px 12px;font-size:12px;' }, [
+          el('i', { className: 'fa-solid fa-id-card', 'aria-hidden': 'true' }),
+          el('div', { text: 'টিপ: আপনার প্রোফাইলে কৃষি কার্ড "নেই" দেওয়া আছে। দ্রুত ঋণ ও সার-বীজ ভর্তুকির জন্য উপজেলা কৃষি অফিস বা SAAO-র কাছ থেকে কৃষি উপকরণ সহায়তা কার্ড সংগ্রহ করুন।' })
+        ]));
+      }
+    }
+
+    if (askAiBtn) {
+      // Strictly PII-free question (no name, NID, phone, or email)
+      const cropStr = profile.primaryCrops.length ? profile.primaryCrops.join(', ') : 'ধান ও মৌসুমি ফসল';
+      const areaStr = acres !== null ? `প্রায় ${acres.toFixed(2)} একর (${profile.farmArea} ${profile.farmAreaUnit})` : 'ছোট/মাঝারি';
+      const distStr = profile.district ? `${profile.district} জেলায়` : 'বাংলাদেশে';
+      const typeStr = profile.farmerType || 'কৃষক';
+      const cardStr = profile.hasKrishiCard ? 'কৃষি কার্ড আছে' : 'কৃষি কার্ড এখনো নেই';
+      const q = `${distStr} আমি একজন ${typeStr}, জমির পরিমাণ ${areaStr}, প্রধান ফসল ${cropStr} (${cardStr})। বাংলাদেশ ব্যাংক ২০২৬–২৭ নীতিমালা অনুযায়ী আমার জন্য সবচেয়ে কম সুদের সেরা কৃষি ঋণ স্কিম ও প্রয়োজনীয় কাগজপত্র কী হবে?`;
+      askAiBtn.href = `voice.html?q=${encodeURIComponent(q)}`;
+    }
+
+    // Tab 1B: Interactive Crop-Season Repayment Timeline
+    const repayCropSel = document.getElementById('repayCropSelect');
+    const repayMonthSel = document.getElementById('repayMonthSelect');
+    const repayOut = document.getElementById('repayTimelineResult');
+    if (repayMonthSel) repayMonthSel.value = String(new Date().getMonth());
+    if (repayCropSel && profile.primaryCrops.length) {
+      if (profile.primaryCrops.some(c => ['ডাল', 'সরিষা/তেলবীজ'].includes(c))) repayCropSel.value = 'ডাল/সরিষা';
+      else if (profile.primaryCrops.some(c => ['মসলা', 'পেঁয়াজ', 'মরিচ'].includes(c))) repayCropSel.value = 'মসলা/পেঁয়াজ';
+      else if (profile.primaryCrops.includes('ভুট্টা')) repayCropSel.value = 'ভুট্টা';
+      else if (profile.primaryCrops.includes('আলু')) repayCropSel.value = 'আলু';
+    }
+
+    function renderRepayTimeline() {
+      if (!repayCropSel || !repayMonthSel || !repayOut) return;
+      const info = global.AgriData.CROP_REPAYMENT_TIMELINES?.[repayCropSel.value];
+      if (!info) return;
+      const startMonth = Number(repayMonthSel.value) || 0;
+      const harvestMonth = (startMonth + info.durationMonths) % 12;
+      const dueMonth = (startMonth + info.durationMonths + info.graceMonths) % 12;
+      const totalMonths = info.durationMonths + info.graceMonths;
+      clearNode(repayOut);
+      repayOut.appendChild(el('div', { className: 'repay-steps' }, [
+        el('div', { className: 'repay-step' }, [
+          el('span', { text: 'ঋণ গ্রহণ' }),
+          el('strong', { text: MONTH_NAMES_BN[startMonth] })
+        ]),
+        el('i', { className: 'fa-solid fa-arrow-right', 'aria-hidden': 'true' }),
+        el('div', { className: 'repay-step' }, [
+          el('span', { text: 'সম্ভাব্য ফসল কাটা' }),
+          el('strong', { text: MONTH_NAMES_BN[harvestMonth] })
+        ]),
+        el('i', { className: 'fa-solid fa-arrow-right', 'aria-hidden': 'true' }),
+        el('div', { className: 'repay-step is-due' }, [
+          el('span', { text: 'আদর্শ পরিশোধ' }),
+          el('strong', { text: MONTH_NAMES_BN[dueMonth] })
+        ])
+      ]));
+      repayOut.appendChild(el('p', { style: 'font-size:12px;color:var(--green-dark);font-weight:700;margin:8px 0 3px;', text: `প্রযোজ্য সুদ: ${info.rateHint} · আনুমানিক মেয়াদ: ${totalMonths.toLocaleString('bn-BD')} মাস` }));
+      repayOut.appendChild(el('p', { style: 'font-size:12px;color:var(--ink-secondary);line-height:1.5;margin:0;', text: info.harvestNote }));
+    }
+
+    repayCropSel?.addEventListener('change', renderRepayTimeline);
+    repayMonthSel?.addEventListener('change', renderRepayTimeline);
+    renderRepayTimeline();
 
     // Tab 1: Accordion Schemes + 6-Step Visual Timeline
     const schemesWrap = document.getElementById('loanSchemesList');
@@ -462,17 +610,33 @@
       });
     }
 
-    // Tab 2: Farmers' Welfare & Subsidy Guides
+    // Tab 2: Farmers' Welfare & Subsidy Guides (with TTS + Insurance Actions)
     const welfareWrap = document.getElementById('welfareGuidesList');
     if (welfareWrap) {
       clearNode(welfareWrap);
       (global.AgriData.WELFARE_GUIDES || []).forEach(w => {
-        welfareWrap.appendChild(el('div', { className: 'panel' }, [
-          el('h3', {}, [el('i', { className: `fa-solid ${w.icon}`, 'aria-hidden': 'true' }), document.createTextNode(` ${w.title}`)]),
+        const panel = el('div', { className: 'panel' }, [
+          el('div', { style: 'display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:8px;' }, [
+            el('h3', { style: 'margin:0;' }, [el('i', { className: `fa-solid ${w.icon}`, 'aria-hidden': 'true' }), document.createTextNode(` ${w.title}`)]),
+            w.speakText ? el('button', {
+              type: 'button',
+              className: 'secondary-btn',
+              style: 'flex-shrink:0;padding:5px 10px;font-size:11.5px;',
+              onClick: () => global.VoiceModule?.speakBengali(w.speakText)
+            }, [el('i', { className: 'fa-solid fa-volume-high', 'aria-hidden': 'true' }), ' শুনুন']) : null
+          ]),
           el('ul', { style: 'padding-left:18px;display:grid;gap:6px;font-size:13px;color:var(--ink-secondary);line-height:1.6;' },
             w.points.map(pt => el('li', { text: pt }))
           )
-        ]));
+        ]);
+        if (w.isInsurance) {
+          panel.appendChild(el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;' }, [
+            el('a', { className: 'secondary-btn', href: 'diagnose.html' }, [el('i', { className: 'fa-solid fa-camera', 'aria-hidden': 'true' }), ' ক্ষতির প্রমাণ ছবি তুলুন (স্ক্যান)']),
+            el('a', { className: 'secondary-btn', href: 'profile.html' }, [el('i', { className: 'fa-solid fa-folder-open', 'aria-hidden': 'true' }), ' সংরক্ষিত রেকর্ড দেখুন']),
+            el('a', { className: 'secondary-btn', href: 'offices-helpline.html#offices' }, [el('i', { className: 'fa-solid fa-phone', 'aria-hidden': 'true' }), ' কৃষি অফিস খুঁজুন'])
+          ]));
+        }
+        welfareWrap.appendChild(panel);
       });
     }
 
@@ -502,6 +666,14 @@
       });
     }
 
+    if (rateSelect) {
+      if (hasConcessionalCrop) rateSelect.value = '4';
+      else if (isHillDistrict) rateSelect.value = '5';
+      else if (isNorth) rateSelect.value = '7';
+    }
+
+    let lastCalc = { principal: 50000, rate: Number(rateSelect?.value) || 4, months: 12, simpleInterest: 0, totalPayable: 50000, monthlyInstallment: 0 };
+
     function calculateLoan() {
       if (!amountInput || !rateSelect || !tenureSelect || !resultWrap) return;
       const principal = Math.max(1000, Number(amountInput.value) || 50000);
@@ -512,6 +684,7 @@
       const totalPayable = principal + simpleInterest;
       const monthlyInstallment = Math.round(totalPayable / months);
       const isNoCib = principal <= 250000;
+      lastCalc = { principal, rate, months, simpleInterest, totalPayable, monthlyInstallment };
 
       clearNode(resultWrap);
       resultWrap.appendChild(el('div', { className: 'dosage-output', style: 'margin-top:0;' }, [
@@ -571,6 +744,205 @@
       });
       updateChecklistProgress();
     }
+
+    // Printable / WhatsApp Bank Readiness Slip Modal
+    const openSlipBtn = document.getElementById('openBankSlipBtn');
+    function openBankReadinessSlip() {
+      calculateLoan();
+      const p = global.Storage.getProfile();
+      const docs = global.AgriData.LOAN_DOCS || [];
+      const saved = global.Storage.getLoanChecklist();
+      const readyDocs = docs.filter(d => saved[d.id]).map(d => d.label);
+      const pendingDocs = docs.filter(d => !saved[d.id]).map(d => d.label);
+      const existing = document.getElementById('bankSlipModal');
+      if (existing) existing.remove();
+
+      const backdrop = el('div', { id: 'bankSlipModal', className: 'modal-backdrop', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'bankSlipTitle' });
+      const nidValueNode = el('span', { text: p.nid ? global.Storage.maskNid(p.nid) : 'দেওয়া হয়নি' });
+      const showFullNidCb = el('input', { type: 'checkbox' });
+      showFullNidCb.addEventListener('change', () => {
+        nidValueNode.textContent = !p.nid
+          ? 'দেওয়া হয়নি'
+          : showFullNidCb.checked ? p.nid : global.Storage.maskNid(p.nid);
+      });
+
+      const dateStr = new Date().toLocaleDateString('bn-BD', { day: 'numeric', month: 'long', year: 'numeric' });
+      const farmLabel = [
+        p.farmArea ? `${Number(p.farmArea).toLocaleString('bn-BD')} ${p.farmAreaUnit}` : 'উল্লেখ নেই',
+        p.landType || ''
+      ].filter(Boolean).join(' · ');
+
+      const sheet = el('div', { className: 'prescription-sheet bank-slip-sheet' }, [
+        el('div', { style: 'display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #064e3b;padding-bottom:8px;margin-bottom:10px;gap:8px;' }, [
+          el('div', {}, [
+            el('strong', { id: 'bankSlipTitle', style: 'font-size:15.5px;color:var(--green-dark);display:block;', text: 'AgriCare · কৃষি ঋণ প্রস্তুতি স্লিপ' }),
+            el('span', { style: 'font-size:11px;color:var(--muted);', text: `তারিখ: ${dateStr} · FY 2026–27 নীতিমালা` })
+          ]),
+          el('span', { className: 'tag', text: `${lastCalc.rate.toLocaleString('bn-BD')}% সুদ` })
+        ]),
+        el('div', { className: 'bank-slip-grid' }, [
+          el('div', {}, [el('strong', { text: 'কৃষকের নাম: ' }), document.createTextNode(p.name || 'উল্লেখ নেই')]),
+          el('div', {}, [el('strong', { text: 'NID নম্বর: ' }), nidValueNode]),
+          el('div', {}, [el('strong', { text: 'মোবাইল: ' }), document.createTextNode(p.phone || 'উল্লেখ নেই')]),
+          el('div', {}, [el('strong', { text: 'এলাকা: ' }), document.createTextNode([p.upazila, p.district].filter(Boolean).join(', ') || 'উল্লেখ নেই')]),
+          el('div', {}, [el('strong', { text: 'কৃষকের ধরন: ' }), document.createTextNode(p.farmerType || 'উল্লেখ নেই')]),
+          el('div', {}, [el('strong', { text: 'কৃষি কার্ড: ' }), document.createTextNode(p.hasKrishiCard ? 'আছে' : 'নেই')]),
+          el('div', {}, [el('strong', { text: 'জমি: ' }), document.createTextNode(farmLabel)]),
+          el('div', {}, [el('strong', { text: 'প্রধান ফসল: ' }), document.createTextNode(p.primaryCrops.length ? p.primaryCrops.join(', ') : 'উল্লেখ নেই')])
+        ]),
+        el('div', { style: 'margin:10px 0;padding:10px;border-radius:10px;background:#f0fdf4;border:1px solid #bbf7d0;font-size:12.5px;display:grid;gap:3px;' }, [
+          el('strong', { style: 'color:var(--green-dark);', text: 'প্রস্তাবিত ঋণের হিসাব' }),
+          el('span', { text: `আসল ঋণ: ৳ ${lastCalc.principal.toLocaleString('bn-BD')} · মেয়াদ: ${lastCalc.months.toLocaleString('bn-BD')} মাস` }),
+          el('span', { text: `মোট সরল সুদ (${lastCalc.rate.toLocaleString('bn-BD')}%): ৳ ${lastCalc.simpleInterest.toLocaleString('bn-BD')}` }),
+          el('span', { style: 'font-weight:700;', text: `মোট পরিশোধযোগ্য: ৳ ${lastCalc.totalPayable.toLocaleString('bn-BD')}` })
+        ]),
+        el('div', { style: 'font-size:12px;line-height:1.55;' }, [
+          el('strong', { style: 'color:var(--green-dark);display:block;margin-bottom:3px;', text: `✓ প্রস্তুত কাগজপত্র (${readyDocs.length.toLocaleString('bn-BD')}টি):` }),
+          el('p', { style: 'margin:0 0 6px;color:var(--ink-secondary);', text: readyDocs.length ? readyDocs.join(' · ') : 'কোনোটি এখনো চিহ্নিত হয়নি' }),
+          el('strong', { style: 'color:#92400e;display:block;margin-bottom:3px;', text: `⏳ বাকি কাগজপত্র (${pendingDocs.length.toLocaleString('bn-BD')}টি):` }),
+          el('p', { style: 'margin:0;color:var(--ink-secondary);', text: pendingDocs.length ? pendingDocs.join(' · ') : 'সব কাগজপত্র প্রস্তুত!' })
+        ]),
+        el('p', { style: 'font-size:10.5px;color:var(--muted);margin:10px 0 0;', text: 'নোট: এটি ব্যাংক আবেদন প্রস্তুতির খসড়া স্লিপ; ঋণ অনুমোদন ব্যাংকের যাচাই সাপেক্ষে। অভিযোগ: ১৬২৩৬ (বাংলাদেশ ব্যাংক)।' })
+      ]);
+
+      const card = el('div', { className: 'modal-card' }, [
+        sheet,
+        el('label', { className: 'market-contact-consent no-print', style: 'margin-top:10px;' }, [
+          showFullNidCb,
+          el('span', { text: 'প্রিন্টে পূর্ণ এনআইডি দেখান (শুধু নিজে প্রিন্ট করার সময় টিক দিন)' })
+        ]),
+        el('div', { className: 'no-print', style: 'display:grid;gap:8px;margin-top:10px;' }, [
+          el('button', { type: 'button', className: 'primary-btn', style: 'margin-top:0;', text: '🖨️ প্রিন্ট / PDF সংরক্ষণ', onClick: () => global.print() }),
+          el('button', {
+            type: 'button',
+            className: 'secondary-btn',
+            style: 'width:100%;padding:10px;',
+            text: '📲 WhatsApp শেয়ার (এনআইডি ছাড়া)',
+            onClick: () => {
+              // Strictly excludes raw NID when sharing on WhatsApp.
+              const msg = [
+                '🌾 AgriCare কৃষি ঋণ প্রস্তুতি স্লিপ',
+                `তারিখ: ${dateStr}`,
+                `নাম: ${p.name || 'উল্লেখ নেই'}`,
+                `মোবাইল: ${p.phone || 'উল্লেখ নেই'}`,
+                `এলাকা: ${[p.upazila, p.district].filter(Boolean).join(', ') || 'উল্লেখ নেই'}`,
+                `জমি: ${farmLabel}`,
+                `ফসল: ${p.primaryCrops.length ? p.primaryCrops.join(', ') : 'উল্লেখ নেই'}`,
+                `ঋণ: ৳${lastCalc.principal.toLocaleString('bn-BD')} (${lastCalc.rate}% সুদে ${lastCalc.months} মাস)`,
+                `মোট পরিশোধযোগ্য: ৳${lastCalc.totalPayable.toLocaleString('bn-BD')}`,
+                `প্রস্তুত কাগজপত্র: ${readyDocs.length}/${docs.length}টি`,
+                'নিরাপত্তার জন্য WhatsApp বার্তায় NID নম্বর বাদ দেওয়া হয়েছে।'
+              ].join('\n');
+              global.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+            }
+          }),
+          el('button', { type: 'button', className: 'secondary-btn', style: 'width:100%;', text: 'বন্ধ করুন', onClick: () => backdrop.remove() })
+        ])
+      ]);
+      backdrop.appendChild(card);
+      backdrop.addEventListener('click', e => {
+        if (e.target === backdrop) backdrop.remove();
+      });
+      document.body.appendChild(backdrop);
+    }
+
+    openSlipBtn?.addEventListener('click', openBankReadinessSlip);
+
+    // Active Loan & Due-Date Tracker (auto-synced to Supabase JSONB)
+    const activeLoanForm = document.getElementById('activeLoanForm');
+    const activeLoansList = document.getElementById('activeLoansList');
+    const activeLoanRateInput = document.getElementById('activeLoanRate');
+    if (activeLoanRateInput && hasConcessionalCrop) activeLoanRateInput.value = '4';
+
+    function daysUntil(dateStr) {
+      const target = Date.parse(`${dateStr}T00:00:00`);
+      if (!Number.isFinite(target)) return 0;
+      const now = new Date();
+      const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+      const due = Date.UTC(new Date(target).getFullYear(), new Date(target).getMonth(), new Date(target).getDate());
+      return Math.round((due - today) / 86400000);
+    }
+
+    function renderActiveLoans() {
+      if (!activeLoansList) return;
+      const list = global.Storage.getActiveLoans();
+      clearNode(activeLoansList);
+      if (!list.length) {
+        activeLoansList.appendChild(el('p', { className: 'muted', style: 'font-size:12.5px;text-align:center;padding:8px;', text: 'এখনো কোনো চলমান কৃষি ঋণ যুক্ত করা হয়নি।' }));
+        return;
+      }
+      list.forEach(loan => {
+        const diffDays = daysUntil(loan.dueDate);
+        const estInterest = Math.round((Number(loan.amount) * Number(loan.rate)) / 100);
+        const estTotal = Number(loan.amount) + estInterest;
+        const isOverdue = !loan.paid && diffDays < 0;
+        const isUrgent = !loan.paid && diffDays >= 0 && diffDays <= 30;
+        const statusTag = loan.paid
+          ? el('span', { className: 'tag', text: '✓ পরিশোধিত' })
+          : isOverdue
+            ? el('span', { className: 'tag danger', text: `${Math.abs(diffDays).toLocaleString('bn-BD')} দিন উত্তীর্ণ` })
+            : isUrgent
+              ? el('span', { className: 'tag warning', text: `${diffDays.toLocaleString('bn-BD')} দিন বাকি` })
+              : el('span', { className: 'tag info', text: `${diffDays.toLocaleString('bn-BD')} দিন বাকি` });
+
+        const card = el('div', { className: `record-card${isOverdue ? ' loan-overdue' : isUrgent ? ' loan-urgent' : ''}` }, [
+          el('div', { style: 'display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;' }, [
+            el('strong', { style: 'font-size:13.5px;color:var(--green-dark);', text: loan.bank }),
+            statusTag
+          ]),
+          el('p', { style: 'font-size:12.5px;margin:0 0 3px;', text: `আসল: ৳${Number(loan.amount).toLocaleString('bn-BD')} · সুদ: ${Number(loan.rate).toLocaleString('bn-BD')}% · সম্ভাব্য পরিশোধযোগ্য: ৳${estTotal.toLocaleString('bn-BD')}` }),
+          el('p', { style: 'font-size:11.5px;color:var(--muted);margin:0 0 8px;', text: `পরিশোধের শেষ তারিখ: ${loan.dueDate}` }),
+          (isOverdue || isUrgent) ? el('div', { className: `alert ${isOverdue ? 'danger' : 'warning'}`, style: 'padding:8px 10px;font-size:11.5px;margin-bottom:8px;' }, [
+            el('i', { className: 'fa-solid fa-triangle-exclamation', 'aria-hidden': 'true' }),
+            el('div', { text: '⚠️ মেয়াদ উত্তীর্ণ হলে ৪% ভর্তুকি সুদ বাতিল হয়ে সাধারণ সুদ ও সর্বোচ্চ ১.৫% দণ্ডসুদ আরোপ হতে পারে — সময়মতো ব্যাংক শাখায় যোগাযোগ করুন' })
+          ]) : null,
+          el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;' }, [
+            el('button', {
+              type: 'button',
+              className: 'secondary-btn',
+              style: 'font-size:11.5px;padding:6px 10px;',
+              text: loan.paid ? 'পুনরায় চলমান করুন' : '✓ পরিশোধিত চিহ্ন দিন',
+              onClick: () => {
+                global.Storage.markActiveLoanPaid(loan.id);
+                renderActiveLoans();
+              }
+            }),
+            el('button', {
+              type: 'button',
+              className: 'market-delete',
+              'aria-label': 'ঋণ মুছুন',
+              onClick: () => {
+                if (!confirm('এই ঋণের এন্ট্রিটি মুছে ফেলবেন?')) return;
+                global.Storage.deleteActiveLoan(loan.id);
+                renderActiveLoans();
+                global.AppShell?.toast('ঋণ রেকর্ড মুছে ফেলা হয়েছে', 'success');
+              }
+            }, [el('i', { className: 'fa-solid fa-trash', 'aria-hidden': 'true' })])
+          ])
+        ]);
+        activeLoansList.appendChild(card);
+      });
+    }
+
+    activeLoanForm?.addEventListener('submit', e => {
+      e.preventDefault();
+      try {
+        global.Storage.addActiveLoan({
+          bank: document.getElementById('activeLoanBank')?.value,
+          amount: document.getElementById('activeLoanAmount')?.value,
+          rate: document.getElementById('activeLoanRate')?.value,
+          dueDate: document.getElementById('activeLoanDueDate')?.value
+        });
+        activeLoanForm.reset();
+        if (activeLoanRateInput) activeLoanRateInput.value = hasConcessionalCrop ? '4' : '7';
+        renderActiveLoans();
+        global.AppShell?.toast('চলমান কৃষি ঋণ সংরক্ষিত হয়েছে', 'success');
+      } catch (err) {
+        global.AppShell?.toast(err.message || 'ঋণের তথ্য সঠিক নয়', 'error');
+      }
+    });
+
+    renderActiveLoans();
   }
 
   global.FinancePage = {

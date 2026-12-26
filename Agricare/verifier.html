@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#064e3b">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'self';">
   <title>বালাইনাশক AP-নম্বর যাচাই | AgriCare</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -12,6 +12,8 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
   <link rel="stylesheet" href="css/theme.css">
   <link rel="stylesheet" href="css/components.css">
+  <script src="js/supabase-config.js"></script>
+  <script src="js/auth.js"></script>
 </head>
 <body data-page="verifier">
   <div class="app">
@@ -24,35 +26,60 @@
         </div>
         <div class="header-mini-actions">
           <button class="icon-btn" type="button" id="sunlightBtn" aria-pressed="false"><i class="fa-solid fa-sun" aria-hidden="true"></i></button>
-          <button class="icon-btn" type="button" id="langBtn">EN</button>
         </div>
       </header>
 
       <main class="subpage-content">
         <div class="panel">
           <h3><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> প্যাকেটের DAE নিবন্ধন নম্বর লিখুন</h3>
-          <p class="muted" style="font-size:12.5px;margin-bottom:10px;">বোতল বা প্যাকেটের গায়ে লেখা <strong>AP-XXXX</strong> নম্বরটি লিখে যাচাই করুন পণ্যটি আসল ও অনুমোদিত কি না।</p>
+          <p class="muted" style="font-size:12.5px;margin-bottom:10px;">বোতল বা প্যাকেটের <strong>AP-XXXX</strong> নম্বর লিখুন। এই অ্যাপ সরকারি DAE নিবন্ধন ডাটাবেসে সংযুক্ত নয়, তাই এখানে নম্বরের সত্যতা যাচাই করা সম্ভব নয়।</p>
 
           <div class="field">
             <label for="apSearchInput">AP নিবন্ধন নম্বর</label>
-            <input id="apSearchInput" type="text" placeholder="যেমন: AP-1042" maxlength="16" autocomplete="off">
+            <input id="apSearchInput" type="text" placeholder="প্যাকেটের AP নম্বর" maxlength="16" autocomplete="off">
           </div>
           <button class="primary-btn" type="button" id="apVerifyBtn">
             <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> যাচাই করুন
           </button>
 
-          <div style="margin-top:14px;">
-            <span style="font-size:11.5px;font-weight:700;color:var(--muted);display:block;margin-bottom:6px;">দ্রুত পরীক্ষার নমুনা নম্বর:</span>
-            <div id="apQuickChips" class="category-chip-grid"></div>
-          </div>
         </div>
 
         <div id="apVerifyResult" class="alert" hidden aria-live="polite"></div>
 
-        <div class="alert info">
+        <div class="alert info verifier-lookup-note">
           <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
-          <div>কেনার আগে প্যাকেটের মেয়াদ, সিল এবং সরকারি <strong>AP-নম্বর</strong> অবশ্যই মিলিয়ে নিন। ভেজাল সন্দেহ হলে <strong>১৬১২৩</strong> নম্বরে অভিযোগ জানান।</div>
+          <div><strong>যাচাইয়ের সীমা:</strong> এই অ্যাপ DAE-এর লাইভ সরকারি ডাটাবেসে সংযুক্ত নয়। কোনো নম্বর মিলে গেলেও প্যাকেট আসল প্রমাণ হয় না; ব্যবহারের আগে DAE/কৃষি অফিসে নিশ্চিত করুন।</div>
         </div>
+
+        <section class="panel verifier-guide">
+          <h3><i class="fa-solid fa-list-check" aria-hidden="true"></i> কেনার আগে প্যাকেটে যা মিলাবেন</h3>
+          <p class="muted verifier-section-subtitle">শুধু AP নম্বর নয়—প্যাকেটের সব পরিচয় একসঙ্গে মিলিয়ে দেখুন।</p>
+          <ul class="verifier-checklist">
+            <li><i class="fa-solid fa-check" aria-hidden="true"></i><span><strong>AP নম্বর:</strong> অক্ষর, সংখ্যা ও ছাপার মান স্পষ্ট কি না।</span></li>
+            <li><i class="fa-solid fa-check" aria-hidden="true"></i><span><strong>নাম ও উপাদান:</strong> ব্র্যান্ড, জেনেরিক উপাদান ও ঘনত্ব যাচাই ফলের সঙ্গে মেলে কি না।</span></li>
+            <li><i class="fa-solid fa-check" aria-hidden="true"></i><span><strong>সিল ও প্যাকেট:</strong> সিল অক্ষত, লিকমুক্ত এবং লেবেল পরিষ্কার কি না।</span></li>
+            <li><i class="fa-solid fa-check" aria-hidden="true"></i><span><strong>ব্যাচ ও তারিখ:</strong> উৎপাদন, মেয়াদোত্তীর্ণের তারিখ ও ব্যাচ নম্বর পড়া যাচ্ছে কি না।</span></li>
+          </ul>
+          <details class="verifier-help">
+            <summary>AP নম্বর না মিললে কী করব?</summary>
+            <p>শুধু নম্বর না মেলাকে নকলের প্রমাণ হিসেবে ধরবেন না। DAE বা স্থানীয় কৃষি অফিস থেকে নিশ্চিত না হওয়া পর্যন্ত পণ্যটি ব্যবহার করবেন না; প্যাকেট ও রসিদ রেখে দিন।</p>
+          </details>
+        </section>
+
+        <section class="panel verifier-safety">
+          <h3><i class="fa-solid fa-person-circle-check" aria-hidden="true"></i> ব্যবহারের আগে নিরাপত্তা</h3>
+          <div class="verifier-safety-grid">
+            <div><i class="fa-solid fa-book-open" aria-hidden="true"></i><span>লেবেলের নির্দেশনা ও সুরক্ষা সরঞ্জাম মেনে চলুন।</span></div>
+            <div><i class="fa-solid fa-calendar-check" aria-hidden="true"></i><span>ফসল তোলার আগে লেবেলে দেওয়া বিরতিকাল (PHI) মানুন।</span></div>
+            <div><i class="fa-solid fa-child-reaching" aria-hidden="true"></i><span>শিশু, খাবার, পশুখাদ্য ও পানির উৎস থেকে দূরে রাখুন।</span></div>
+            <div><i class="fa-solid fa-ban" aria-hidden="true"></i><span>অজানা পণ্য মেশাবেন না; খালি প্যাকেট পুনরায় ব্যবহার করবেন না।</span></div>
+          </div>
+          <p class="verifier-help-line">সন্দেহ বা বিষক্রিয়ার আশঙ্কায় প্যাকেটের লেবেলসহ দ্রুত কৃষি/স্বাস্থ্য বিশেষজ্ঞের সহায়তা নিন।</p>
+          <div class="verifier-contact-actions">
+            <a class="secondary-btn" href="tel:16123"><i class="fa-solid fa-phone" aria-hidden="true"></i> কৃষি কল সেন্টার ১৬১২৩</a>
+            <a class="secondary-btn" href="offices-helpline.html#offices"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> স্থানীয় কৃষি অফিস</a>
+          </div>
+        </section>
       </main>
     </div>
 

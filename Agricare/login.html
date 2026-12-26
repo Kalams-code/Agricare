@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#064e3b">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; img-src 'self' data:; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'self';">
+  <title>লগইন | AgriCare</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+  <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/auth.css">
+  <script src="js/supabase-config.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/auth.js"></script>
+</head>
+<body data-page="login">
+  <main class="auth-page">
+    <section class="auth-card" aria-labelledby="authHeading">
+      <a class="auth-brand" href="index.html" aria-label="AgriCare হোম">
+        <span class="auth-brand-icon"><i class="fa-solid fa-seedling" aria-hidden="true"></i></span>
+        <span><strong>AgriCare</strong><small>কৃষকের ডিজিটাল সহকারী</small></span>
+      </a>
+      <div class="auth-heading">
+        <p class="auth-eyebrow">আপনার খামার, আপনার তথ্য</p>
+        <h1 id="authHeading">আপনার অ্যাকাউন্টে প্রবেশ করুন</h1>
+        <p>প্রোফাইল ও কৃষি রেকর্ড নিরাপদে সংরক্ষণ ও sync করতে লগইন করুন।</p>
+      </div>
+
+      <div id="authConfigWarning" class="auth-config-warning hidden" role="alert">
+        <strong>Supabase সেটআপ বাকি</strong>
+        <span>প্রথমে js/supabase-config.js-এ Project URL ও public anon key দিন এবং supabase/schema.sql চালান। বিস্তারিত SUPABASE_SETUP.md-এ।</span>
+      </div>
+
+      <div class="auth-tabs" role="tablist" aria-label="লগইন বা অ্যাকাউন্ট তৈরি">
+        <button type="button" class="auth-tab" data-auth-view="loginPanel" role="tab" aria-selected="true">লগইন</button>
+        <button type="button" class="auth-tab" data-auth-view="signupPanel" role="tab" aria-selected="false">নতুন অ্যাকাউন্ট</button>
+      </div>
+
+      <label class="cloud-consent" for="cloudDataConsent">
+        <input id="cloudDataConsent" type="checkbox" required>
+        <span>আমি সম্মত যে আমার প্রোফাইল, খরচ ও কৃষি রেকর্ড আমার Supabase অ্যাকাউন্টে সংরক্ষণ ও sync হবে।</span>
+      </label>
+
+      <div class="auth-forms">
+        <section class="auth-panel active" id="loginPanel" role="tabpanel">
+          <form id="loginForm" novalidate>
+            <label for="loginEmail">ইমেইল</label>
+            <input id="loginEmail" name="email" type="email" autocomplete="email" placeholder="name@example.com" required>
+            <label for="loginPassword">পাসওয়ার্ড</label>
+            <input id="loginPassword" name="password" type="password" autocomplete="current-password" minlength="8" placeholder="কমপক্ষে ৮ অক্ষর" required>
+            <button class="auth-submit" type="submit"><span>লগইন করুন</span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
+          </form>
+          <form id="recoveryForm" class="recovery-form" novalidate>
+            <label for="recoveryEmail">পাসওয়ার্ড ভুলে গেছেন?</label>
+            <div class="recovery-row"><input id="recoveryEmail" name="email" type="email" autocomplete="email" placeholder="আপনার ইমেইল" required><button type="submit">Reset link</button></div>
+          </form>
+        </section>
+
+        <section class="auth-panel" id="signupPanel" role="tabpanel">
+          <form id="signupForm" novalidate>
+            <div class="signup-step-header" aria-live="polite">
+              <div class="signup-step-pills">
+                <span class="signup-step-pill active" id="signupStepPill1">১. পরিচয় ও অ্যাকাউন্ট</span>
+                <span class="signup-step-pill" id="signupStepPill2">২. এলাকা ও খামার</span>
+              </div>
+              <span class="signup-step-count" id="signupStepCount">ধাপ ১ / ২</span>
+            </div>
+
+            <div class="signup-step-pane" id="signupStep1">
+              <label for="signupName">পূর্ণ নাম <span class="req-star">*</span></label>
+              <input id="signupName" name="fullName" type="text" autocomplete="name" minlength="2" maxlength="80" placeholder="আপনার পূর্ণ নাম লিখুন" required>
+              <p class="field-error" id="errSignupName" role="alert" hidden></p>
+
+              <label for="signupPhone">মোবাইল নম্বর (১১ সংখ্যা) <span class="req-star">*</span></label>
+              <input id="signupPhone" name="phone" type="tel" autocomplete="tel" inputmode="numeric" maxlength="16" placeholder="যেমন: 017XXXXXXXX বা ০১৭XXXXXXXX" required>
+              <p class="field-error" id="errSignupPhone" role="alert" hidden></p>
+
+              <label for="signupNid">জাতীয় পরিচয়পত্র / NID নম্বর <span class="req-star">*</span></label>
+              <input id="signupNid" name="nid" type="text" inputmode="numeric" maxlength="20" placeholder="১০, ১৩ বা ১৭ সংখ্যার NID নম্বর" required>
+              <p class="signup-privacy-helper"><i class="fa-solid fa-lock" aria-hidden="true"></i> আপনার এনআইডি কেবল আপনার ব্যক্তিগত অ্যাকাউন্ট ও ব্যাংক ঋণ প্রস্তুতির জন্য; কখনো Google AI-তে পাঠানো হয় না।</p>
+              <p class="field-error" id="errSignupNid" role="alert" hidden></p>
+
+              <label for="signupAvatarInput">প্রোফাইল ছবি <span>(ঐচ্ছিক)</span></label>
+              <div class="signup-avatar-row">
+                <div class="signup-avatar-preview" aria-label="প্রোফাইল ছবির preview">
+                  <img id="signupAvatarImage" alt="নির্বাচিত প্রোফাইল ছবি" hidden>
+                  <i id="signupAvatarFallback" class="fa-solid fa-user" aria-hidden="true"></i>
+                </div>
+                <label class="signup-avatar-picker" for="signupAvatarInput">ছবি বাছাই করুন</label>
+                <input id="signupAvatarInput" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+                <button id="clearSignupAvatarBtn" class="signup-avatar-clear" type="button" hidden>সরান</button>
+              </div>
+
+              <label for="signupEmail">ইমেইল <span class="req-star">*</span></label>
+              <input id="signupEmail" name="email" type="email" autocomplete="email" placeholder="name@example.com" required>
+              <p class="field-error" id="errSignupEmail" role="alert" hidden></p>
+
+              <label for="signupPassword">পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর) <span class="req-star">*</span></label>
+              <input id="signupPassword" name="password" type="password" autocomplete="new-password" minlength="8" placeholder="কমপক্ষে ৮ অক্ষর" required>
+              <p class="field-error" id="errSignupPassword" role="alert" hidden></p>
+
+              <button class="auth-submit signup-next-btn" id="signupNextBtn" type="button">
+                <span>পরবর্তী ধাপ</span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+              </button>
+            </div>
+
+            <div class="signup-step-pane" id="signupStep2" hidden>
+              <label for="signupDistrict">জেলা (৬৪ জেলা) <span class="req-star">*</span></label>
+              <select id="signupDistrict" name="district" required>
+                <option value="">জেলা নির্বাচন করুন</option>
+              </select>
+              <p class="field-error" id="errSignupDistrict" role="alert" hidden></p>
+
+              <label for="signupUpazila">উপজেলা / ইউনিয়ন <span class="req-star">*</span></label>
+              <input id="signupUpazila" name="upazila" type="text" maxlength="60" placeholder="যেমন: সিলেট সদর" required>
+              <p class="field-error" id="errSignupUpazila" role="alert" hidden></p>
+
+              <label for="signupFarmerType">কৃষকের ধরন <span class="req-star">*</span></label>
+              <select id="signupFarmerType" name="farmerType" required>
+                <option value="">ধরন নির্বাচন করুন</option>
+                <option value="নিজস্ব জমির কৃষক">নিজস্ব জমির কৃষক</option>
+                <option value="বর্গাচাষী">বর্গাচাষী</option>
+                <option value="লীজ/আধি চাষী">লীজ/আধি চাষী</option>
+                <option value="কৃষি উদ্যোক্তা">কৃষি উদ্যোক্তা</option>
+              </select>
+              <p class="field-error" id="errSignupFarmerType" role="alert" hidden></p>
+
+              <label class="signup-check-row" for="signupKrishiCard">
+                <input id="signupKrishiCard" name="hasKrishiCard" type="checkbox">
+                <span>আমার কৃষি উপকরণ সহায়তা কার্ড আছে</span>
+              </label>
+
+              <p class="signup-consent-note">অ্যাকাউন্ট তৈরি করতে উপরের ক্লাউড ডেটা সম্মতি checkbox-এ টিক দিন।</p>
+
+              <div class="signup-step-actions">
+                <button class="signup-back-btn" id="signupBackBtn" type="button">
+                  <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> পেছনে
+                </button>
+                <button class="auth-submit" type="submit">
+                  <span>অ্যাকাউন্ট তৈরি করুন</span><i class="fa-solid fa-check" aria-hidden="true"></i>
+                </button>
+              </div>
+            </div>
+          </form>
+        </section>
+      </div>
+      <section id="passwordResetPanel" class="auth-reset-panel" hidden>
+        <h2>নতুন পাসওয়ার্ড সেট করুন</h2>
+        <form id="passwordResetForm" novalidate>
+          <label for="resetPassword">নতুন পাসওয়ার্ড</label>
+          <input id="resetPassword" name="password" type="password" autocomplete="new-password" minlength="8" placeholder="কমপক্ষে ৮ অক্ষর" required>
+          <button class="auth-submit" type="submit"><span>পাসওয়ার্ড সংরক্ষণ করুন</span><i class="fa-solid fa-check" aria-hidden="true"></i></button>
+        </form>
+      </section>
+      <p id="authStatus" class="auth-status" role="status" aria-live="polite"></p>
+      <p class="auth-footnote"><i class="fa-solid fa-lock" aria-hidden="true"></i> প্রতিটি অ্যাকাউন্টের ডেটা আলাদা রাখতে Supabase Row Level Security ব্যবহার করা হয়।</p>
+    </section>
+  </main>
+</body>
+</html>

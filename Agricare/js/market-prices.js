@@ -8,46 +8,90 @@
   const LOCAL_PROXY_URL = 'http://localhost:3001/api/market-prices';
   const DAM_JINA_URL = 'https://r.jina.ai/https://market.dam.gov.bd/';
   const DAM_ALLORIGINS_URL = 'https://api.allorigins.win/raw?url=' + encodeURIComponent('https://market.dam.gov.bd/');
-  const HDX_WFP_URL = 'https://data.humdata.org/api/3/action/package_show?id=wfp-food-prices-for-bangladesh';
 
   const DAM_NAME_MAP = [
-    { match: /aman.*fine/i, id: 'aman-fine', nameBn: 'আমন চাল (চিকন)', category: 'চাল ও ধান', unit: 'কেজি' },
-    { match: /aman.*med/i, id: 'aman-med', nameBn: 'আমন চাল (মাঝারি)', category: 'চাল ও ধান', unit: 'কেজি' },
-    { match: /aman.*coarse/i, id: 'aman-coarse', nameBn: 'আমন চাল (মোটা)', category: 'চাল ও ধান', unit: 'কেজি' },
-    { match: /boro.*fine/i, id: 'boro-fine', nameBn: 'বোরো চাল (চিকন)', category: 'চাল ও ধান', unit: 'কেজি' },
-    { match: /boro.*med/i, id: 'boro-med', nameBn: 'বোরো চাল (মাঝারি)', category: 'চাল ও ধান', unit: 'কেজি' },
-    { match: /boro.*coarse/i, id: 'boro-coarse', nameBn: 'বোরো চাল (মোটা)', category: 'চাল ও ধান', unit: 'কেজি' },
-    { match: /ata|flour/i, id: 'ata-loose', nameBn: 'আটা (খোলা)', category: 'চাল ও ধান', unit: 'কেজি' },
-    { match: /potato/i, id: 'potato-diamond', nameBn: 'আলু (ডায়মন্ড/দেশি)', category: 'আলু ও পেঁয়াজ', unit: 'কেজি' },
-    { match: /onion.*local|deshi.*onion/i, id: 'onion-local', nameBn: 'দেশি পেঁয়াজ', category: 'আলু ও পেঁয়াজ', unit: 'কেজি' },
-    { match: /onion/i, id: 'onion-imp', nameBn: 'পেঁয়াজ (আমদানি)', category: 'আলু ও পেঁয়াজ', unit: 'কেজি' },
-    { match: /tomato/i, id: 'tomato', nameBn: 'পাকা টমেটো', category: 'সবজি', unit: 'কেজি' },
-    { match: /brinjal|eggplant/i, id: 'brinjal', nameBn: 'বেগুন', category: 'সবজি', unit: 'কেজি' },
-    { match: /chilli|chili/i, id: 'green-chilli', nameBn: 'কাঁচা মরিচ', category: 'মসলা ও ডাল', unit: 'কেজি' },
-    { match: /garlic/i, id: 'garlic-local', nameBn: 'রসুন', category: 'মসলা ও ডাল', unit: 'কেজি' },
-    { match: /ginger/i, id: 'ginger', nameBn: 'আদা', category: 'মসলা ও ডাল', unit: 'কেজি' },
-    { match: /lentil|masur/i, id: 'masur-fine', nameBn: 'মসুর ডাল', category: 'মসলা ও ডাল', unit: 'কেজি' },
-    { match: /soybean/i, id: 'soybean-oil', nameBn: 'সয়াবিন তেল', category: 'তেল ও অন্যান্য', unit: 'লিটার' },
-    { match: /egg/i, id: 'farm-egg', nameBn: 'ফার্মের ডিম', category: 'তেল ও অন্যান্য', unit: 'হালি' },
-    { match: /chicken|broiler/i, id: 'broiler-chicken', nameBn: 'ব্রয়লার মুরগি', category: 'তেল ও অন্যান্য', unit: 'কেজি' },
-    { match: /beef/i, id: 'beef', nameBn: 'গরুর মাংস', category: 'তেল ও অন্যান্য', unit: 'কেজি' }
+    { match: /aman.*fine|আমন চাল\s*[-–]\s*সরু/i, id: 'aman-fine', nameBn: 'আমন চাল (চিকন)', category: 'চাল ও ধান', unit: 'কেজি' },
+    { match: /aman.*med|আমন চাল\s*[-–]\s*মাঝারি/i, id: 'aman-med', nameBn: 'আমন চাল (মাঝারি)', category: 'চাল ও ধান', unit: 'কেজি' },
+    { match: /aman.*coarse|আমন চাল\s*[-–]\s*মোটা/i, id: 'aman-coarse', nameBn: 'আমন চাল (মোটা)', category: 'চাল ও ধান', unit: 'কেজি' },
+    { match: /boro.*fine|বোরো চাল\s*[-–]\s*সরু/i, id: 'boro-fine', nameBn: 'বোরো চাল (চিকন)', category: 'চাল ও ধান', unit: 'কেজি' },
+    { match: /boro.*med|বোরো চাল\s*[-–]\s*মাঝারি/i, id: 'boro-med', nameBn: 'বোরো চাল (মাঝারি)', category: 'চাল ও ধান', unit: 'কেজি' },
+    { match: /boro.*coarse|বোরো চাল\s*[-–]\s*মোটা/i, id: 'boro-coarse', nameBn: 'বোরো চাল (মোটা)', category: 'চাল ও ধান', unit: 'কেজি' },
+    { match: /ata|flour|আটা/i, id: 'ata-loose', nameBn: 'আটা (প্যাকেটজাত)', category: 'চাল ও ধান', unit: 'কেজি' },
+    { match: /potato|আলু/i, id: 'potato-diamond', nameBn: 'আলু (ডায়মন্ড/দেশি)', category: 'আলু ও পেঁয়াজ', unit: 'কেজি' },
+    { match: /onion.*local|deshi.*onion|পেঁয়াজ\s*[-–]\s*দেশ[ীি]/i, id: 'onion-local', nameBn: 'দেশি পেঁয়াজ', category: 'আলু ও পেঁয়াজ', unit: 'কেজি' },
+    { match: /onion|পেঁয়াজ/i, id: 'onion-imp', nameBn: 'পেঁয়াজ (আমদানি)', category: 'আলু ও পেঁয়াজ', unit: 'কেজি' },
+    { match: /tomato|টমেটো/i, id: 'tomato', nameBn: 'পাকা টমেটো', category: 'সবজি', unit: 'কেজি' },
+    { match: /brinjal|eggplant|বেগুন/i, id: 'brinjal', nameBn: 'বেগুন', category: 'সবজি', unit: 'কেজি' },
+    { match: /chilli|chili|কাঁচা মরিচ/i, id: 'green-chilli', nameBn: 'কাঁচা মরিচ', category: 'মসলা ও ডাল', unit: 'কেজি' },
+    { match: /garlic.*imp|রসুন\s*[-–]\s*আমদানিকৃত/i, id: 'garlic-imp', nameBn: 'রসুন (আমদানি)', category: 'মসলা ও ডাল', unit: 'কেজি' },
+    { match: /garlic|রসুন/i, id: 'garlic-local', nameBn: 'রসুন (দেশি)', category: 'মসলা ও ডাল', unit: 'কেজি' },
+    { match: /ginger.*imp|আদা\s*[-–]\s*আমদানিকৃত/i, id: 'ginger-imp', nameBn: 'আদা (আমদানি)', category: 'মসলা ও ডাল', unit: 'কেজি' },
+    { match: /ginger|আদা/i, id: 'ginger', nameBn: 'আদা (দেশি)', category: 'মসলা ও ডাল', unit: 'কেজি' },
+    { match: /lentil|masur|মসুর ডাল/i, id: 'masur-fine', nameBn: 'মসুর ডাল', category: 'মসলা ও ডাল', unit: 'কেজি' },
+    { match: /মুগ ডাল/i, id: 'mung-dal', nameBn: 'মুগ ডাল', category: 'মসলা ও ডাল', unit: 'কেজি' },
+    { match: /ছোলা/i, id: 'chickpea', nameBn: 'ছোলা (গোটা)', category: 'মসলা ও ডাল', unit: 'কেজি' },
+    { match: /soybean|সয়াবিন তেল/i, id: 'soybean-oil', nameBn: 'সয়াবিন তেল', category: 'তেল ও অন্যান্য', unit: 'লিটার' },
+    { match: /চিনি/i, id: 'sugar-local', nameBn: 'চিনি (দেশি)', category: 'তেল ও অন্যান্য', unit: 'কেজি' },
+    { match: /লবণ/i, id: 'salt-iodized', nameBn: 'আয়োডিনযুক্ত লবণ', category: 'তেল ও অন্যান্য', unit: 'কেজি' },
+    { match: /egg|ডিম/i, id: 'farm-egg', nameBn: 'ফার্মের ডিম (লাল)', category: 'তেল ও অন্যান্য', unit: 'হালি' },
+    { match: /chicken|broiler|খামারের মুরগ[ীি]/i, id: 'broiler-chicken', nameBn: 'ব্রয়লার মুরগি', category: 'তেল ও অন্যান্য', unit: 'কেজি' },
+    { match: /beef|মাংস.*গরু/i, id: 'beef', nameBn: 'গরুর মাংস', category: 'তেল ও অন্যান্য', unit: 'কেজি' },
+    { match: /mutton|খাস[ীি]/i, id: 'mutton', nameBn: 'খাসির মাংস', category: 'তেল ও অন্যান্য', unit: 'কেজি' }
   ];
 
-  // Regional market basis adjustment (in %) reflecting transport & surplus/deficit hubs
-  const DIVISION_ADJUST = {
-    'সারা বাংলাদেশ': 0,
-    'ঢাকা': 0.04,
-    'সিলেট': 0.03,
-    'চট্টগ্রাম': 0.04,
-    'রাজশাহী': -0.04,
-    'রংপুর': -0.05,
-    'খুলনা': -0.02,
-    'বরিশাল': 0.02,
-    'ময়মনসিংহ': -0.03
-  };
+  let remotePriceRules = null;
+  let remotePriceRulesVersion = 'bundled-default';
+
+  function normalizeMatchText(value) {
+    return String(value || '').toLowerCase()
+      .replace(/[()[\],:–—-]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  async function refreshPriceRules() {
+    if (!global.AgriAuth?.dataRequest) return;
+    try {
+      const rows = await global.AgriAuth.dataRequest(
+        '/rest/v1/agricare_market_price_rules?select=product_id,product_name_bn,category,unit,match_terms,priority,is_active&is_active=eq.true&order=priority.asc,product_id.asc'
+      );
+      if (!Array.isArray(rows)) return;
+      remotePriceRules = rows.filter(rule =>
+        rule && /^[a-z0-9-]{2,50}$/.test(rule.product_id) &&
+        typeof rule.product_name_bn === 'string' &&
+        ['চাল ও ধান', 'আলু ও পেঁয়াজ', 'সবজি', 'মসলা ও ডাল', 'তেল ও অন্যান্য'].includes(rule.category) &&
+        ['কেজি', 'লিটার', 'হালি'].includes(rule.unit) && Array.isArray(rule.match_terms) && rule.match_terms.length > 0
+      );
+      remotePriceRulesVersion = JSON.stringify(remotePriceRules.map(rule => [
+        rule.product_id, rule.product_name_bn, rule.category, rule.unit, rule.match_terms, rule.priority
+      ]));
+    } catch (_) {
+      // Use the bundled map and previously cached prices if the admin rules are unavailable.
+      remotePriceRules = null;
+      remotePriceRulesVersion = 'bundled-default';
+    }
+  }
 
   function translateCommodity(rawName) {
     const clean = String(rawName || '').trim();
+    if (remotePriceRules) {
+      const normalized = normalizeMatchText(clean);
+      for (const rule of remotePriceRules) {
+        const matches = rule.match_terms.some(pattern => {
+          const words = normalizeMatchText(pattern).split(' ').filter(Boolean);
+          return words.length > 0 && words.every(word => normalized.includes(word));
+        });
+        if (matches) {
+          return {
+            id: rule.product_id,
+            nameBn: rule.product_name_bn,
+            category: rule.category,
+            unit: rule.unit
+          };
+        }
+      }
+      return null;
+    }
     for (const rule of DAM_NAME_MAP) {
       if (rule.match.test(clean)) return rule;
     }
@@ -64,24 +108,24 @@
     const min = Math.round(vals[0]);
     const max = Math.round(vals[1] || vals[0]);
     const hasUp = /▲|↑|\+/.test(text);
-    const hasDown = /▼|↓|-/.test(text);
+    const hasDown = /▼|↓/.test(text);
     return {
       min: Math.min(min, max),
       max: Math.max(min, max),
       trend: hasUp ? 'up' : hasDown ? 'down' : 'flat',
-      change: hasUp ? '+১.৫০%' : hasDown ? '-১.৫০%' : '০.০০%'
+      change: '—'
     };
   }
 
   function parseDamLiveText(rawText) {
-    const lines = String(rawText || '').split(/\r?\n/);
+    const text = String(rawText || '');
     const parsed = [];
     const seen = new Set();
 
-    lines.forEach(line => {
-      const rule = translateCommodity(line);
+    const addEntry = (rawName, rawPrice) => {
+      const rule = translateCommodity(rawName);
       if (!rule || seen.has(rule.id)) return;
-      const range = parsePriceRangeFromText(line);
+      const range = parsePriceRangeFromText(rawPrice);
       if (!range) return;
       seen.add(rule.id);
       parsed.push({
@@ -91,13 +135,24 @@
         unit: rule.unit,
         rMin: range.min,
         rMax: range.max,
-        wMin: Math.max(1, Math.round(range.min * 0.88)),
-        wMax: Math.max(1, Math.round(range.max * 0.88)),
+        wMin: null,
+        wMax: null,
         trend: range.trend,
         change: range.change,
         liveDam: true
       });
-    });
+    };
+
+    // Jina Reader renders the DAM homepage ticker on a single line as [Name](url):min - max
+    const mdTickerRegex = /\[([^\]]+)\]\([^\r\n]*?\)\s*:\s*([^[\r\n]+)/g;
+    let mdMatch;
+    while ((mdMatch = mdTickerRegex.exec(text)) !== null) {
+      addEntry(mdMatch[1], mdMatch[2]);
+    }
+
+    if (!parsed.length) {
+      text.split(/\r?\n/).forEach(line => addEntry(line, line));
+    }
     return parsed;
   }
 
@@ -129,8 +184,8 @@
           unit: rule.unit,
           rMin: range.min,
           rMax: range.max,
-          wMin: Math.max(1, Math.round(range.min * 0.88)),
-          wMax: Math.max(1, Math.round(range.max * 0.88)),
+          wMin: null,
+          wMax: null,
           trend: range.trend,
           change: range.change,
           liveDam: true
@@ -163,28 +218,10 @@
       } catch (_) {}
     }
 
-    // 2. Also probe WFP/HDX Bangladesh Food Prices metadata to confirm live dataset freshness
-    let hdxUpdated = '';
-    try {
-      const hdxRes = await fetchWithTimeout(HDX_WFP_URL, {}, 5000);
-      if (hdxRes.ok) {
-        const hdxJson = await hdxRes.json();
-        const modified = hdxJson?.result?.metadata_modified;
-        if (modified) {
-          hdxUpdated = new Date(modified).toLocaleDateString('bn-BD');
-        }
-      }
-    } catch (_) {}
-
     if (damItems.length >= 3) {
-      // Merge with reference list so all categories stay richly populated
-      const refMap = new Map((global.AgriData.DAM_REFERENCE_PRICES || []).map(r => [r.id, r]));
-      damItems.forEach(item => refMap.set(item.id, item));
       return {
-        items: Array.from(refMap.values()),
-        sourceLabel: hdxUpdated
-          ? `কৃষি বিপণন অধিদপ্তর (DAM) লাইভ + WFP/HDX (${hdxUpdated})`
-          : 'কৃষি বিপণন অধিদপ্তর (DAM) লাইভ',
+        items: damItems,
+        sourceLabel: 'কৃষি বিপণন অধিদপ্তর (DAM) লাইভ',
         isLive: true
       };
     }
@@ -193,7 +230,10 @@
   }
 
   async function loadMarketPrices({ forceRefresh = false } = {}) {
-    const cached = global.Storage.getLiveMarketPricesCache();
+    await refreshPriceRules();
+    const storedCache = global.Storage.getLiveMarketPricesCache();
+    const cacheMatchesCriteria = !remotePriceRules || storedCache?.criteriaVersion === remotePriceRulesVersion;
+    const cached = cacheMatchesCriteria ? storedCache : null;
     if (!forceRefresh && cached && (Date.now() - cached.fetchedAt) < CACHE_TTL_MS && cached.items.length) {
       return {
         items: cached.items,
@@ -213,8 +253,8 @@
         };
       }
       return {
-        items: global.AgriData.DAM_REFERENCE_PRICES || [],
-        sourceLabel: 'ক্যাশকৃত DAM বাজারদর — অফলাইন',
+        items: [],
+        sourceLabel: 'লাইভ বাজারদর পাওয়া যায়নি',
         fetchedAt: Date.now(),
         isLive: false
       };
@@ -222,11 +262,13 @@
 
     try {
       const tier1 = await tryTier1LocalProxy();
+      tier1.criteriaVersion = remotePriceRules ? remotePriceRulesVersion : 'bundled-default';
       global.Storage.setLiveMarketPricesCache(tier1);
       return { ...tier1, fetchedAt: Date.now() };
     } catch (_) {
       try {
         const tier2 = await tryTier2DirectBrowser();
+        tier2.criteriaVersion = remotePriceRules ? remotePriceRulesVersion : 'bundled-default';
         global.Storage.setLiveMarketPricesCache(tier2);
         return { ...tier2, fetchedAt: Date.now() };
       } catch (_) {
@@ -239,8 +281,8 @@
           };
         }
         return {
-          items: global.AgriData.DAM_REFERENCE_PRICES || [],
-          sourceLabel: 'ক্যাশকৃত DAM বাজারদর — অফলাইন',
+          items: [],
+          sourceLabel: 'লাইভ বাজারদর পাওয়া যায়নি',
           fetchedAt: Date.now(),
           isLive: false
         };
@@ -262,18 +304,8 @@
     if (!Number.isFinite(baseMin) || !Number.isFinite(baseMax)) {
       return { min: null, max: null, label: 'তথ্য নেই' };
     }
-    const resolvedDiv = division !== 'all' ? division : (district !== 'all' ? findDivisionForDistrict(district) : 'সারা বাংলাদেশ');
-    const adj = DIVISION_ADJUST[resolvedDiv] || 0;
-
-    // Slight deterministic micro-variance by district name so district markets reflect realistic local spread
-    let distHash = 0;
-    if (district && district !== 'all') {
-      for (let i = 0; i < district.length; i++) distHash += district.charCodeAt(i);
-      distHash = ((distHash % 5) - 2) * 0.01;
-    }
-    const factor = 1 + adj + distHash;
-    const minVal = Math.max(1, Math.round(baseMin * factor));
-    const maxVal = Math.max(minVal, Math.round(baseMax * factor));
+    const minVal = Math.max(1, Math.round(baseMin));
+    const maxVal = Math.max(minVal, Math.round(baseMax));
     return {
       min: minVal,
       max: maxVal,

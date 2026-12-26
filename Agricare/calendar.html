@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#064e3b">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co https://api.open-meteo.com https://generativelanguage.googleapis.com; object-src 'none'; base-uri 'self';">
   <title>বপন ক্যালেন্ডার ও ফসল চক্র | AgriCare</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -12,6 +12,8 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
   <link rel="stylesheet" href="css/theme.css">
   <link rel="stylesheet" href="css/components.css">
+  <script src="js/supabase-config.js"></script>
+  <script src="js/auth.js"></script>
 </head>
 <body data-page="calendar">
   <div class="app">
@@ -24,7 +26,6 @@
         </div>
         <div class="header-mini-actions">
           <button class="icon-btn" type="button" id="sunlightBtn" aria-pressed="false"><i class="fa-solid fa-sun" aria-hidden="true"></i></button>
-          <button class="icon-btn" type="button" id="langBtn">EN</button>
         </div>
       </header>
 
@@ -37,6 +38,25 @@
 
         <!-- TAB 1: SMART PLANTING CALENDAR -->
         <section id="calPlantingTab">
+          <div class="seasonal-recommendation" id="seasonalRecommendation" aria-live="polite">
+            <div class="seasonal-rec-heading">
+              <span class="seasonal-rec-icon"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i></span>
+              <div>
+                <span class="seasonal-rec-eyebrow">AI · মাঠের জন্য পরামর্শ</span>
+                <h2>এখন কোন ফসলের সময়?</h2>
+              </div>
+              <span class="seasonal-rec-live"><span></span> আপনার এলাকার জন্য</span>
+            </div>
+            <div class="seasonal-rec-facts" id="seasonalRecFacts">
+              <span class="seasonal-rec-fact"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> <span id="seasonalRecDistrict">অবস্থান নেওয়া হচ্ছে</span></span>
+              <span class="seasonal-rec-fact"><i class="fa-regular fa-calendar" aria-hidden="true"></i> <span id="seasonalRecSeason">মৌসুম দেখা হচ্ছে</span></span>
+              <span class="seasonal-rec-fact"><i class="fa-solid fa-cloud-sun" aria-hidden="true"></i> <span id="seasonalRecWeather">আবহাওয়া দেখা হচ্ছে</span></span>
+            </div>
+            <p class="seasonal-rec-copy" id="seasonalRecCopy">আপনার এলাকার মৌসুম ও আবহাওয়ার তথ্য মিলিয়ে উপযোগী ফসল খোঁজা হচ্ছে…</p>
+            <div class="seasonal-crop-list" id="seasonalCropList"></div>
+            <p class="seasonal-rec-note" id="seasonalRecNote">আবহাওয়ার তথ্য Open-Meteo থেকে; চাষের আগে স্থানীয় কৃষি কর্মকর্তার পরামর্শ মিলিয়ে নিন।</p>
+          </div>
+
           <div class="panel">
             <h3><i class="fa-solid fa-seedling" aria-hidden="true"></i> স্মার্ট বপন ও জাত নির্বাচন</h3>
             <div class="field">
@@ -82,6 +102,7 @@
           <div class="panel">
             <h3><i class="fa-solid fa-recycle" aria-hidden="true"></i> পরবর্তী ফসল ও মাটির পুনরুদ্ধার</h3>
             <p class="muted" style="font-size:12.5px;margin-bottom:10px;">আগের ফসল কাটার পর ডাল বা সবুজ সার (ধৈঞ্চা) চাষ করলে মাটির রোগচক্র ভেঙে যায় ও পরবর্তী ফসলে ২৫–৩০% ইউরিয়া সার সাশ্রয় হয়।</p>
+            <p class="muted" style="font-size:11.5px;margin-bottom:10px;">পরিকল্পনায় আপনার প্রোফাইলের জেলা, বর্তমান মৌসুম ও লাইভ আবহাওয়ার তথ্য ব্যবহার হবে। AgriCare AI-এর পরামর্শ প্রাথমিক—বীজ/জাত নির্বাচনের আগে স্থানীয় কৃষি অফিসে যাচাই করুন।</p>
             <div class="field">
               <label for="rotCrop">সদ্য কাটা ফসল</label>
               <select id="rotCrop">
@@ -135,6 +156,8 @@
   <script src="js/security.js"></script>
   <script src="js/storage.js"></script>
   <script src="js/data.js"></script>
+  <script src="js/weather.js"></script>
+  <script src="js/ai-client.js"></script>
   <script src="js/app-shell.js"></script>
   <script src="js/page-tools.js"></script>
 </body>

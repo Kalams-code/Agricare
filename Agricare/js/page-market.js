@@ -1,81 +1,17 @@
-/* ==========================================================================
-   AgriCare — Farmer Marketplace + Slow DAM Ticker + 64-District Price Table
+/* ========================================================================== 
+  AgriCare — Farmer Marketplace + On-Demand Online DAM Price Explorer
    ========================================================================== */
 (function (global) {
   'use strict';
-
-  const DEMO_MARKET_LISTINGS = [
-    {
-      id: 'demo-rice',
-      type: 'sell',
-      crop: 'ধান',
-      title: 'তাজা আমন ধান বিক্রি হবে',
-      price: 1350,
-      unit: 'মণ',
-      quantity: 30,
-      location: 'সিলেট',
-      seller: 'রহিম উদ্দিন',
-      phone: '',
-      description: 'সদ্য কাটা, পরিষ্কার ও শুকনো ধান।',
-      image: 'https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=700&q=80',
-      createdAt: Date.now() - 3600000,
-      demo: true
-    },
-    {
-      id: 'demo-tomato',
-      type: 'sell',
-      crop: 'টমেটো',
-      title: 'খেতের টাটকা দেশি টমেটো',
-      price: 45,
-      unit: 'কেজি',
-      quantity: 80,
-      location: 'রাজশাহী',
-      seller: 'মর্জিনা বেগম',
-      phone: '',
-      description: 'আজ সকালে সংগ্রহ করা হয়েছে। পাইকারি নিলে দাম আলোচনা করা যাবে।',
-      image: 'https://images.unsplash.com/photo-1546094096-0df4bcaaa337?auto=format&fit=crop&w=700&q=80',
-      createdAt: Date.now() - 7200000,
-      demo: true
-    },
-    {
-      id: 'demo-potato',
-      type: 'buy',
-      crop: 'আলু',
-      title: 'বীজ আলু কিনতে চাই',
-      price: 38,
-      unit: 'কেজি',
-      quantity: 100,
-      location: 'রংপুর',
-      seller: 'করিম মিয়া',
-      phone: '',
-      description: 'ভালো মানের রোগমুক্ত বীজ আলু প্রয়োজন।',
-      image: 'https://images.unsplash.com/photo-1518977676601-b53f82aba655?auto=format&fit=crop&w=700&q=80',
-      createdAt: Date.now() - 10800000,
-      demo: true
-    },
-    {
-      id: 'demo-corn',
-      type: 'sell',
-      crop: 'ভুট্টা',
-      title: 'তাজা ভুট্টা সরাসরি খামার থেকে',
-      price: 28,
-      unit: 'কেজি',
-      quantity: 150,
-      location: 'কুড়িগ্রাম',
-      seller: 'জাহিদুল ইসলাম',
-      phone: '',
-      description: 'নতুন মৌসুমের ভুট্টা, বাল্ক অর্ডার নেওয়া হয়।',
-      image: 'https://images.unsplash.com/photo-1551754655-cd27e38d2076?auto=format&fit=crop&w=700&q=80',
-      createdAt: Date.now() - 14400000,
-      demo: true
-    }
-  ];
 
   const QUICK_DISTRICTS = ['all', 'সিলেট', 'সুনামগঞ্জ', 'বগুড়া', 'ঢাকা', 'রংপুর', 'রাজশাহী', 'চট্টগ্রাম'];
   const CATEGORIES = ['সব পণ্য', 'চাল ও ধান', 'আলু ও পেঁয়াজ', 'সবজি', 'মসলা ও ডাল', 'তেল ও অন্যান্য'];
 
   let activeFilter = 'all';
   let uploadedCleanPhoto = '';
+  let activeListings = [];
+  let listingLoadError = '';
+  let listingRefreshTimer = null;
 
   // Live Wholesale/Retail Price Engine State
   let livePriceResult = { items: [], sourceLabel: 'লোড হচ্ছে…', fetchedAt: Date.now(), isLive: false };
@@ -84,113 +20,6 @@
   let selectedDistrict = 'all';
   let selectedCategory = 'সব পণ্য';
   let searchQuery = '';
-
-  // Slow Ticker Animation State (~20px/sec via 0.35px/frame)
-  let tickerRafId = null;
-  let userPausedTicker = false;
-  let interactionPaused = false;
-  let resumeTimer = null;
-  let floatScrollPos = 0;
-
-  function renderSlowTickerPills(items) {
-    const track = document.getElementById('marketTickerTrack');
-    const viewport = document.getElementById('marketTickerViewport');
-    if (!track || !viewport) return;
-
-    const { el, clearNode } = global.Security;
-    clearNode(track);
-
-    const scopeLabel = selectedDistrict !== 'all'
-      ? selectedDistrict
-      : selectedDivision !== 'all'
-        ? selectedDivision
-        : 'জাতীয়';
-
-    const listToShow = items.slice(0, 12);
-    listToShow.forEach(item => {
-      const proj = global.MarketPrices.projectPriceForScope(item, selectedDivision, selectedDistrict, priceType);
-      const trendIcon = item.trend === 'up' ? '↑' : item.trend === 'down' ? '↓' : '•';
-      track.appendChild(el('span', { className: 'wholesale-pill' }, [
-        el('strong', { style: 'color:#fde047;', text: scopeLabel }),
-        el('span', { text: `${item.nameBn}:` }),
-        el('strong', { text: proj.label }),
-        el('span', { style: 'opacity:0.9;', text: trendIcon })
-      ]));
-    });
-  }
-
-  function startSlowTickerLoop() {
-    const viewport = document.getElementById('marketTickerViewport');
-    const prevBtn = document.getElementById('tickerPrevBtn');
-    const nextBtn = document.getElementById('tickerNextBtn');
-    const pauseBtn = document.getElementById('tickerPauseBtn');
-    if (!viewport) return;
-
-    if (tickerRafId) cancelAnimationFrame(tickerRafId);
-
-    const pauseInteraction = () => {
-      interactionPaused = true;
-      if (resumeTimer) clearTimeout(resumeTimer);
-    };
-    const scheduleResume = () => {
-      if (resumeTimer) clearTimeout(resumeTimer);
-      resumeTimer = setTimeout(() => {
-        interactionPaused = false;
-        floatScrollPos = viewport.scrollLeft;
-      }, 3000);
-    };
-
-    viewport.addEventListener('pointerdown', pauseInteraction);
-    viewport.addEventListener('touchstart', pauseInteraction, { passive: true });
-    viewport.addEventListener('mouseenter', pauseInteraction);
-    viewport.addEventListener('focusin', pauseInteraction);
-
-    viewport.addEventListener('pointerup', scheduleResume);
-    viewport.addEventListener('touchend', scheduleResume, { passive: true });
-    viewport.addEventListener('mouseleave', scheduleResume);
-    viewport.addEventListener('focusout', scheduleResume);
-
-    if (prevBtn) {
-      prevBtn.addEventListener('click', () => {
-        pauseInteraction();
-        viewport.scrollBy({ left: -200, behavior: 'smooth' });
-        scheduleResume();
-      });
-    }
-    if (nextBtn) {
-      nextBtn.addEventListener('click', () => {
-        pauseInteraction();
-        viewport.scrollBy({ left: 200, behavior: 'smooth' });
-        scheduleResume();
-      });
-    }
-    if (pauseBtn) {
-      pauseBtn.addEventListener('click', () => {
-        userPausedTicker = !userPausedTicker;
-        pauseBtn.setAttribute('aria-pressed', String(userPausedTicker));
-        const icon = pauseBtn.querySelector('i');
-        if (icon) icon.className = `fa-solid ${userPausedTicker ? 'fa-play' : 'fa-pause'}`;
-      });
-    }
-
-    function step() {
-      if (!document.body.contains(viewport)) return;
-      if (!userPausedTicker && !interactionPaused) {
-        const maxScroll = viewport.scrollWidth - viewport.clientWidth;
-        if (maxScroll > 10) {
-          floatScrollPos += 0.35; // ~20px per second at 60fps
-          if (floatScrollPos >= maxScroll) {
-            floatScrollPos = 0;
-          }
-          viewport.scrollLeft = floatScrollPos;
-        }
-      } else {
-        floatScrollPos = viewport.scrollLeft;
-      }
-      tickerRafId = requestAnimationFrame(step);
-    }
-    tickerRafId = requestAnimationFrame(step);
-  }
 
   function populateDivisionAndDistrictSelects() {
     const divSel = document.getElementById('wholesaleDivisionSelect');
@@ -301,7 +130,9 @@
 
     const { el, clearNode } = global.Security;
     if (statusBadge) {
-      statusBadge.textContent = livePriceResult.isLive ? 'লাইভ DAM' : 'অফলাইন ক্যাশ';
+      statusBadge.textContent = livePriceResult.isLive
+        ? 'লাইভ DAM'
+        : livePriceResult.items.length ? 'অফলাইন ক্যাশ' : 'উপলভ্য নয়';
       statusBadge.className = `tag${livePriceResult.isLive ? '' : ' warning'}`;
     }
     if (sourceEl) {
@@ -359,7 +190,6 @@
 
   function syncTickerAndTable() {
     renderTableFilters();
-    renderSlowTickerPills(livePriceResult.items || []);
     const tablePanel = document.getElementById('wholesaleTablePanel');
     if (tablePanel && !tablePanel.hidden) {
       renderWholesaleTable();
@@ -368,7 +198,28 @@
 
   async function initLiveWholesaleSection({ forceRefresh = false } = {}) {
     livePriceResult = await global.MarketPrices.loadMarketPrices({ forceRefresh });
+    if (livePriceResult.items.length && livePriceResult.items.every(item => !Number.isFinite(item.wMin) || !Number.isFinite(item.wMax))) {
+      priceType = 'retail';
+      document.querySelectorAll('[data-price-type]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.priceType === 'retail');
+      });
+    }
     populateDivisionAndDistrictSelects();
+    const requestedPriceId = new URLSearchParams(global.location.search).get('price');
+    if (requestedPriceId) {
+      const requestedItem = livePriceResult.items.find(item => item.id === requestedPriceId);
+      const searchInput = document.getElementById('wholesaleSearchInput');
+      const panel = document.getElementById('wholesaleTablePanel');
+      const expandBtn = document.getElementById('wholesaleExpandBtn');
+      if (requestedItem && searchInput && panel) {
+        selectedCategory = 'সব পণ্য';
+        searchQuery = requestedItem.nameBn;
+        searchInput.value = requestedItem.nameBn;
+        panel.hidden = false;
+        expandBtn?.setAttribute('aria-expanded', 'true');
+        if (expandBtn) expandBtn.textContent = 'তালিকা লুকান';
+      }
+    }
     syncTickerAndTable();
   }
 
@@ -379,13 +230,40 @@
     const searchInput = document.getElementById('wholesaleSearchInput');
 
     if (toggleBtn && tablePanel) {
+      const setExpanded = async (expanded, forceRefresh = true) => {
+        tablePanel.hidden = !expanded;
+        const marketContent = document.querySelector('main.market-content');
+        if (marketContent) marketContent.hidden = expanded;
+        toggleBtn.setAttribute('aria-expanded', String(expanded));
+        toggleBtn.textContent = expanded ? 'দর লুকান' : 'দৈনিক দর দেখুন';
+        if (!expanded) return;
+
+        const statusBadge = document.getElementById('wholesaleLiveBadge');
+        const sourceMeta = document.getElementById('wholesaleSourceMeta');
+        if (statusBadge) {
+          statusBadge.textContent = 'অনলাইনে খোঁজা হচ্ছে';
+          statusBadge.className = 'tag warning';
+        }
+        if (sourceMeta) sourceMeta.textContent = 'DAM-এর অনলাইন বাজারদর আনা হচ্ছে…';
+        const tbody = document.getElementById('wholesaleTableBody');
+        if (tbody) {
+          const { el, clearNode } = global.Security;
+          clearNode(tbody);
+          tbody.appendChild(el('tr', {}, [
+            el('td', { colspan: '4', style: 'text-align:center;color:var(--muted);padding:14px;', text: 'অনলাইন বাজারদর আনা হচ্ছে…' })
+          ]));
+        }
+        await initLiveWholesaleSection({ forceRefresh });
+      };
+
       toggleBtn.addEventListener('click', () => {
         const nextOpen = tablePanel.hidden;
-        tablePanel.hidden = !nextOpen;
-        toggleBtn.setAttribute('aria-expanded', String(nextOpen));
-        toggleBtn.textContent = nextOpen ? 'তালিকা লুকান' : 'সব দর দেখুন';
-        if (nextOpen) renderWholesaleTable();
+        setExpanded(nextOpen, nextOpen);
       });
+
+      if (new URLSearchParams(global.location.search).get('showPrices') === '1') {
+        setExpanded(true, true);
+      }
     }
 
     document.querySelectorAll('[data-price-type]').forEach(btn => {
@@ -399,6 +277,7 @@
     if (searchInput) {
       searchInput.addEventListener('input', global.Security.debounce(() => {
         searchQuery = searchInput.value.trim();
+        global.AppShell?.rememberHomeMarketInterest(searchQuery);
         renderWholesaleTable();
       }, 180));
     }
@@ -408,7 +287,7 @@
         if (!global.Security.rateLimit('dam_refresh', 1500)) return;
         global.AppShell?.toast('কৃষি বিপণন অধিদপ্তর (DAM) থেকে লাইভ দর আনা হচ্ছে…');
         await initLiveWholesaleSection({ forceRefresh: true });
-        global.AppShell?.toast('বাজারদর হালনাগাদ হয়েছে', 'success');
+        global.AppShell?.toast(livePriceResult.items.length ? 'বাজারদর হালনাগাদ হয়েছে' : 'অনলাইন বাজারদর পাওয়া যায়নি', livePriceResult.items.length ? 'success' : 'error');
       });
     }
   }
@@ -417,7 +296,65 @@
      FARMER MARKETPLACE LISTINGS (Explore / Local / Sell / Buy / Mine)
      ======================================================================== */
   function getListings() {
-    return global.Storage.getMarketListings(DEMO_MARKET_LISTINGS);
+    return activeListings;
+  }
+
+  function fromRemoteListing(row) {
+    return {
+      id: row.id,
+      ownerId: row.seller_id,
+      type: row.listing_type,
+      crop: row.crop,
+      title: row.title,
+      price: Number(row.price),
+      unit: row.unit,
+      quantity: Number(row.quantity),
+      location: row.location,
+      phone: row.contact_phone,
+      seller: row.seller_name,
+      description: row.description || '',
+      image: row.image_url || '',
+      createdAt: new Date(row.created_at).getTime()
+    };
+  }
+
+  async function loadMarketplaceListings({ silent = false } = {}) {
+    const container = document.getElementById('marketListings');
+    const countEl = document.getElementById('marketCount');
+    try {
+      await global.AgriAuth.ready;
+      const rows = await global.AgriAuth.listMarketListings();
+      activeListings = (Array.isArray(rows) ? rows : []).map(fromRemoteListing);
+      listingLoadError = '';
+      renderListings();
+      startListingRefresh();
+      return true;
+    } catch (error) {
+      const missingTable = error.status === 404 && /market_listings/i.test(error.message || '');
+      listingLoadError = missingTable
+        ? 'শেয়ার করা বাজার চালু করতে Supabase SQL Editor-এ supabase/schema.sql চালান।'
+        : error.message || 'বাজারের বিজ্ঞাপন আনা যায়নি';
+      if (container && !silent) {
+        const { el, clearNode } = global.Security;
+        clearNode(container);
+        container.appendChild(el('div', { className: 'panel', style: 'grid-column:1/-1;text-align:center;padding:24px;' }, [
+          el('i', { className: 'fa-solid fa-cloud-arrow-down', style: 'font-size:26px;color:var(--muted);margin-bottom:8px;display:block;' }),
+          el('p', { className: 'muted', text: listingLoadError }),
+          el('button', { type: 'button', className: 'secondary-btn', style: 'margin:10px auto 0;', text: 'আবার চেষ্টা করুন', onClick: () => loadMarketplaceListings() })
+        ]));
+      }
+      if (countEl) countEl.textContent = 'সংযোগ পাওয়া যায়নি';
+      if (missingTable && listingRefreshTimer) {
+        clearInterval(listingRefreshTimer);
+        listingRefreshTimer = null;
+      }
+      return false;
+    }
+  }
+
+  function startListingRefresh() {
+    if (listingRefreshTimer) return;
+    listingRefreshTimer = setInterval(() => loadMarketplaceListings({ silent: true }), 30000);
   }
 
   function renderListings() {
@@ -426,15 +363,15 @@
     const searchInput = document.getElementById('marketSearch');
     if (!container) return;
 
-    const ownerId = global.Storage.getMarketOwnerId();
-    const district = global.Storage.getProfile().district || 'সিলেট';
+    const ownerId = global.AgriAuth.getUser()?.id;
+    const district = global.Storage.getProfile().district;
     const q = (searchInput?.value || '').trim().toLowerCase();
 
     const filtered = getListings().filter(item => {
       const matchType =
         activeFilter === 'all' ||
         (activeFilter === 'mine'
-          ? item.ownerId === ownerId
+          ? Boolean(ownerId) && item.ownerId === ownerId
           : activeFilter === 'local'
             ? item.location === district
             : item.type === activeFilter);
@@ -450,7 +387,7 @@
     if (!filtered.length) {
       container.appendChild(el('div', { className: 'panel', style: 'grid-column:1/-1;text-align:center;padding:28px;' }, [
         el('i', { className: 'fa-solid fa-magnifying-glass', style: 'font-size:28px;color:var(--muted);margin-bottom:8px;display:block;' }),
-        el('p', { className: 'muted', text: 'এই বিভাগে কোনো বিজ্ঞাপন পাওয়া যায়নি। নতুন বিজ্ঞাপন যোগ করুন।' })
+        el('p', { className: 'muted', text: listingLoadError || (activeFilter === 'mine' ? 'আপনার কোনো সক্রিয় বিজ্ঞাপন নেই।' : 'এখনো কোনো বিজ্ঞাপন নেই। প্রথম বিজ্ঞাপনটি প্রকাশ করুন।') })
       ]));
       return;
     }
@@ -468,7 +405,13 @@
         className: 'market-photo',
         role: 'button',
         tabindex: '0',
-        onClick: () => openListingDetail(item.id)
+        onClick: () => openListingDetail(item.id),
+        onKeydown: e => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            openListingDetail(item.id);
+          }
+        }
       }, [
         el('div', { className: 'market-placeholder' }, [
           el('i', { className: 'fa-solid fa-seedling', 'aria-hidden': 'true' }),
@@ -482,7 +425,7 @@
         }) : null,
         el('span', {
           className: `market-kind${isBuy ? ' buy' : ''}`,
-          text: `${isBuy ? 'কিনতে চাই' : 'বিক্রি'}${item.demo ? ' · ডেমো' : ''}`
+          text: isBuy ? 'কিনতে চাই' : 'বিক্রি'
         })
       ]);
 
@@ -509,11 +452,11 @@
           className: 'market-delete',
           'aria-label': 'মুছুন',
           onClick: () => {
-            if (!confirm('এই বিজ্ঞাপনটি মুছে ফেলবেন?')) return;
-            const updated = getListings().filter(l => !(l.id === item.id && l.ownerId === ownerId));
-            global.Storage.saveMarketListings(updated);
-            renderListings();
-            global.AppShell?.toast('বিজ্ঞাপন মুছে ফেলা হয়েছে', 'success');
+            if (!confirm('এই বিজ্ঞাপনটি সবার বাজার থেকে মুছে ফেলবেন?')) return;
+            global.AgriAuth.deleteMarketListing(item.id)
+              .then(() => loadMarketplaceListings())
+              .then(() => global.AppShell?.toast('বিজ্ঞাপন মুছে ফেলা হয়েছে', 'success'))
+              .catch(error => global.AppShell?.toast(error.message || 'বিজ্ঞাপন মুছতে পারেনি', 'error'));
           }
         }, [el('i', { className: 'fa-solid fa-trash', 'aria-hidden': 'true' })])
         : null;
@@ -539,25 +482,47 @@
   }
 
   function openListingDetail(id) {
-    const listing = getListings().find(l => l.id === id);
-    if (!listing) return;
+    global.location.href = `market-listing.html?id=${encodeURIComponent(id)}`;
+  }
 
-    const modal = document.getElementById('marketDetailModal');
-    const body = document.getElementById('marketDetailBody');
-    if (!modal || !body) return;
+  async function initMarketListingPage() {
+    const container = document.getElementById('marketListingDetail');
+    if (!container) return;
 
+    const id = new URLSearchParams(global.location.search).get('id');
+    let listing;
+    try {
+      await global.AgriAuth.ready;
+      const row = await global.AgriAuth.getMarketListing(id);
+      listing = row ? fromRemoteListing(row) : null;
+    } catch (error) {
+      listingLoadError = error.message || 'বিজ্ঞাপন লোড করা যায়নি';
+    }
     const { el, clearNode, sanitizeUrl, sanitizeTel } = global.Security;
-    clearNode(body);
+    clearNode(container);
+
+    if (!listing) {
+      container.appendChild(el('section', { className: 'panel market-detail-not-found' }, [
+        el('i', { className: 'fa-solid fa-circle-exclamation', 'aria-hidden': 'true' }),
+        el('h2', { text: 'বিজ্ঞাপনটি পাওয়া যায়নি' }),
+        el('p', { className: 'muted', text: listingLoadError || 'বিজ্ঞাপনটি সরানো হয়েছে অথবা লিংকটি সঠিক নয়।' }),
+        el('a', { className: 'primary-btn', href: 'market.html', text: 'বাজারে ফিরে যান' })
+      ]));
+      return;
+    }
 
     const validImg = sanitizeUrl(listing.image, { allowDataImage: true });
-    const isBuy = listing.type === 'buy';
-    const savedSet = global.Storage.getMarketIdSet('saved');
-    const alertSet = global.Storage.getMarketIdSet('alerts');
-    const isSaved = savedSet.includes(listing.id);
-    const isAlert = alertSet.includes(listing.id);
     const safePhone = sanitizeTel(listing.phone);
+    const isBuy = listing.type === 'buy';
+    const priceText = Number(listing.price) === 0
+      ? 'দাম আলোচনা সাপেক্ষে'
+      : `৳ ${Number(listing.price).toLocaleString('bn-BD')} / ${listing.unit}`;
+    const createdText = new Date(listing.createdAt).toLocaleDateString('bn-BD', { day: 'numeric', month: 'long', year: 'numeric' });
+    const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${listing.location}, Bangladesh`)}`;
+    const saved = global.Storage.getMarketIdSet('saved').includes(listing.id);
+    const alertActive = global.Storage.getMarketIdSet('alerts').includes(listing.id);
 
-    const media = el('div', { className: 'market-photo', style: 'height:200px;border-radius:14px;margin-bottom:12px;' }, [
+    const media = el('div', { className: 'market-detail-media' }, [
       el('div', { className: 'market-placeholder' }, [
         el('i', { className: 'fa-solid fa-seedling', 'aria-hidden': 'true' }),
         el('span', { text: listing.crop })
@@ -566,78 +531,69 @@
       el('span', { className: `market-kind${isBuy ? ' buy' : ''}`, text: isBuy ? 'কিনতে চাই' : 'বিক্রির জন্য' })
     ]);
 
-    const msgInput = el('input', {
-      type: 'text',
-      placeholder: 'বিক্রেতাকে বার্তা লিখুন (যেমন: দাম কত?)',
-      style: 'flex:1;border:1.5px solid #e2e8f0;border-radius:10px;padding:9px 12px;font-size:13px;background:#f8fafc;'
-    });
-
-    const msgForm = el('form', {
-      style: 'display:flex;gap:8px;margin:10px 0;',
-      onSubmit: e => {
-        e.preventDefault();
-        if (!safePhone) {
-          global.AppShell?.toast('এটি নমুনা বিজ্ঞাপন — নিজস্ব বিজ্ঞাপনে WhatsApp নম্বর যুক্ত থাকবে', 'error');
-          return;
-        }
-        let num = safePhone.replace(/\D/g, '');
-        if (num.startsWith('0')) num = `88${num}`;
-        const url = `https://wa.me/${num}?text=${encodeURIComponent(msgInput.value.trim() || listing.title)}`;
-        global.open(url, '_blank', 'noopener,noreferrer');
-      }
-    }, [
-      msgInput,
-      el('button', { type: 'submit', className: 'secondary-btn', text: 'WhatsApp' })
+    const details = el('section', { className: 'market-detail-panel panel' }, [
+      el('span', { className: `market-kind-label${isBuy ? ' buy' : ''}`, text: isBuy ? 'কিনতে চাই' : 'বিক্রি · কৃষি বাজার' }),
+      el('p', { className: 'market-detail-price', text: priceText }),
+      el('h2', { className: 'market-detail-title', text: listing.title }),
+      el('p', { className: 'market-detail-description', text: listing.description || 'অতিরিক্ত বিবরণ দেওয়া হয়নি।' }),
+      el('div', { className: 'market-detail-facts' }, [
+        el('div', {}, [el('i', { className: 'fa-solid fa-box', 'aria-hidden': 'true' }), el('span', { text: 'পরিমাণ' }), el('strong', { text: `${Number(listing.quantity).toLocaleString('bn-BD')} ${listing.unit}` })]),
+        el('div', {}, [el('i', { className: 'fa-solid fa-seedling', 'aria-hidden': 'true' }), el('span', { text: 'পণ্য' }), el('strong', { text: listing.crop })]),
+        el('div', {}, [el('i', { className: 'fa-regular fa-calendar', 'aria-hidden': 'true' }), el('span', { text: 'প্রকাশিত' }), el('strong', { text: createdText })])
+      ]),
+      el('div', { className: 'market-seller-card' }, [
+        el('span', { className: 'market-seller-avatar' }, [el('i', { className: 'fa-solid fa-user', 'aria-hidden': 'true' })]),
+        el('div', {}, [el('span', { className: 'muted', text: 'বিক্রেতা' }), el('strong', { text: listing.seller || 'কৃষক' })])
+      ]),
+      el('section', { className: 'market-location-card' }, [
+        el('div', { className: 'market-location-icon' }, [el('i', { className: 'fa-solid fa-location-dot', 'aria-hidden': 'true' })]),
+        el('div', { className: 'market-location-copy' }, [
+          el('h3', { text: 'বিক্রেতার এলাকা' }),
+          el('p', { text: `${listing.location}, বাংলাদেশ` }),
+          el('small', { text: 'বিজ্ঞাপনে শুধু জেলার তথ্য দেওয়া হয়েছে; সুনির্দিষ্ট ঠিকানা দেখানো হচ্ছে না।' }),
+          el('a', { href: mapUrl, target: '_blank', rel: 'noopener noreferrer', className: 'market-map-link' }, [el('i', { className: 'fa-solid fa-map', 'aria-hidden': 'true' }), ' মানচিত্রে এলাকা দেখুন'])
+        ])
+      ])
     ]);
 
-    const actions = el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;' }, [
-      el('button', {
-        type: 'button',
-        className: 'secondary-btn',
-        onClick: () => {
-          const res = global.Storage.toggleMarketId('saved', listing.id);
-          global.AppShell?.toast(res.active ? 'সংরক্ষণ করা হয়েছে' : 'সরিয়ে ফেলা হয়েছে', 'success');
-          openListingDetail(listing.id);
+    const contactActions = el('div', { className: 'market-detail-contact' }, safePhone
+      ? [
+        el('a', { className: 'primary-btn', href: `tel:${safePhone}` }, [el('i', { className: 'fa-solid fa-phone', 'aria-hidden': 'true' }), ' কল করুন']),
+        el('a', {
+          className: 'secondary-btn',
+          href: `https://wa.me/${safePhone.replace(/\D/g, '').replace(/^0/, '88')}?text=${encodeURIComponent(listing.title)}`,
+          target: '_blank',
+          rel: 'noopener noreferrer'
+        }, [el('i', { className: 'fa-brands fa-whatsapp', 'aria-hidden': 'true' }), ' WhatsApp'])
+      ]
+      : [el('p', { className: 'market-contact-note', text: 'বিজ্ঞাপনদাতা যোগাযোগের নম্বর দেননি।' })]);
+
+    const actions = el('div', { className: 'market-detail-actions' }, [
+      el('button', { type: 'button', className: 'secondary-btn', onClick: () => {
+        const result = global.Storage.toggleMarketId('saved', listing.id);
+        global.AppShell?.toast(result.active ? 'সংরক্ষণ করা হয়েছে' : 'সরিয়ে ফেলা হয়েছে', 'success');
+        initMarketListingPage();
+      } }, [el('i', { className: 'fa-solid fa-bookmark', 'aria-hidden': 'true' }), saved ? ' সংরক্ষিত' : ' সেভ করুন']),
+      el('button', { type: 'button', className: 'secondary-btn', onClick: () => {
+        const result = global.Storage.toggleMarketId('alerts', listing.id);
+        global.AppShell?.toast(result.active ? 'অ্যালার্ট চালু হয়েছে' : 'অ্যালার্ট বন্ধ হয়েছে', 'success');
+        initMarketListingPage();
+      } }, [el('i', { className: 'fa-solid fa-bell', 'aria-hidden': 'true' }), alertActive ? ' অ্যালার্ট চালু' : ' দর অ্যালার্ট']),
+      el('button', { type: 'button', className: 'secondary-btn', onClick: async () => {
+        try {
+          await navigator.clipboard.writeText(global.location.href);
+          global.AppShell?.toast('লিংক কপি হয়েছে', 'success');
+        } catch {
+          global.AppShell?.toast('এই ব্রাউজারে লিংক কপি করা যায়নি', 'error');
         }
-      }, [el('i', { className: 'fa-solid fa-bookmark', 'aria-hidden': 'true' }), isSaved ? ' সংরক্ষিত' : ' সেভ করুন']),
-      el('button', {
-        type: 'button',
-        className: 'secondary-btn',
-        onClick: () => {
-          const res = global.Storage.toggleMarketId('alerts', listing.id);
-          global.AppShell?.toast(res.active ? 'অ্যালার্ট চালু হয়েছে' : 'অ্যালার্ট বন্ধ হয়েছে', 'success');
-          openListingDetail(listing.id);
-        }
-      }, [el('i', { className: 'fa-solid fa-bell', 'aria-hidden': 'true' }), isAlert ? ' অ্যালার্ট চালু' : ' দর অ্যালার্ট']),
-      el('button', {
-        type: 'button',
-        className: 'secondary-btn',
-        onClick: async () => {
-          const txt = `${listing.title} — ৳${listing.price}/${listing.unit} (${listing.location})`;
-          if (navigator.clipboard) {
-            await navigator.clipboard.writeText(txt);
-            global.AppShell?.toast('তথ্য কপি হয়েছে', 'success');
-          }
-        }
-      }, [el('i', { className: 'fa-solid fa-share-nodes', 'aria-hidden': 'true' }), ' শেয়ার'])
+      } }, [el('i', { className: 'fa-solid fa-share-nodes', 'aria-hidden': 'true' }), ' শেয়ার'])
     ]);
 
-    body.appendChild(media);
-    body.appendChild(el('div', { style: 'font-size:20px;font-weight:800;color:var(--green-dark);', text: Number(listing.price) === 0 ? 'দাম আলোচনা সাপেক্ষে' : `৳ ${Number(listing.price).toLocaleString('bn-BD')} / ${listing.unit}` }));
-    body.appendChild(el('h3', { style: 'font-size:16px;margin:4px 0 8px;', text: listing.title }));
-    body.appendChild(el('p', { style: 'font-size:12.5px;color:var(--muted);margin-bottom:8px;', text: `বিক্রেতা: ${listing.seller} · এলাকা: ${listing.location} · পরিমাণ: ${Number(listing.quantity).toLocaleString('bn-BD')} ${listing.unit}` }));
-    body.appendChild(el('p', { style: 'font-size:13px;line-height:1.55;margin-bottom:8px;', text: listing.description || 'অতিরিক্ত বিবরণ নেই।' }));
-    body.appendChild(msgForm);
-    body.appendChild(actions);
-
-    modal.hidden = false;
+    container.appendChild(el('article', { className: 'market-detail-layout' }, [media, el('div', { className: 'market-detail-content' }, [details, contactActions, actions])]));
   }
 
   function initMarketPage() {
     wireWholesaleControls();
-    startSlowTickerLoop();
-    initLiveWholesaleSection({ forceRefresh: false });
-    renderListings();
 
     const filterBtns = document.querySelectorAll('[data-market-filter]');
     const moreMenu = document.getElementById('marketMoreMenu');
@@ -664,28 +620,35 @@
       });
     }
     if (searchInput) {
-      searchInput.addEventListener('input', global.Security.debounce(renderListings, 200));
+      searchInput.addEventListener('input', global.Security.debounce(() => {
+        global.AppShell?.rememberHomeMarketInterest(searchInput.value);
+        renderListings();
+      }, 200));
     }
 
     const openCreateBtn = document.getElementById('openCreateListingBtn');
     const createModal = document.getElementById('marketCreateModal');
     const closeCreateBtn = document.getElementById('closeCreateModalBtn');
-    const closeDetailBtn = document.getElementById('closeDetailModalBtn');
-    const detailModal = document.getElementById('marketDetailModal');
     const photoInput = document.getElementById('listingPhoto');
     const photoPreview = document.getElementById('marketPhotoPreview');
     const listingForm = document.getElementById('marketListingForm');
 
     if (openCreateBtn && createModal) {
+      const distSel = document.getElementById('listingDistrict');
+      if (distSel && global.AgriData?.populateDistrictSelect) {
+        global.AgriData.populateDistrictSelect(distSel, { includeEmpty: true, emptyLabel: 'জেলা নির্বাচন করুন', emptyDisabled: true });
+      }
       openCreateBtn.addEventListener('click', () => {
-        const distSel = document.getElementById('listingDistrict');
-        if (distSel) distSel.value = global.Storage.getProfile().district || 'সিলেট';
+        const profile = global.Storage.getProfile();
+        if (distSel && profile.district) distSel.value = profile.district;
+        const sellerInput = document.getElementById('listingSellerName');
+        if (sellerInput && profile.name && !sellerInput.value.trim()) sellerInput.value = profile.name;
+        const phoneInput = document.getElementById('listingPhone');
+        if (phoneInput && profile.phone && !phoneInput.value.trim()) phoneInput.value = profile.phone;
         createModal.hidden = false;
       });
     }
     if (closeCreateBtn && createModal) closeCreateBtn.addEventListener('click', () => { createModal.hidden = true; });
-    if (closeDetailBtn && detailModal) closeDetailBtn.addEventListener('click', () => { detailModal.hidden = true; });
-
     if (photoInput) {
       photoInput.addEventListener('change', async e => {
         const file = e.target.files?.[0];
@@ -707,7 +670,7 @@
     }
 
     if (listingForm) {
-      listingForm.addEventListener('submit', e => {
+      listingForm.addEventListener('submit', async e => {
         e.preventDefault();
         if (!global.Security.rateLimit('create_listing', 800)) return;
         const phone = document.getElementById('listingPhone').value.trim();
@@ -715,39 +678,55 @@
           global.AppShell?.toast('সঠিক ১১ সংখ্যার মোবাইল নম্বর লিখুন', 'error');
           return;
         }
-        const entry = {
-          id: `listing-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-          ownerId: global.Storage.getMarketOwnerId(),
-          type: document.getElementById('listingType').value,
-          crop: document.getElementById('listingCrop').value,
-          title: document.getElementById('listingTitle').value.trim(),
-          price: Number(document.getElementById('listingPrice').value) || 0,
-          unit: document.getElementById('listingUnit').value,
-          quantity: Number(document.getElementById('listingQuantity').value) || 1,
-          location: document.getElementById('listingDistrict').value,
-          phone,
-          seller: global.Storage.getProfile().name || 'কৃষক',
-          description: document.getElementById('listingDescription').value.trim(),
-          image: uploadedCleanPhoto,
-          createdAt: Date.now(),
-          demo: false
-        };
-
-        const list = getListings();
-        list.unshift(entry);
-        global.Storage.saveMarketListings(list);
-        listingForm.reset();
-        uploadedCleanPhoto = '';
-        if (photoPreview) {
-          photoPreview.removeAttribute('src');
-          photoPreview.hidden = true;
+        if (!document.getElementById('listingContactConsent')?.checked) {
+          global.AppShell?.toast('নম্বর শেয়ারের সম্মতি দিন অথবা বিজ্ঞাপন প্রকাশ বাতিল করুন', 'error');
+          return;
         }
-        createModal.hidden = true;
-        renderListings();
-        global.AppShell?.toast('আপনার বিজ্ঞাপন প্রকাশিত হয়েছে', 'success');
+        const submitBtn = listingForm.querySelector('[type="submit"]');
+        if (submitBtn) submitBtn.disabled = true;
+        try {
+          const entry = {
+            type: document.getElementById('listingType').value,
+            crop: document.getElementById('listingCrop').value,
+            title: document.getElementById('listingTitle').value.trim(),
+            price: Number(document.getElementById('listingPrice').value) || 0,
+            unit: document.getElementById('listingUnit').value,
+            quantity: Number(document.getElementById('listingQuantity').value) || 1,
+            location: document.getElementById('listingDistrict').value,
+            phone,
+            seller: document.getElementById('listingSellerName')?.value.trim() || global.Storage.getProfile().name || 'কৃষক',
+            description: document.getElementById('listingDescription').value.trim()
+          };
+          const createdRow = await global.AgriAuth.createMarketListing(entry);
+          if (!createdRow) throw new Error('বিজ্ঞাপন সংরক্ষণের উত্তর পাওয়া যায়নি');
+          let photoWarning = '';
+          if (uploadedCleanPhoto) {
+            try {
+              const imageUrl = await global.AgriAuth.uploadMarketPhoto(uploadedCleanPhoto, createdRow.id);
+              await global.AgriAuth.updateMarketListingImage(createdRow.id, imageUrl);
+            } catch (imageError) {
+              photoWarning = imageError.message || 'ছবি আপলোড হয়নি; বিজ্ঞাপনটি ছবি ছাড়া প্রকাশিত হয়েছে';
+            }
+          }
+          listingForm.reset();
+          uploadedCleanPhoto = '';
+          if (photoPreview) {
+            photoPreview.removeAttribute('src');
+            photoPreview.hidden = true;
+          }
+          createModal.hidden = true;
+          await loadMarketplaceListings();
+          global.AppShell?.toast(photoWarning || 'বিজ্ঞাপনটি সবার বাজারে প্রকাশিত হয়েছে', photoWarning ? 'error' : 'success');
+        } catch (error) {
+          global.AppShell?.toast(error.message || 'বিজ্ঞাপন প্রকাশ করা যায়নি', 'error');
+        } finally {
+          if (submitBtn) submitBtn.disabled = false;
+        }
       });
     }
+
+    loadMarketplaceListings();
   }
 
-  global.MarketPage = { initMarketPage };
+  global.MarketPage = { initMarketPage, initMarketListingPage };
 })(window);

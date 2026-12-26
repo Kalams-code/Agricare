@@ -5,16 +5,78 @@
   'use strict';
 
   const WEATHER_LOCATIONS = {
+    // সিলেট বিভাগ (4)
     'সিলেট': { latitude: 24.8949, longitude: 91.8687 },
     'সুনামগঞ্জ': { latitude: 25.0658, longitude: 91.3950 },
-    'কুড়িগ্রাম': { latitude: 25.8072, longitude: 89.6295 },
-    'বগুড়া': { latitude: 24.8481, longitude: 89.3730 },
-    'বরিশাল': { latitude: 22.7010, longitude: 90.3535 },
-    'রাজশাহী': { latitude: 24.3745, longitude: 88.6042 },
+    'মৌলভীবাজার': { latitude: 24.4829, longitude: 91.7774 },
+    'হবিগঞ্জ': { latitude: 24.3749, longitude: 91.4155 },
+    // ঢাকা বিভাগ (13)
     'ঢাকা': { latitude: 23.8103, longitude: 90.4125 },
+    'গাজীপুর': { latitude: 23.9999, longitude: 90.4203 },
+    'নারায়ণগঞ্জ': { latitude: 23.6238, longitude: 90.5000 },
+    'নরসিংদী': { latitude: 23.9229, longitude: 90.7177 },
+    'মুন্সিগঞ্জ': { latitude: 23.5422, longitude: 90.5305 },
+    'মানিকগঞ্জ': { latitude: 23.8644, longitude: 90.0047 },
+    'টাঙ্গাইল': { latitude: 24.2513, longitude: 89.9167 },
+    'কিশোরগঞ্জ': { latitude: 24.4449, longitude: 90.7766 },
+    'ফরিদপুর': { latitude: 23.6071, longitude: 89.8429 },
+    'গোপালগঞ্জ': { latitude: 23.0051, longitude: 89.8266 },
+    'মাদারীপুর': { latitude: 23.1641, longitude: 90.1897 },
+    'রাজবাড়ী': { latitude: 23.7574, longitude: 89.6445 },
+    'শরীয়তপুর': { latitude: 23.2423, longitude: 90.4348 },
+    // চট্টগ্রাম বিভাগ (11)
+    'চট্টগ্রাম': { latitude: 22.3569, longitude: 91.7832 },
+    'কক্সবাজার': { latitude: 21.4272, longitude: 92.0058 },
+    'কুমিল্লা': { latitude: 23.4607, longitude: 91.1809 },
+    'ব্রাহ্মণবাড়িয়া': { latitude: 23.9571, longitude: 91.1119 },
+    'চাঁদপুর': { latitude: 23.2333, longitude: 90.6713 },
+    'নোয়াখালী': { latitude: 22.8696, longitude: 91.0994 },
+    'লক্ষ্মীপুর': { latitude: 22.9425, longitude: 90.8412 },
+    'ফেনী': { latitude: 23.0159, longitude: 91.3976 },
+    'রাঙ্গামাটি': { latitude: 22.6533, longitude: 92.1789 },
+    'খাগড়াছড়ি': { latitude: 23.1193, longitude: 91.9847 },
+    'বান্দরবান': { latitude: 22.1953, longitude: 92.2184 },
+    // রাজশাহী বিভাগ (8)
+    'রাজশাহী': { latitude: 24.3745, longitude: 88.6042 },
+    'বগুড়া': { latitude: 24.8481, longitude: 89.3730 },
+    'নাটোর': { latitude: 24.4206, longitude: 89.0003 },
+    'নওগাঁ': { latitude: 24.7936, longitude: 88.9318 },
+    'চাঁপাইনবাবগঞ্জ': { latitude: 24.5965, longitude: 88.2775 },
+    'পাবনা': { latitude: 24.0064, longitude: 89.2372 },
+    'সিরাজগঞ্জ': { latitude: 24.4534, longitude: 89.7007 },
+    'জয়পুরহাট': { latitude: 25.0968, longitude: 89.0227 },
+    // খুলনা বিভাগ (10)
     'খুলনা': { latitude: 22.8456, longitude: 89.5403 },
+    'যশোর': { latitude: 23.1664, longitude: 89.2081 },
+    'সাতক্ষীরা': { latitude: 22.7185, longitude: 89.0705 },
+    'বাগেরহাট': { latitude: 22.6516, longitude: 89.7859 },
+    'কুষ্টিয়া': { latitude: 23.9013, longitude: 89.1205 },
+    'চুয়াডাঙ্গা': { latitude: 23.6402, longitude: 88.8418 },
+    'মেহেরপুর': { latitude: 23.7622, longitude: 88.6318 },
+    'ঝিনাইদহ': { latitude: 23.5448, longitude: 89.1539 },
+    'মাগুরা': { latitude: 23.4873, longitude: 89.4199 },
+    'নড়াইল': { latitude: 23.1725, longitude: 89.5127 },
+    // বরিশাল বিভাগ (6)
+    'বরিশাল': { latitude: 22.7010, longitude: 90.3535 },
+    'পটুয়াখালী': { latitude: 22.3596, longitude: 90.3299 },
+    'ভোলা': { latitude: 22.6859, longitude: 90.6482 },
+    'পিরোজপুর': { latitude: 22.5791, longitude: 89.9759 },
+    'বরগুনা': { latitude: 22.1591, longitude: 90.1264 },
+    'ঝালকাঠি': { latitude: 22.6406, longitude: 90.1987 },
+    // রংপুর বিভাগ (8)
     'রংপুর': { latitude: 25.7439, longitude: 89.2752 },
-    'চট্টগ্রাম': { latitude: 22.3569, longitude: 91.7832 }
+    'দিনাজপুর': { latitude: 25.6217, longitude: 88.6355 },
+    'কুড়িগ্রাম': { latitude: 25.8072, longitude: 89.6295 },
+    'গাইবান্ধা': { latitude: 25.3288, longitude: 89.5281 },
+    'নীলফামারী': { latitude: 25.9318, longitude: 88.8560 },
+    'লালমনিরহাট': { latitude: 25.9923, longitude: 89.2847 },
+    'পঞ্চগড়': { latitude: 26.3411, longitude: 88.5542 },
+    'ঠাকুরগাঁও': { latitude: 26.0337, longitude: 88.4617 },
+    // ময়মনসিংহ বিভাগ (4)
+    'ময়মনসিংহ': { latitude: 24.7471, longitude: 90.4203 },
+    'জামালপুর': { latitude: 24.9375, longitude: 89.9378 },
+    'নেত্রকোণা': { latitude: 24.8709, longitude: 90.7279 },
+    'শেরপুর': { latitude: 25.0205, longitude: 90.0153 }
   };
 
   /* 12-Class Crop Pathology Knowledge Base */
@@ -237,65 +299,6 @@
     }
   ];
 
-  /* 25-Entry DAE Pesticide Registration Dataset + Fake/Banned test cases */
-  const DAE_PESTICIDES = [
-    { ap: 'AP-1042', status: 'authentic', generic: 'Tricyclazole 75% WP', brand: 'ট্রুপার / ব্ল্যাস্টিন সমমান', target: 'ধানের ব্লাস্ট রোগ', whoClass: 'II (হলুদ — মাঝারি বিষাক্ত)', phi: 15, note: 'কৃষি সম্প্রসারণ অধিদপ্তর (DAE) অনুমোদিত ছত্রাকনাশক।' },
-    { ap: 'AP-2088', status: 'authentic', generic: 'Mancozeb 64% + Metalaxyl 8% WP', brand: 'রিডোমিল গোল্ড / করমিল সমমান', target: 'আলু ও টমেটোর নাবী ধসা (মড়ক)', whoClass: 'III (নীল — সামান্য বিষাক্ত)', phi: 10, note: 'শীতকালীন কুয়াশায় মড়ক প্রতিরোধে DAE অনুমোদিত।' },
-    { ap: 'AP-3115', status: 'authentic', generic: 'Imidacloprid 20% SL', brand: 'টিডো / অ্যাডমায়ার সমমান', target: 'ধানের বাদামী গাছফড়িং ও জাব পোকা', whoClass: 'II (হলুদ — মাঝারি বিষাক্ত)', phi: 14, note: 'মৌমাছির সুরক্ষায় পড়ন্ত বিকেলে স্প্রে করুন।' },
-    { ap: 'AP-4020', status: 'authentic', generic: 'Emamectin Benzoate 5% SG', brand: 'প্রোক্লেইম / ওয়ান্ডার সমমান', target: 'বেগুনের ডগা ছিদ্রকারী ও লেদা পোকা', whoClass: 'II (হলুদ — মাঝারি বিষাক্ত)', phi: 7, note: 'জৈব-উদ্ভূত আধুনিক কীটনাশক।' },
-    { ap: 'AP-5091', status: 'authentic', generic: 'Azoxystrobin 20% + Difenoconazole 12.5% SC', brand: 'অ্যামিস্টার টপ সমমান', target: 'ধানের খোলপোড়া ও সবজির দাগ রোগ', whoClass: 'III (নীল — সামান্য বিষাক্ত)', phi: 14, note: 'বিস্তৃত পরিসরের অনুমোদিত ছত্রাকনাশক।' },
-    { ap: 'AP-1105', status: 'authentic', generic: 'Chlorantraniliprole 18.5% SC', brand: 'কোরাযেন সমমান', target: 'ধানের মাজরা পোকা ও পাতা মোড়ানো পোকা', whoClass: 'U (সবুজ — কম ঝুঁকিপূর্ণ)', phi: 14, note: 'উপকারী পোকার জন্য তুলনামূলক নিরাপদ।' },
-    { ap: 'AP-1140', status: 'authentic', generic: 'Thiamethoxam 25% WG', brand: 'অ্যাকতারা সমমান', target: 'টমেটো ও মরিচের সাদা মাছি ও শোষক পোকা', whoClass: 'III (নীল — সামান্য বিষাক্ত)', phi: 7, note: 'চারা ও ফুল অবস্থায় পরিমিত মাত্রায় ব্যবহার্য।' },
-    { ap: 'AP-1208', status: 'authentic', generic: 'Propiconazole 25% EC', brand: 'টিল্ট সমমান', target: 'ধানের বাদামী দাগ ও মরিচের ফল পচা', whoClass: 'II (হলুদ — মাঝারি বিষাক্ত)', phi: 15, note: 'অনুমোদিত মাত্রার বেশি ব্যবহার করবেন না।' },
-    { ap: 'AP-1350', status: 'authentic', generic: 'Carbendazim 50% WP', brand: 'অটোস্টিন / নোইন সমমান', target: 'বীজ শোধন ও পাতার দাগ রোগ', whoClass: 'U (সবুজ — কম ঝুঁকিপূর্ণ)', phi: 10, note: 'বীজ শোধনের জন্য কার্যকর।' },
-    { ap: 'AP-1412', status: 'authentic', generic: 'Mancozeb 80% WP', brand: 'ডাইথেন এম-৪৫ সমমান', target: 'আলু ও সবজির আগাম ধসা', whoClass: 'U (সবুজ — কম ঝুঁকিপূর্ণ)', phi: 7, note: 'প্রতিরোধমূলক স্পর্শক ছত্রাকনাশক।' },
-    { ap: 'AP-1522', status: 'authentic', generic: 'Copper Oxychloride 50% WP', brand: 'ব্লাইটক্স সমমান', target: 'ব্যাকটেরিয়াল ব্লাইট ও ডাউনি মিলডিউ', whoClass: 'II (হলুদ — মাঝারি বিষাক্ত)', phi: 14, note: 'তাম্রঘটিত ব্যাকটেরিয়া ও ছত্রাকনাশক।' },
-    { ap: 'AP-1633', status: 'authentic', generic: 'Pymetrozine 50% WG', brand: 'প্লেনাম সমমান', target: 'ধানের বাদামী গাছফড়িং (কারেন্ট পোকা)', whoClass: 'III (নীল — সামান্য বিষাক্ত)', phi: 14, note: 'কারেন্ট পোকা দমনে DAE বিশেষভাবে অনুমোদিত।' },
-    { ap: 'AP-1745', status: 'authentic', generic: 'Dinotefuran 20% SG', brand: 'সফট / ওসিন সমমান', target: 'কারেন্ট পোকা ও শোষক পোকা', whoClass: 'III (নীল — সামান্য বিষাক্ত)', phi: 10, note: 'গাছের গোড়ায় স্প্রে করলে ভালো ফল পাওয়া যায়।' },
-    { ap: 'AP-1810', status: 'authentic', generic: 'Cartap Hydrochloride 50% SP', brand: 'সানটাপ / পাদান সমমান', target: 'ধানের মাজরা ও পামরী পোকা', whoClass: 'II (হলুদ — মাঝারি বিষাক্ত)', phi: 14, note: 'ধানের জমিতে মাছ থাকলে সতর্কতা অবলম্বন করুন।' },
-    { ap: 'AP-1925', status: 'authentic', generic: 'Fipronil 50% SC / 3% GR', brand: 'রিজেন্ট সমমান', target: 'মাজরা পোকা ও মাটিস্থ উইপোকা', whoClass: 'II (হলুদ — মাঝারি বিষাক্ত)', phi: 21, note: 'ফসল সংগ্রহের ২১ দিন আগে প্রয়োগ বন্ধ করুন।' },
-    { ap: 'AP-2119', status: 'authentic', generic: 'Abamectin 1.8% EC', brand: 'ভার্টিমেক সমমান', target: 'মরিচ ও সবজির লাল মাকড়', whoClass: 'II (হলুদ — মাঝারি বিষাক্ত)', phi: 7, note: 'পাতার নিচে ভালোভাবে স্প্রে করুন।' },
-    { ap: 'AP-2240', status: 'authentic', generic: 'Sulphur 80% WG', brand: 'থিওভিট / কুমুলাস সমমান', target: 'পাউডারি মিলডিউ ও মাকড় দমন', whoClass: 'U (সবুজ — কম ঝুঁকিপূর্ণ)', phi: 5, note: 'অতিরিক্ত রোদে স্প্রে করবেন না।' },
-    { ap: 'AP-2355', status: 'authentic', generic: 'Pretilachlor 50% EC', brand: 'রিফিট সমমান', target: 'রোপা ধানের আগাছা দমন', whoClass: 'U (সবুজ — কম ঝুঁকিপূর্ণ)', phi: 30, note: 'চারা রোপণের ৩–৫ দিনের মধ্যে প্রয়োগযোগ্য।' },
-    { ap: 'AP-2480', status: 'authentic', generic: 'Bensulfuron-methyl + Acetochlor', brand: 'সূর্য / ধান পরিষ্কারক আগাছানাশক', target: 'বোরো ও আমন ধানের আগাছা', whoClass: 'III (নীল — সামান্য বিষাক্ত)', phi: 30, note: 'জমিতে ২–৩ সেমি পানি থাকা অবস্থায় প্রয়োগ করুন।' },
-    { ap: 'AP-2590', status: 'authentic', generic: 'Tebuconazole 25.9% EC', brand: 'ফলিকুর সমমান', target: 'ধান ও গমের ব্লাস্ট ও মরিচা রোগ', whoClass: 'II (হলুদ — মাঝারি বিষাক্ত)', phi: 15, note: 'ফুল আসার পর স্প্রে করতে সাবধানতা অবলম্বন করুন।' },
-    { ap: 'AP-2677', status: 'authentic', generic: 'Acetamiprid 20% SP', brand: 'তুন্দা / মস্পিলান সমমান', target: 'জাব পোকা ও থ্রিপস', whoClass: 'II (হলুদ — মাঝারি বিষাক্ত)', phi: 7, note: 'সবজি ফসলে কার্যকর।' },
-    { ap: 'AP-2785', status: 'authentic', generic: 'Lambda-cyhalothrin 2.5% EC', brand: 'ক্যারাটে সমমান', target: 'ফল ছিদ্রকারী ও পাতাখেকো পোকা', whoClass: 'II (হলুদ — মাঝারি বিষাক্ত)', phi: 10, note: 'মাছ ও মৌমাছির জন্য ক্ষতিকর, জলাশয় এড়িয়ে চলুন।' },
-    { ap: 'AP-2899', status: 'authentic', generic: 'Azadirachtin 0.03% (Neem Oil)', brand: 'জৈব নিম বালাইনাশক', target: 'জাব পোকা, থ্রিপস ও সাদা মাছি', whoClass: 'U (সবুজ — জৈব ও নিরাপদ)', phi: 1, note: 'পরিবেশবান্ধব ও জৈব বালাইনাশক।' },
-    { ap: 'AP-2950', status: 'authentic', generic: 'Trichoderma viride Bio-fungicide', brand: 'ট্রাইকোডার্মা জৈব ছত্রাকনাশক', target: 'গোড়া পচা ও ঢলে পড়া রোগ', whoClass: 'U (সবুজ — জৈব ও নিরাপদ)', phi: 0, note: 'মাটি শোধনে কার্যকর জৈব উপাদান।' },
-    { ap: 'AP-3010', status: 'authentic', generic: 'Spinosad 45% SC', brand: 'ট্রেসার সমমান', target: 'ভুট্টার ফল আর্মিওয়ার্ম ও থ্রিপস', whoClass: 'U (সবুজ — কম ঝুঁকিপূর্ণ)', phi: 5, note: 'ভুট্টার ফল আর্মিওয়ার্ম দমনে কার্যকর।' },
-    { ap: 'AP-9999', status: 'banned', generic: 'অননুমোদিত / নিষিদ্ধ মিশ্রণ (টেস্ট নম্বর)', brand: 'অবৈধ ও ভেজাল পণ্য', target: 'ব্যবহার সম্পূর্ণ নিষিদ্ধ', whoClass: 'Ia/Ib (লাল — অতি বিপজ্জনক)', phi: 99, note: 'এই নম্বরটি ভেজাল বা নিষিদ্ধ কীটনাশক হিসেবে চিহ্নিত।' },
-    { ap: 'AP-0000', status: 'banned', generic: 'Diazinon / Carbofuran (নিষিদ্ধ/সীমিত)', brand: 'অবৈধ লেবেল', target: 'ধান ও সবজিতে নিষিদ্ধ', whoClass: 'Ib (লাল — বিপজ্জনক)', phi: 99, note: 'বাংলাদেশে জনস্বাস্থ্য ও পরিবেশের জন্য ঝুঁকিপূর্ণ।' }
-  ];
-
-  /* Economic Injury Level (EIL) / Economic Threshold Level (ETL) Rules */
-  const EIL_RULES = {
-    'বাদামী গাছফড়িং (কারেন্ট পোকা)': {
-      thresholds: { 'চারা': 5, 'কুশি': 8, 'থোর/ফুল': 10 },
-      unit: 'টি পূর্ণবয়স্ক/নিম্ফ (প্রতি গুছিতে)',
-      belowAdvice: 'এখনই কীটনাশক দেওয়ার প্রয়োজন নেই! জমির পানি ২-৩ দিন সরিয়ে শুকান, বিলি করে সূর্যের আলো ঢোকান এবং আলোর ফাঁদ বসান। এতে আপনার খরচ বাঁচবে ও মাকড়সা/মিরিড বাগ উপকারী পোকা টিকে থাকবে।',
-      aboveRemedy: 'অনুমোদিত মাত্রায় Pymetrozine 50% WG (প্রতি লিটার পানিতে ০.৬ গ্রাম) বা Dinotefuran 20% SG (০.৫ গ্রাম/লিটার) গাছের গোড়ার দিকে স্প্রে করুন।'
-    },
-    'মাজরা পোকা': {
-      thresholds: { 'চারা': 2, 'কুশি': 2, 'থোর/ফুল': 1 },
-      unit: 'টি মরা ডিগ / ডিমের গাদা (প্রতি গুছিতে বা বর্গমিটারে)',
-      belowAdvice: 'আক্রমণ অর্থনৈতিক ক্ষতির সীমার নিচে। প্রতি বিঘায় ১০টি পাখি বসার খুঁটি (পারচিং) পুঁতে দিন এবং ডিমের গাদা হাত দিয়ে সংগ্রহ করে নষ্ট করুন।',
-      aboveRemedy: 'Chlorantraniliprole 18.5% SC (প্রতি লিটার পানিতে ০.৪ মিলি) বা Cartap Hydrochloride 50% SP (২ গ্রাম/লিটার) স্প্রে করুন।'
-    },
-    'পামরী পোকা': {
-      thresholds: { 'চারা': 3, 'কুশি': 4, 'থোর/ফুল': 5 },
-      unit: 'টি পোকা (প্রতি গুছিতে)',
-      belowAdvice: 'কীটনাশক ছাড়াই হাতজাল (Sweep Net) চালিয়ে পোকা ধরে নষ্ট করুন এবং আক্রান্ত পাতার আগা কেটে দিন।',
-      aboveRemedy: 'Cartap Hydrochloride 50% SP (প্রতি লিটার পানিতে ২ গ্রাম) অথবা Fipronil 50% SC (১ মিলি/লিটার) স্প্রে করুন।'
-    },
-    'জাব পোকা': {
-      thresholds: { 'চারা': 10, 'কুশি': 15, 'থোর/ফুল': 20 },
-      unit: 'টি পোকা (প্রতি কচি ডগা বা গুছিতে)',
-      belowAdvice: 'লেডি বার্ড বিটল (উপকারী পোকা) জাব পোকা খেয়ে ফেলবে। চাইলে সাবান-পানি বা নিম তেল (৫ মিলি/লিটার) স্প্রে করতে পারেন।',
-      aboveRemedy: 'Imidacloprid 20% SL (প্রতি লিটার পানিতে ০.৫ মিলি) বা Acetamiprid 20% SP (০.৫ গ্রাম/লিটার) স্প্রে করুন।'
-    }
-  };
-
   /* Planting Calendar & Real BRRI/BARI Varieties */
   const PLANT_TIPS = {
     'বোরো ধান': {
@@ -367,18 +370,6 @@
     }
   };
 
-  /* Daily Wholesale Rate Ticker (দৈনিক পাইকারি বাজারদর — আড়ত দর) */
-  const WHOLESALE_RATES = [
-    { crop: 'বোরো ধান (মিনিকেট/২৮)', district: 'সিলেট', market: 'সিলেট (সোবহানীঘাট)', price: '৳ ১,৩২০ / মণ', trend: 'up', trendLabel: '↑ বাড়তি' },
-    { crop: 'আলু (ডায়মন্ড)', district: 'বগুড়া', market: 'বগুড়া (মহাস্থানগড়)', price: '৳ ৩৪ / কেজি', trend: 'flat', trendLabel: '— স্থির' },
-    { crop: 'দেশি পেঁয়াজ', district: 'ঢাকা', market: 'ঢাকা (কারওয়ান বাজার)', price: '৳ ৬২ / কেজি', trend: 'down', trendLabel: '↓ কমতি' },
-    { crop: 'কাঁচা মরিচ', district: 'বগুড়া', market: 'বগুড়া', price: '৳ ৭৫ / কেজি', trend: 'up', trendLabel: '↑ বাড়তি' },
-    { crop: 'দেশি টমেটো', district: 'সিলেট', market: 'সিলেট (সোবহানীঘাট)', price: '৳ ৪২ / কেজি', trend: 'flat', trendLabel: '— স্থির' },
-    { crop: 'শুকনো ভুট্টা', district: 'রংপুর', market: 'রংপুর', price: '৳ ২৯ / কেজি', trend: 'up', trendLabel: '↑ বাড়তি' },
-    { crop: 'আমন ধান (স্বর্ণা)', district: 'রাজশাহী', market: 'রাজশাহী', price: '৳ ১,২৮০ / মণ', trend: 'flat', trendLabel: '— স্থির' },
-    { crop: 'বেগুন (লম্বা)', district: 'ঢাকা', market: 'ঢাকা (কারওয়ান বাজার)', price: '৳ ৪৮ / কেজি', trend: 'down', trendLabel: '↓ কমতি' }
-  ];
-
   /* Trusted National & Official Agri Portals */
   const OFFICIAL_PORTALS = [
     { name: 'প্রথম আলো কৃষি', url: 'https://www.prothomalo.com/topic/%E0%A6%95%E0%A7%83%E0%A6%B7%E0%A6%BF', icon: 'fa-newspaper' },
@@ -435,66 +426,6 @@
     { number: '999', bnNum: '৯৯৯', title: 'জাতীয় জরুরি সেবা', desc: '২৪ ঘণ্টা জরুরি পুলিশ, অ্যাম্বুলেন্স ও উদ্ধার সহায়তা', emergency: true, icon: 'fa-phone' },
     { number: '16163', bnNum: '১৬১৬৩', title: 'ফায়ার সার্ভিস ও সিভিল ডিফেন্স', desc: 'অগ্নিকাণ্ড ও দুর্যোগ উদ্ধার জরুরি সেবা', emergency: true, icon: 'fa-fire-extinguisher' },
     { number: '16263', bnNum: '১৬২৬৩', title: 'স্বাস্থ্য বাতায়ন', desc: '২৪ ঘণ্টা সরকারি চিকিৎসক ও বিষক্রিয়া জরুরি স্বাস্থ্য পরামর্শ', emergency: false, icon: 'fa-briefcase-medical' }
-  ];
-
-  /* Real Verified Fallback Agriculture News (Used Only When 100% Offline) */
-  const REAL_NEWS_FALLBACK = [
-    {
-      title: '২০২৬–২৭ অর্থবছরে কৃষি ও পল্লী ঋণ নীতিমালায় ৬০,০০০ কোটি টাকার লক্ষ্যমাত্রা',
-      source: 'সরকারি কৃষি পোর্টাল',
-      kind: 'govt',
-      category: 'কৃষি ঋণ',
-      date: 'আজ',
-      url: 'https://www.bb.org.bd/',
-      isFallbackItem: true,
-      fallbackParagraphs: [
-        'বাংলাদেশ ব্যাংকের ২০২৬–২৭ অর্থবছরের কৃষি ও পল্লী ঋণ নীতিমালা অনুযায়ী ক্ষুদ্র ও প্রান্তিক কৃষকদের জন্য ৬০,০০০ কোটি টাকার ঋণ বিতরণের লক্ষ্যমাত্রা নির্ধারণ করা হয়েছে।',
-        'ডাল, তেলবীজ, মসলা ও ভুট্টা চাষে মাত্র ৪ শতাংশ রেয়াতি সরল সুদে এবং ধান-সবজি চাষে ৭ থেকে ৮ শতাংশ সুদে তফসিলি ব্যাংকগুলো ঋণ বিতরণ করছে।',
-        'আড়াই লাখ টাকা পর্যন্ত স্বল্পমেয়াদি ফসল ঋণে কোনো সিআইবি (CIB) রিপোর্ট বা প্রসেসিং ফি লাগে না। যেকোনো অনিয়মে ১৬২৩৬ নম্বরে অভিযোগ করা যাবে।'
-      ]
-    },
-    {
-      title: 'হাওর ও নিচু এলাকায় ৮০ শতাংশ পাকা বোরো ধান দ্রুত কাটার পরামর্শ',
-      source: 'কৃষি সম্প্রসারণ (DAE)',
-      kind: 'govt',
-      category: 'মাঠ সতর্কতা',
-      date: 'আজ',
-      url: 'https://dae.gov.bd/',
-      isFallbackItem: true,
-      fallbackParagraphs: [
-        'আগাম পাহাড়ি ঢল ও ভারী বৃষ্টির ঝুঁকি এড়াতে হাওর ও নিচু অঞ্চলের কৃষকদের ধানের শীষ ৮০ শতাংশ পেকে যাওয়া মাত্রই দ্রুত কেটে ফেলার পরামর্শ দিয়েছে কৃষি সম্প্রসারণ অধিদপ্তর (DAE)।',
-        'সময়মতো ধান সংগ্রহের জন্য উপজেলা কৃষি অফিসের মাধ্যমে ৫০ থেকে ৭০ শতাংশ সরকারি ভর্তুকিতে কম্বাইন হারভেস্টার ও রিপার যন্ত্রের সহায়তা পাওয়া যাচ্ছে।',
-        'ধান কাটার আগে AgriCare-এর "বন্যা ও দুর্যোগ" পাতায় আগামী ৩ দিনের বৃষ্টি ও নদীর প্রবাহ দেখে প্রস্তুতি নেওয়ার অনুরোধ করা হয়েছে।'
-      ]
-    },
-    {
-      title: 'সমন্বিত বালাই ব্যবস্থাপনায় কীটনাশকের খরচ কমেছে ও ফসলের ফলন বেড়েছে',
-      source: 'প্রথম আলো',
-      kind: 'media',
-      category: 'চাষাবাদ',
-      date: 'গতকাল',
-      url: 'https://www.prothomalo.com/bangladesh',
-      isFallbackItem: true,
-      fallbackParagraphs: [
-        'দেশের বিভিন্ন জেলায় সমন্বিত বালাই ব্যবস্থাপনা (IPM) ও আলোর ফাঁদ, ফেরোমন ফাঁদ এবং পারচিং পদ্ধতি অনুসরণ করায় অপ্রয়োজনীয় কীটনাশকের খরচ উল্লেখযোগ্য হারে কমেছে।',
-        'মাঠপর্যায়ের কৃষকেরা জানিয়েছেন, অর্থনৈতিক ক্ষতির সীমা (EIL) না পেরোনো পর্যন্ত রাসায়নিক স্প্রে না করায় জমিতে উপকারী মাকড়সা ও পরভোজী পোকার সংখ্যা বেড়েছে।',
-        'একই সঙ্গে ফসল চক্র ও সবুজ সার (ধৈঞ্চা) ব্যবহারে পরবর্তী মৌসুমের ধানে ইউরিয়া সারের চাহিদা ২৫ থেকে ৩০ শতাংশ পর্যন্ত সাশ্রয় হচ্ছে।'
-      ]
-    },
-    {
-      title: 'ফসলভিত্তিক কৃষি আবহাওয়া পরামর্শ ও বালাই পূর্বাভাস বুলেটিন',
-      source: 'সরকারি কৃষি পোর্টাল',
-      kind: 'govt',
-      category: 'আবহাওয়া',
-      date: 'সাম্প্রতিক',
-      url: 'https://bamis.gov.bd/',
-      isFallbackItem: true,
-      fallbackParagraphs: [
-        'আবহাওয়ার পরিবর্তন, ঘন কুয়াশা ও বৃষ্টির পূর্বাভাস বিবেচনায় আলু খেতে নাবী ধসা (মড়ক) এবং বোরো ধানে ব্লাস্ট রোগ প্রতিরোধে আগাম সতর্কতা জারি করেছে BAMIS পোর্টাল।',
-        'বৃষ্টির পূর্বাভাস থাকলে জমিতে কোনো বালাইনাশক স্প্রে না করে পানি নিষ্কাশনের নালা পরিষ্কার রাখার পরামর্শ দেওয়া হয়েছে।',
-        'যেকোনো জরুরি মাঠ পরামর্শের জন্য প্রতিদিন সকাল ৮টা থেকে রাত ৮টা পর্যন্ত কৃষি কল সেন্টার ১৬১২৩ নম্বরে যোগাযোগ করা যাবে।'
-      ]
-    }
   ];
 
   /* Verified Bangladesh Bank FY 2026-27 Loan Schemes */
@@ -559,46 +490,98 @@
   /* Tab 2: Farmers' Welfare, Subsidies & Insurance Guides */
   const WELFARE_GUIDES = [
     {
+      id: 'krishi-card',
       icon: 'fa-id-card',
       title: 'কৃষি উপকরণ সহায়তা কার্ড (Krishi Card)',
       points: [
         'সুবিধা: সরকারি সার-বীজ ভর্তুকি, ১০ টাকার ব্যাংক হিসাব, ন্যায্যমূল্যে সরকারি গুদামে ধান বিক্রি ও কৃষি ঋণে অগ্রাধিকার।',
         'কীভাবে পাবেন: আপনার ইউনিয়নের উপসহকারী কৃষি কর্মকর্তা (SAAO) অথবা উপজেলা কৃষি অফিসে জাতীয় পরিচয়পত্র (NID) ও জমির তথ্য নিয়ে আবেদন করুন।'
-      ]
+      ],
+      speakText: 'কৃষি উপকরণ সহায়তা কার্ড থাকলে সরকারি সার ও বীজ ভর্তুকি, দশ টাকার ব্যাংক হিসাব, সরকারি গুদামে ধান বিক্রি এবং কৃষি ঋণে অগ্রাধিকার পাওয়া যায়। ইউনিয়নের উপসহকারী কৃষি কর্মকর্তা বা উপজেলা কৃষি অফিসে এনআইডি দিয়ে আবেদন করুন।'
     },
     {
+      id: 'incentives',
       icon: 'fa-seedling',
       title: 'সরকারি প্রণোদনা ও পুনর্বাসন কর্মসূচি',
       points: [
         'প্রতি বোরো, আউশ, আমন ও রবি মৌসুমে ক্ষুদ্র ও প্রান্তিক কৃষকদের বিনামূল্যে উফশী/হাইব্রিড বীজ ও রাসায়নিক সার দেওয়া হয়।',
         'মৌসুম শুরুর আগে ইউনিয়ন কৃষি পুনর্বাসন কমিটিতে নিজের নাম তালিকাভুক্ত আছে কিনা যাচাই করুন।'
-      ]
+      ],
+      speakText: 'প্রতি মৌসুমে ক্ষুদ্র ও প্রান্তিক কৃষকদের বিনামূল্যে উন্নত বীজ ও সার প্রণোদনা দেওয়া হয়। মৌসুম শুরুর আগে ইউনিয়ন কৃষি পুনর্বাসন কমিটিতে আপনার নাম আছে কিনা নিশ্চিত করুন।'
     },
     {
+      id: 'machinery-subsidy',
       icon: 'fa-tractor',
       title: '৫০%–৭০% ভর্তুকিতে কৃষি যন্ত্রপাতি',
       points: [
         'হাওর ও উপকূলীয় অঞ্চলে ৭০% এবং অন্যান্য এলাকায় ৫০% সরকারি ভর্তুকিতে কম্বাইন হারভেস্টার, রিপার ও রাইস ট্রান্সপ্ল্যান্টার পাওয়া যায়।',
         'উপজেলা কৃষি অফিসের যান্ত্রিকীকরণ প্রকল্পের অধীনে নির্ধারিত ফরমে আবেদন করতে হয়।'
-      ]
+      ],
+      speakText: 'হাওর ও উপকূলীয় এলাকায় ৭০ শতাংশ এবং অন্য এলাকায় ৫০ শতাংশ সরকারি ভর্তুকিতে কম্বাইন হারভেস্টার, রিপার ও রাইস ট্রান্সপ্ল্যান্টার পাওয়া যায়। উপজেলা কৃষি অফিসে নির্ধারিত ফরমে আবেদন করুন।'
     },
     {
+      id: 'procurement',
       icon: 'fa-warehouse',
       title: 'সরকারি গুদামে সরাসরি ধান-চাল বিক্রি (কৃষকের অ্যাপ)',
       points: [
         'খাদ্য অধিদপ্তরের "কৃষকের অ্যাপ" ও কৃষি কার্ডের মাধ্যমে মধ্যস্বত্বভোগী ছাড়াই সরকারি নির্ধারিত ন্যায্যমূল্যে ধান বিক্রি করা যায়।',
         'বিক্রির টাকা সরাসরি আপনার ১০ টাকার ব্যাংক হিসাবে জমা হয়।'
-      ]
+      ],
+      speakText: 'খাদ্য অধিদপ্তরের কৃষকের অ্যাপ ও কৃষি কার্ড দিয়ে সরাসরি সরকারি গুদামে ন্যায্যমূল্যে ধান বিক্রি করা যায়। টাকা সরাসরি আপনার দশ টাকার ব্যাংক হিসাবে জমা হবে।'
     },
     {
+      id: 'insurance',
       icon: 'fa-umbrella',
-      title: 'ফসল ও আবহাওয়া-ভিত্তিক বীমা (Weather-Index Insurance)',
+      title: 'ফসল ও আবহাওয়া-ভিত্তিক বীমা ও দুর্যোগ ঋণ পুনঃতফসিল',
       points: [
         'অতিবৃষ্টি, বন্যা, খরা বা ঘূর্ণিঝড়ে ফসল ক্ষতিগ্রস্ত হলে সাধারণ বীমা কর্পোরেশন ও পার্টনার ব্যাংক/এনজিও-র আবহাওয়া-সূচক বীমায় ক্ষতিপূরণ মেলে।',
+        'বাংলাদেশ ব্যাংকের নির্দেশনা অনুযায়ী প্রাকৃতিক দুর্যোগে ক্ষতিগ্রস্ত কৃষকরা ঋণের কিস্তি স্থগিত বা সহজ শর্তে পুনঃতফসিল (Rescheduling) সুবিধা পেতে পারেন।',
         'ক্ষতির প্রমাণ হিসেবে AgriCare-এ ফসলের তারিখযুক্ত ছবি সংরক্ষণ করুন এবং ৪৮ ঘণ্টার মধ্যে কৃষি অফিসকে জানান।'
-      ]
+      ],
+      speakText: 'অতিবৃষ্টি, বন্যা, খরা বা ঘূর্ণিঝড়ে ফসল ক্ষতিগ্রস্ত হলে আবহাওয়া-সূচক বীমায় ক্ষতিপূরণ এবং বাংলাদেশ ব্যাংকের নির্দেশনায় ঋণের কিস্তি পুনঃতফসিল সুবিধা পাওয়া যায়। ক্ষতির প্রমাণ হিসেবে ফসলের তারিখযুক্ত ছবি তুলে রাখুন এবং ৪৮ ঘণ্টার মধ্যে কৃষি অফিসে জানান।',
+      isInsurance: true
     }
   ];
+
+  /* Crop-Season Repayment Timeline Data (FY 2026-27 BB Policy Alignment) */
+  const CROP_REPAYMENT_TIMELINES = {
+    'বোরো ধান': {
+      durationMonths: 5,
+      graceMonths: 1,
+      rateHint: '৭%–৮% (পুনঃঅর্থায়ন)',
+      harvestNote: 'বোরো ধান সাধারণত ৪.৫–৫ মাসে পাকে; ফসল কেটে বিক্রি করার পর ১ মাসের মধ্যে পরিশোধ করলে পুনঃঅর্থায়ন ও নবায়ন সুবিধা বজায় থাকে।'
+    },
+    'আমন ধান': {
+      durationMonths: 4,
+      graceMonths: 1,
+      rateHint: '৭%–৮% (পুনঃঅর্থায়ন)',
+      harvestNote: 'রোপা আমন ৪–৪.৫ মাসে সংগ্রহ হয়; ধান কাটার পরপরই ঋণ শোধ করলে ৩ বছরের ঘূর্ণায়মান ঋণ সহজে নবায়ন হয়।'
+    },
+    'আলু': {
+      durationMonths: 3,
+      graceMonths: 2,
+      rateHint: '৭%–৮% (সাধারণ ফসল ঋণ)',
+      harvestNote: 'আলু ৯০–১০০ দিনে তোলা হয়; হিমাগার/বাজার বিক্রির সময় বিবেচনায় ২ মাস বাড়তি সময়সহ পরিশোধের পরিকল্পনা রাখুন।'
+    },
+    'ডাল/সরিষা': {
+      durationMonths: 3,
+      graceMonths: 1,
+      rateHint: '৪% রেয়াতি সুদ',
+      harvestNote: 'সরিষা ও ডাল ৩–৩.৫ মাসে পাকে; নির্ধারিত মেয়াদে পরিশোধ না করলে ৪% ভর্তুকি বাতিল হয়ে সাধারণ সুদ লাগতে পারে।'
+    },
+    'মসলা/পেঁয়াজ': {
+      durationMonths: 4,
+      graceMonths: 1,
+      rateHint: '৪% রেয়াতি সুদ',
+      harvestNote: 'পেঁয়াজ, রসুন ও মরিচ ৪–৫ মাসে সংগ্রহ হয়; সময়মতো শোধ করলে ৪% সরল সুদ সুরক্ষিত থাকে।'
+    },
+    'ভুট্টা': {
+      durationMonths: 4,
+      graceMonths: 1,
+      rateHint: '৪% রেয়াতি সুদ',
+      harvestNote: 'ভুট্টা ৪–৪.৫ মাসে পাকে; আমদানি বিকল্প ফসল হিসেবে ৪% রেয়াতি সুদ সুবিধা প্রযোজ্য।'
+    }
+  };
 
   const LOAN_DOCS = [
     { id: 'doc_nid', label: 'জাতীয় পরিচয়পত্র (NID)-এর ফটোকপি' },
@@ -621,47 +604,45 @@
     'ময়মনসিংহ': ['ময়মনসিংহ', 'জামালপুর', 'নেত্রকোণা', 'শেরপুর']
   };
 
-  /* Comprehensive DAM Commodity Reference Dataset (used as offline/district fallback) */
-  const DAM_REFERENCE_PRICES = [
-    { id: 'aman-fine', nameBn: 'আমন চাল (চিকন)', category: 'চাল ও ধান', unit: 'কেজি', wMin: 64, wMax: 70, rMin: 72, rMax: 78, trend: 'flat', change: '০.০০%' },
-    { id: 'aman-med', nameBn: 'আমন চাল (মাঝারি)', category: 'চাল ও ধান', unit: 'কেজি', wMin: 56, wMax: 60, rMin: 62, rMax: 66, trend: 'flat', change: '০.০০%' },
-    { id: 'aman-coarse', nameBn: 'আমন চাল (মোটা)', category: 'চাল ও ধান', unit: 'কেজি', wMin: 48, wMax: 52, rMin: 53, rMax: 57, trend: 'down', change: '-১.২০%' },
-    { id: 'boro-fine', nameBn: 'বোরো চাল (চিকন/মিনিকেট)', category: 'চাল ও ধান', unit: 'কেজি', wMin: 66, wMax: 72, rMin: 74, rMax: 80, trend: 'up', change: '+১.৫০%' },
-    { id: 'boro-paddy', nameBn: 'বোরো ধান (শুকনো)', category: 'চাল ও ধান', unit: 'মণ', wMin: 1280, wMax: 1360, rMin: 1380, rMax: 1440, trend: 'up', change: '+২.১০%' },
-    { id: 'ata-loose', nameBn: 'আটা (খোলা)', category: 'চাল ও ধান', unit: 'কেজি', wMin: 40, wMax: 44, rMin: 45, rMax: 50, trend: 'flat', change: '০.০০%' },
-    { id: 'potato-diamond', nameBn: 'আলু (ডায়মন্ড/কার্ডিনাল)', category: 'আলু ও পেঁয়াজ', unit: 'কেজি', wMin: 30, wMax: 36, rMin: 38, rMax: 44, trend: 'down', change: '-৩.১০%' },
-    { id: 'onion-local', nameBn: 'দেশি পেঁয়াজ', category: 'আলু ও পেঁয়াজ', unit: 'কেজি', wMin: 58, wMax: 66, rMin: 70, rMax: 78, trend: 'down', change: '-২.৫০%' },
-    { id: 'onion-imp', nameBn: 'আমদানি পেঁয়াজ', category: 'আলু ও পেঁয়াজ', unit: 'কেজি', wMin: 52, wMax: 58, rMin: 62, rMax: 68, trend: 'flat', change: '০.০০%' },
-    { id: 'tomato', nameBn: 'পাকা টমেটো', category: 'সবজি', unit: 'কেজি', wMin: 38, wMax: 46, rMin: 50, rMax: 60, trend: 'down', change: '-৪.০০%' },
-    { id: 'brinjal', nameBn: 'বেগুন (লম্বা/গোল)', category: 'সবজি', unit: 'কেজি', wMin: 42, wMax: 52, rMin: 55, rMax: 65, trend: 'flat', change: '০.০০%' },
-    { id: 'cauliflower', nameBn: 'ফুলকপি', category: 'সবজি', unit: 'পিস', wMin: 25, wMax: 35, rMin: 35, rMax: 45, trend: 'down', change: '-৫.০০%' },
-    { id: 'green-chilli', nameBn: 'কাঁচা মরিচ', category: 'মসলা ও ডাল', unit: 'কেজি', wMin: 68, wMax: 80, rMin: 90, rMax: 110, trend: 'up', change: '+৩.২০%' },
-    { id: 'garlic-local', nameBn: 'দেশি রসুন', category: 'মসলা ও ডাল', unit: 'কেজি', wMin: 160, wMax: 185, rMin: 195, rMax: 220, trend: 'up', change: '+১.৮০%' },
-    { id: 'ginger', nameBn: 'আদা', category: 'মসলা ও ডাল', unit: 'কেজি', wMin: 150, wMax: 175, rMin: 185, rMax: 210, trend: 'flat', change: '০.০০%' },
-    { id: 'masur-fine', nameBn: 'মসুর ডাল (চিকন)', category: 'মসলা ও ডাল', unit: 'কেজি', wMin: 122, wMax: 130, rMin: 132, rMax: 140, trend: 'flat', change: '০.০০%' },
-    { id: 'soybean-oil', nameBn: 'সয়াবিন তেল (বোতলজাত)', category: 'তেল ও অন্যান্য', unit: 'লিটার', wMin: 162, wMax: 168, rMin: 168, rMax: 175, trend: 'flat', change: '০.০০%' },
-    { id: 'farm-egg', nameBn: 'ফার্মের ডিম (লাল)', category: 'তেল ও অন্যান্য', unit: 'হালি', wMin: 42, wMax: 46, rMin: 48, rMax: 52, trend: 'down', change: '-১.৫০%' },
-    { id: 'broiler-chicken', nameBn: 'ব্রয়লার মুরগি', category: 'তেল ও অন্যান্য', unit: 'কেজি', wMin: 165, wMax: 178, rMin: 180, rMax: 195, trend: 'up', change: '+১.২০%' },
-    { id: 'beef', nameBn: 'গরুর মাংস', category: 'তেল ও অন্যান্য', unit: 'কেজি', wMin: 700, wMax: 730, rMin: 750, rMax: 780, trend: 'flat', change: '০.০০%' }
-  ];
+  function populateDistrictSelect(selectEl, { includeEmpty = true, emptyLabel = 'জেলা নির্বাচন করুন', selectedValue = '', emptyDisabled = false } = {}) {
+    if (!selectEl) return;
+    while (selectEl.firstChild) selectEl.removeChild(selectEl.firstChild);
+    if (includeEmpty) {
+      const opt = document.createElement('option');
+      opt.value = '';
+      opt.textContent = emptyLabel;
+      if (emptyDisabled) opt.disabled = true;
+      selectEl.appendChild(opt);
+    }
+    Object.entries(BD_DIVISIONS_DISTRICTS).forEach(([division, districts]) => {
+      const group = document.createElement('optgroup');
+      group.label = `${division} বিভাগ`;
+      districts.forEach(district => {
+        const opt = document.createElement('option');
+        opt.value = district;
+        opt.textContent = district;
+        group.appendChild(opt);
+      });
+      selectEl.appendChild(group);
+    });
+    if (selectedValue) selectEl.value = selectedValue;
+  }
 
   global.AgriData = {
     WEATHER_LOCATIONS,
     BD_DIVISIONS_DISTRICTS,
-    DAM_REFERENCE_PRICES,
+    ALL_DISTRICTS_BY_DIVISION: BD_DIVISIONS_DISTRICTS,
+    populateDistrictSelect,
     DISEASE_KB,
-    DAE_PESTICIDES,
-    EIL_RULES,
     PLANT_TIPS,
     CROP_ROTATION_PLANS,
-    WHOLESALE_RATES,
     OFFICIAL_PORTALS,
     VERIFIED_DAE_OFFICES,
     HELPLINES,
-    REAL_NEWS_FALLBACK,
     LOAN_SCHEMES,
     LOAN_STEPS,
     WELFARE_GUIDES,
+    CROP_REPAYMENT_TIMELINES,
     LOAN_DOCS
   };
 })(window);

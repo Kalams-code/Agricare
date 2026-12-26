@@ -405,18 +405,6 @@
   }
 
   async function fetchFullArticle(article, { bypassCache = false } = {}) {
-    if (article.isFallbackItem && Array.isArray(article.fallbackParagraphs)) {
-      return {
-        ok: true,
-        heroImage: '',
-        heroCaption: '',
-        byline: article.source,
-        publishedAt: '',
-        blocks: article.fallbackParagraphs.map(text => ({ type: 'paragraph', text })),
-        paragraphs: article.fallbackParagraphs
-      };
-    }
-
     if (!bypassCache) {
       const cached = global.Storage.getArticleCache(article.url);
       if (cached && Array.isArray(cached.paragraphs) && cached.paragraphs.length >= 2) {
@@ -637,7 +625,7 @@
     );
     currentArticles = verifiedAgri;
 
-    if (tag) tag.textContent = isLive ? 'কৃষি যাচাইকৃত লাইভ' : 'অফলাইন কৃষি সংবাদ';
+    if (tag) tag.textContent = verifiedAgri.length ? (isLive ? 'কৃষি সংবাদ · লাইভ' : 'কৃষি সংবাদ · ক্যাশ') : 'সংবাদ পাওয়া যায়নি';
     if (updatedEl && fetchedAt) {
       const timeStr = new Date(fetchedAt).toLocaleTimeString('bn-BD', { hour: '2-digit', minute: '2-digit' });
       updatedEl.textContent = `সর্বশেষ আপডেট: ${timeStr}`;
@@ -731,7 +719,7 @@
     }
 
     if (!global.Storage.isAppOnline()) {
-      renderNewsList(cleanCached.length ? cleanCached : global.AgriData.REAL_NEWS_FALLBACK, {
+      renderNewsList(cleanCached, {
         isLive: Boolean(cleanCached.length),
         fetchedAt: cached?.fetchedAt
       });
@@ -781,7 +769,7 @@
       global.Storage.setNewsCache(unique);
       renderNewsList(unique, { isLive: true, fetchedAt: Date.now() });
     } catch (_) {
-      renderNewsList(cleanCached.length ? cleanCached : global.AgriData.REAL_NEWS_FALLBACK, {
+      renderNewsList(cleanCached, {
         isLive: Boolean(cleanCached.length),
         fetchedAt: cached?.fetchedAt
       });
@@ -819,8 +807,8 @@
       pill.addEventListener('click', () => {
         activeFilter = pill.dataset.newsFilter;
         document.querySelectorAll('[data-news-filter]').forEach(p => p.classList.toggle('active', p === pill));
-        renderNewsList(currentArticles.length ? currentArticles : global.AgriData.REAL_NEWS_FALLBACK, {
-          isLive: currentArticles !== global.AgriData.REAL_NEWS_FALLBACK
+        renderNewsList(currentArticles, {
+          isLive: currentArticles.length > 0
         });
       });
     });

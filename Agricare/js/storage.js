@@ -13,6 +13,8 @@
     SCAN_RECORDS: 'agricare_v2_scan_records',
     EXPENSES: 'agricare_v2_expenses',
     LOAN_DOCS: 'agricare_v2_loan_docs',
+    ACTIVE_LOANS: 'agricare_v2_active_loans',
+    VOICE_PREFS: 'agricare_v2_voice_prefs',
     NEWS_CACHE: 'agri_news_cache_v4',
     ARTICLE_CACHE: 'agri_full_articles_v4',
     LIVE_MARKET_PRICES: 'agri_live_market_prices',
@@ -33,6 +35,7 @@
         data: payload
       };
       localStorage.setItem(key, JSON.stringify(envelope));
+      global.AgriAuth?.queueSync(key);
       return true;
     } catch (_) {
       return false;
@@ -61,23 +64,165 @@
     }
   }
 
+  const BN_DIGIT_MAP = { '০': '0', '১': '1', '২': '2', '৩': '3', '৪': '4', '৫': '5', '৬': '6', '৭': '7', '৮': '8', '৯': '9' };
+  const ALLOWED_CROPS = ['ধান', 'আলু', 'টমেটো', 'ভুট্টা', 'মরিচ', 'পেঁয়াজ', 'ডাল', 'সরিষা/তেলবীজ', 'মসলা', 'বেগুন', 'সবজি'];
+  const ALLOWED_FARMER_TYPES = ['', 'নিজস্ব জমির কৃষক', 'বর্গাচাষী', 'লীজ/আধি চাষী', 'কৃষি উদ্যোক্তা'];
+  const ALLOWED_CROP_STAGES = ['', 'বীজতলা', 'চারা রোপণ', 'কুশি/বাড়ন্ত', 'থোর/ফুল', 'দানা গঠন/পাকা', 'ফসল কাটা/জমি প্রস্তুতি'];
+
+  function normalizeDigits(value) {
+    return String(value ?? '').replace(/[০-৯]/g, ch => BN_DIGIT_MAP[ch] || ch).trim();
+  }
+
+  function isValidBdPhone(value) {
+    const clean = normalizeDigits(value).replace(/[\s-]/g, '').replace(/^\+?88/, '');
+    return /^01[3-9]\d{8}$/.test(clean);
+  }
+
+  function normalizeBdPhone(value) {
+    const clean = normalizeDigits(value).replace(/[\s-]/g, '').replace(/^\+?88/, '');
+    return /^01[3-9]\d{8}$/.test(clean) ? clean : '';
+  }
+
+  function isValidBdNid(value) {
+    const clean = normalizeDigits(value).replace(/[\s-]/g, '');
+    return /^(?:\d{10}|\d{13}|\d{17})$/.test(clean);
+  }
+
+  function normalizeBdNid(value) {
+    const clean = normalizeDigits(value).replace(/[\s-]/g, '');
+    return isValidBdNid(clean) ? clean : '';
+  }
+
+  function maskNid(value) {
+    const clean = normalizeDigits(value).replace(/[\s-]/g, '');
+    if (clean.length < 4) return clean ? '••••' : '';
+    return `${'•'.repeat(Math.max(4, clean.length - 4))}${clean.slice(-4)}`;
+  }
+
   function getProfile() {
-    const def = { name: 'কৃষক ভাই', district: 'সিলেট', phone: '' };
-    return readEnvelope(
+    const def = {
+      name: '', district: '', upazila: '', phone: '', nid: '',
+      farmerType: '', hasKrishiCard: false, cropStage: '',
+      farmArea: null, farmAreaUnit: 'শতাংশ', landType: '', soilType: '',
+      irrigationSource: '', primaryCrops: [], avatarDataUrl: ''
+    };
+    const stored = readEnvelope(
       KEYS.PROFILE,
       d => d && typeof d === 'object' && typeof d.name === 'string' && typeof d.district === 'string',
       def
-    );
+    ) || def;
+    const profile = { ...def, ...stored };
+    if (profile.name === 'কৃষক ভাই') profile.name = '';
+    profile.upazila = String(profile.upazila || '').trim().slice(0, 60);
+    profile.nid = normalizeBdNid(profile.nid);
+    profile.farmerType = ALLOWED_FARMER_TYPES.includes(profile.farmerType) ? profile.farmerType : '';
+    profile.hasKrishiCard = Boolean(profile.hasKrishiCard);
+    profile.cropStage = ALLOWED_CROP_STAGES.includes(profile.cropStage) ? profile.cropStage : '';
+    profile.primaryCrops = Array.isArray(profile.primaryCrops)
+      ? [...new Set(profile.primaryCrops.filter(crop => ALLOWED_CROPS.includes(crop)))]
+      : [];
+    return profile;
   }
 
   function saveProfile(profile) {
+    const allowedAreaUnits = ['শতাংশ', 'বিঘা', 'একর'];
+    const allowedLandTypes = ['উঁচু জমি', 'মাঝারি জমি', 'নিচু / হাওর জমি'];
+    const allowedSoilTypes = ['', 'দোআঁশ', 'বেলে-দোআঁশ', 'এঁটেল', 'পলি/হাওর', 'জানি না'];
+    const allowedIrrigation = ['', 'বৃষ্টিনির্ভর', 'নলকূপ/পাম্প', 'খাল/নদী', 'মিশ্র', 'জানি না'];
+    const area = Number(normalizeDigits(profile?.farmArea ?? ''));
+    const cleanPhoneRaw = normalizeDigits(profile?.phone || '').replace(/[\s-]/g, '').replace(/^\+?88/, '');
     const clean = {
-      name: String(profile?.name || 'কৃষক ভাই').trim().slice(0, 60) || 'কৃষক ভাই',
-      district: String(profile?.district || 'সিলেট').trim().slice(0, 40) || 'সিলেট',
-      phone: String(profile?.phone || '').trim().slice(0, 20)
+      name: String(profile?.name || '').trim().slice(0, 80),
+      district: String(profile?.district || '').trim().slice(0, 40),
+      upazila: String(profile?.upazila || '').trim().slice(0, 60),
+      phone: isValidBdPhone(cleanPhoneRaw) ? cleanPhoneRaw : cleanPhoneRaw.slice(0, 20),
+      nid: normalizeBdNid(profile?.nid || ''),
+      farmerType: ALLOWED_FARMER_TYPES.includes(profile?.farmerType) ? profile.farmerType : '',
+      hasKrishiCard: Boolean(profile?.hasKrishiCard),
+      cropStage: ALLOWED_CROP_STAGES.includes(profile?.cropStage) ? profile.cropStage : '',
+      farmArea: Number.isFinite(area) && area > 0 && area <= 100000 ? area : null,
+      farmAreaUnit: allowedAreaUnits.includes(profile?.farmAreaUnit) ? profile.farmAreaUnit : 'শতাংশ',
+      landType: allowedLandTypes.includes(profile?.landType) ? profile.landType : '',
+      soilType: allowedSoilTypes.includes(profile?.soilType) ? profile.soilType : '',
+      irrigationSource: allowedIrrigation.includes(profile?.irrigationSource) ? profile.irrigationSource : '',
+      primaryCrops: Array.isArray(profile?.primaryCrops)
+        ? [...new Set(profile.primaryCrops.filter(crop => ALLOWED_CROPS.includes(crop)))].slice(0, ALLOWED_CROPS.length)
+        : [],
+      avatarDataUrl: typeof profile?.avatarDataUrl === 'string' && profile.avatarDataUrl.length <= 80000 &&
+        /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(profile.avatarDataUrl)
+        ? profile.avatarDataUrl
+        : ''
     };
     writeEnvelope(KEYS.PROFILE, clean);
     return clean;
+  }
+
+  /* Strict PII-free agronomic context for Google Gemini AI prompts.
+     NEVER includes name, nid, phone, email, or avatarDataUrl. */
+  function getAiFarmContext() {
+    const p = getProfile();
+    const lines = [];
+    if (p.district) {
+      lines.push(`জেলা: ${p.district}${p.upazila ? `, উপজেলা/ইউনিয়ন: ${p.upazila}` : ''}`);
+    } else if (p.upazila) {
+      lines.push(`উপজেলা/ইউনিয়ন: ${p.upazila}`);
+    }
+    if (p.farmArea) lines.push(`জমির পরিমাণ: ${p.farmArea} ${p.farmAreaUnit || 'শতাংশ'}`);
+    if (p.landType) lines.push(`জমির ধরন: ${p.landType}`);
+    if (p.soilType && p.soilType !== 'জানি না') lines.push(`মাটির ধরন: ${p.soilType}`);
+    if (p.irrigationSource && p.irrigationSource !== 'জানি না') lines.push(`সেচের উৎস: ${p.irrigationSource}`);
+    if (p.primaryCrops.length) lines.push(`প্রধান ফসল: ${p.primaryCrops.join(', ')}`);
+    if (p.cropStage) lines.push(`বর্তমান ফসলের ধাপ: ${p.cropStage}`);
+    if (p.farmerType) lines.push(`কৃষকের ধরন: ${p.farmerType}`);
+    lines.push(`কৃষি উপকরণ সহায়তা কার্ড: ${p.hasKrishiCard ? 'আছে' : 'নেই'}`);
+    return lines.length > 1 ? lines.join(' | ') : '';
+  }
+
+  function getAiFarmContextTags() {
+    const p = getProfile();
+    const tags = [];
+    if (p.district) tags.push(p.district);
+    if (p.landType) tags.push(p.landType);
+    if (p.soilType && p.soilType !== 'জানি না') tags.push(`${p.soilType} মাটি`);
+    if (p.primaryCrops.length) tags.push(p.primaryCrops.slice(0, 2).join('·'));
+    if (p.cropStage) tags.push(p.cropStage);
+    return tags;
+  }
+
+  function prepareProfileAvatar(file) {
+    if (!file || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      return Promise.reject(new Error('JPG, PNG অথবা WebP ছবি নির্বাচন করুন'));
+    }
+    if (file.size > 6 * 1024 * 1024) return Promise.reject(new Error('ছবির আকার ৬ MB-এর কম হতে হবে'));
+
+    return new Promise((resolve, reject) => {
+      const objectUrl = URL.createObjectURL(file);
+      const image = new Image();
+      image.onload = () => {
+        URL.revokeObjectURL(objectUrl);
+        const scale = Math.min(1, 256 / Math.max(image.naturalWidth, image.naturalHeight));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+        const context = canvas.getContext('2d');
+        if (!context) {
+          reject(new Error('ছবিটি প্রক্রিয়া করা যায়নি'));
+          return;
+        }
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
+        if (dataUrl.length > 80000) {
+          reject(new Error('ছবিটি ছোট করে সংরক্ষণ করা যাচ্ছে না; অন্য ছবি দিন'));
+          return;
+        }
+        resolve(dataUrl);
+      };
+      image.onerror = () => {
+        URL.revokeObjectURL(objectUrl);
+        reject(new Error('ছবিটি খোলা যায়নি'));
+      };
+      image.src = objectUrl;
+    });
   }
 
   function getLang() {
@@ -122,7 +267,13 @@
   function saveConsent() {
     const record = { accepted: true, timestamp: Date.now(), version: '2.0' };
     writeEnvelope(KEYS.CONSENT, record);
+    global.dispatchEvent(new CustomEvent('agricare:consent-change'));
     return record;
+  }
+
+  function clearConsent() {
+    localStorage.removeItem(KEYS.CONSENT);
+    global.dispatchEvent(new CustomEvent('agricare:consent-change'));
   }
 
   function getScanRecords() {
@@ -180,62 +331,15 @@
     return updated;
   }
 
-  function getSeedExpenses() {
-    const today = new Date().toISOString().slice(0, 10);
-    return [
-      {
-        id: 'exp-seed-1',
-        type: 'expense',
-        crop: 'বোরো ধান',
-        category: 'বীজ',
-        amount: 1600,
-        date: today,
-        note: 'সিলেট বোরো ব্রি ধান৮৯ বীজ (নমুনা)',
-        seed: true
-      },
-      {
-        id: 'exp-seed-2',
-        type: 'expense',
-        crop: 'বোরো ধান',
-        category: 'সার',
-        amount: 3400,
-        date: today,
-        note: 'ইউরিয়া, টিএসপি ও পটাশ সার (নমুনা)',
-        seed: true
-      },
-      {
-        id: 'exp-seed-3',
-        type: 'expense',
-        crop: 'বোরো ধান',
-        category: 'সেচ',
-        amount: 2200,
-        date: today,
-        note: 'বিদ্যুৎ/ডিজেল পাম্প সেচ চার্জ (নমুনা)',
-        seed: true
-      },
-      {
-        id: 'exp-seed-4',
-        type: 'income',
-        crop: 'বোরো ধান',
-        category: 'ফসল বিক্রি',
-        amount: 19800,
-        date: today,
-        note: '১৫ মণ বোরো ধান বিক্রি @ ৳১,৩২০ (নমুনা)',
-        seed: true
-      }
-    ];
-  }
-
   function getExpenses() {
-    const initialized = localStorage.getItem(`${KEYS.EXPENSES}_init`);
     const data = readEnvelope(KEYS.EXPENSES, d => Array.isArray(d), null);
-    if (!data && !initialized) {
-      const seed = getSeedExpenses();
+    if (!data) {
       localStorage.setItem(`${KEYS.EXPENSES}_init`, '1');
-      writeEnvelope(KEYS.EXPENSES, seed);
-      return seed;
+      return [];
     }
-    return data || [];
+    const userEntries = data.filter(item => item && item.seed !== true && !/^exp-seed-\d+$/.test(item.id || ''));
+    if (userEntries.length !== data.length) writeEnvelope(KEYS.EXPENSES, userEntries);
+    return userEntries;
   }
 
   function addExpense(entry) {
@@ -243,7 +347,7 @@
     const item = {
       id: `exp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       type: entry.type === 'income' ? 'income' : 'expense',
-      crop: String(entry.crop || 'বোরো ধান'),
+      crop: String(entry.crop || ''),
       category: String(entry.category || 'অন্যান্য'),
       amount: Math.max(0, Number(entry.amount) || 0),
       date: String(entry.date || new Date().toISOString().slice(0, 10)),
@@ -298,6 +402,81 @@
     return current;
   }
 
+  function getActiveLoans() {
+    return readEnvelope(KEYS.ACTIVE_LOANS, d => Array.isArray(d), []);
+  }
+
+  function saveActiveLoans(list) {
+    const clean = Array.isArray(list) ? list.slice(0, 30) : [];
+    writeEnvelope(KEYS.ACTIVE_LOANS, clean);
+    return clean;
+  }
+
+  function addActiveLoan(loan) {
+    const allowedBanks = ['বাংলাদেশ কৃষি ব্যাংক', 'রাকাব', 'সোনালী ব্যাংক', 'জনতা ব্যাংক', 'অগ্রণী ব্যাংক', 'রূপালী ব্যাংক', 'অন্যান্য'];
+    const amount = Number(normalizeDigits(loan?.amount ?? ''));
+    const rate = Number(normalizeDigits(loan?.rate ?? ''));
+    const dueDate = String(loan?.dueDate || '').trim();
+    if (!Number.isFinite(amount) || amount < 500 || amount > 50000000) {
+      throw new Error('সঠিক ঋণের পরিমাণ লিখুন (৳৫০০ থেকে বেশি)');
+    }
+    if (!Number.isFinite(rate) || rate < 0 || rate > 30) {
+      throw new Error('সঠিক সুদের হার লিখুন');
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dueDate)) {
+      throw new Error('পরিশোধের শেষ তারিখ নির্বাচন করুন');
+    }
+    const list = getActiveLoans();
+    const entry = {
+      id: `loan-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      bank: allowedBanks.includes(loan?.bank) ? loan.bank : 'অন্যান্য',
+      amount: Math.round(amount),
+      rate: Number(rate.toFixed(2)),
+      dueDate,
+      createdAt: Date.now(),
+      paid: false
+    };
+    list.unshift(entry);
+    return saveActiveLoans(list);
+  }
+
+  function markActiveLoanPaid(id) {
+    const updated = getActiveLoans().map(item => (
+      item && item.id === id ? { ...item, paid: !item.paid, paidAt: !item.paid ? Date.now() : null } : item
+    ));
+    return saveActiveLoans(updated);
+  }
+
+  function deleteActiveLoan(id) {
+    const updated = getActiveLoans().filter(item => item && item.id !== id);
+    return saveActiveLoans(updated);
+  }
+
+  function getVoicePrefs() {
+    const def = { voiceURI: '', rate: 0.94 };
+    const stored = readEnvelope(
+      KEYS.VOICE_PREFS,
+      d => d && typeof d === 'object' && typeof d.voiceURI === 'string' && typeof d.rate === 'number',
+      def
+    ) || def;
+    const rate = Number(stored.rate);
+    return {
+      voiceURI: String(stored.voiceURI || '').slice(0, 200),
+      rate: Number.isFinite(rate) && rate >= 0.7 && rate <= 1.3 ? rate : 0.94
+    };
+  }
+
+  function setVoicePrefs(prefs) {
+    const current = getVoicePrefs();
+    const nextRate = Number(prefs?.rate ?? current.rate);
+    const clean = {
+      voiceURI: typeof prefs?.voiceURI === 'string' ? prefs.voiceURI.slice(0, 200) : current.voiceURI,
+      rate: Number.isFinite(nextRate) && nextRate >= 0.7 && nextRate <= 1.3 ? nextRate : 0.94
+    };
+    writeEnvelope(KEYS.VOICE_PREFS, clean);
+    return clean;
+  }
+
   function getNewsCache() {
     localStorage.removeItem('agricare_v2_news_cache');
     localStorage.removeItem('agri_news_cache');
@@ -325,11 +504,24 @@
   }
 
   function getLiveMarketPricesCache() {
-    return readEnvelope(
+    const cache = readEnvelope(
       KEYS.LIVE_MARKET_PRICES,
       d => d && typeof d === 'object' && Array.isArray(d.items) && typeof d.fetchedAt === 'number',
       null
     );
+    if (!cache) return null;
+    const verifiedItems = cache.items
+      .filter(item => item && item.liveDam === true)
+      .map(item => ({ ...item, wMin: null, wMax: null, change: '—' }));
+    const needsCleanup = verifiedItems.length !== cache.items.length || cache.items.some(item =>
+      item && item.liveDam === true && (item.wMin != null || item.wMax != null || item.change !== '—')
+    );
+    if (needsCleanup) {
+      const cleanCache = { ...cache, items: verifiedItems };
+      writeEnvelope(KEYS.LIVE_MARKET_PRICES, cleanCache);
+      return cleanCache;
+    }
+    return cache;
   }
 
   function setLiveMarketPricesCache(payload) {
@@ -356,11 +548,11 @@
     return id;
   }
 
-  function getMarketListings(defaultSeed) {
-    const saved = readEnvelope(KEYS.MARKET_LISTINGS, d => Array.isArray(d), null);
-    if (saved) return saved;
-    writeEnvelope(KEYS.MARKET_LISTINGS, defaultSeed);
-    return defaultSeed.slice();
+  function getMarketListings() {
+    const saved = readEnvelope(KEYS.MARKET_LISTINGS, d => Array.isArray(d), []);
+    const userListings = saved.filter(item => item && item.demo !== true && !String(item.id || '').startsWith('demo-'));
+    if (userListings.length !== saved.length) writeEnvelope(KEYS.MARKET_LISTINGS, userListings);
+    return userListings;
   }
 
   function saveMarketListings(list) {
@@ -369,7 +561,10 @@
 
   function getMarketIdSet(type) {
     const key = type === 'alerts' ? KEYS.MARKET_ALERTS : KEYS.MARKET_SAVED;
-    return readEnvelope(key, d => Array.isArray(d), []);
+    const ids = readEnvelope(key, d => Array.isArray(d), []);
+    const userIds = ids.filter(id => !String(id).startsWith('demo-'));
+    if (userIds.length !== ids.length) writeEnvelope(key, userIds);
+    return userIds;
   }
 
   function toggleMarketId(type, id) {
@@ -386,12 +581,25 @@
       localStorage.removeItem(k);
       localStorage.removeItem(`${k}_init`);
     });
+    global.AgriAuth?.queueSync(KEYS.PROFILE);
   }
 
   global.Storage = {
     KEYS,
+    ALLOWED_CROPS,
+    ALLOWED_FARMER_TYPES,
+    ALLOWED_CROP_STAGES,
+    normalizeDigits,
+    isValidBdPhone,
+    normalizeBdPhone,
+    isValidBdNid,
+    normalizeBdNid,
+    maskNid,
     getProfile,
     saveProfile,
+    getAiFarmContext,
+    getAiFarmContextTags,
+    prepareProfileAvatar,
     getLang,
     setLang,
     getSunlightMode,
@@ -401,6 +609,7 @@
     isAppOnline,
     getConsent,
     saveConsent,
+    clearConsent,
     getScanRecords,
     addScanRecord,
     syncPendingRecords,
@@ -412,6 +621,13 @@
     deleteExpense,
     getLoanChecklist,
     setLoanChecklistItem,
+    getActiveLoans,
+    saveActiveLoans,
+    addActiveLoan,
+    markActiveLoanPaid,
+    deleteActiveLoan,
+    getVoicePrefs,
+    setVoicePrefs,
     getNewsCache,
     setNewsCache,
     getArticleCache,

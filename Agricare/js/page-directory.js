@@ -97,8 +97,16 @@
           lon = pos.coords.longitude;
           accuracy = pos.coords.accuracy;
         } catch (_) {
-          const dist = global.Storage.getProfile().district || 'সিলেট';
-          const place = global.AgriData.WEATHER_LOCATIONS[dist] || global.AgriData.WEATHER_LOCATIONS['সিলেট'];
+          const dist = global.Storage.getProfile().district;
+          if (!dist) {
+            gpsStatus.textContent = 'GPS পাওয়া যায়নি—কাছাকাছি অফিস খুঁজতে প্রোফাইলে জেলা নির্বাচন করুন।';
+            return;
+          }
+          const place = global.AgriData.WEATHER_LOCATIONS[dist];
+          if (!place) {
+            gpsStatus.textContent = 'প্রোফাইলে বৈধ জেলা নির্বাচন করুন অথবা GPS চালু করুন।';
+            return;
+          }
           lat = place.latitude;
           lon = place.longitude;
           fallbackMode = true;
@@ -160,36 +168,127 @@
   }
 
   /* ========================================================================
-     2. PROFILE, OFFLINE SYNC QUEUE, PRESCRIPTION PRINT & PRIVACY (profile.html)
+    2. FARMER PROFILE, OFFLINE SCAN RECORDS & PRESCRIPTIONS (profile.html)
      ======================================================================== */
   function initProfilePage() {
     const nameInput = document.getElementById('myName');
+    const phoneInput = document.getElementById('myPhone');
+    const nidInput = document.getElementById('myNid');
+    const nidHint = document.getElementById('myNidMaskedHint');
+    const toggleNidBtn = document.getElementById('toggleNidBtn');
     const distSelect = document.getElementById('myDistrict');
+    const upazilaInput = document.getElementById('myUpazila');
+    const farmerTypeSelect = document.getElementById('myFarmerType');
+    const cropStageSelect = document.getElementById('myCropStage');
+    const krishiCardInput = document.getElementById('myKrishiCard');
+    const farmAreaInput = document.getElementById('farmArea');
+    const farmAreaUnitSelect = document.getElementById('farmAreaUnit');
+    const farmLandTypeSelect = document.getElementById('farmLandType');
+    const farmSoilTypeSelect = document.getElementById('farmSoilType');
+    const farmIrrigationSelect = document.getElementById('farmIrrigation');
+    const cropCheckboxes = [...document.querySelectorAll('input[name="profileCrop"]')];
     const saveBtn = document.getElementById('saveProfileBtn');
+    const formErrorEl = document.getElementById('profileFormError');
     const profileNameEl = document.getElementById('profileName');
     const profileLocEl = document.getElementById('profileLocation');
+    const profileSyncTextEl = document.getElementById('profileSyncText');
+    const avatarButton = document.getElementById('profileAvatarButton');
+    const avatarInput = document.getElementById('profileAvatarInput');
+    const avatarImage = document.getElementById('profileAvatarImage');
+    const avatarFallback = document.getElementById('profileAvatarFallback');
     const recordsList = document.getElementById('scanRecordsList');
     const syncBtn = document.getElementById('syncPendingBtn');
-    const sunlightToggleBtn = document.getElementById('profileSunlightBtn');
-    const wipeBtn = document.getElementById('wipeAllDataBtn');
-    const consentStatusEl = document.getElementById('privacyConsentStatus');
 
     const { el, clearNode, sanitizeUrl } = global.Security;
+
+    if (distSelect && global.AgriData?.populateDistrictSelect) {
+      global.AgriData.populateDistrictSelect(distSelect, { includeEmpty: true, emptyLabel: 'জেলা নির্বাচন করুন' });
+    }
+
+    if (toggleNidBtn && nidInput) {
+      toggleNidBtn.addEventListener('click', () => {
+        const showing = nidInput.type === 'text';
+        nidInput.type = showing ? 'password' : 'text';
+        toggleNidBtn.setAttribute('aria-pressed', String(!showing));
+        toggleNidBtn.setAttribute('aria-label', showing ? 'NID দেখুন' : 'NID লুকান');
+        const icon = toggleNidBtn.querySelector('i');
+        if (icon) icon.className = showing ? 'fa-solid fa-eye' : 'fa-solid fa-eye-slash';
+      });
+    }
+
+    function updateSyncPill(profile) {
+      if (!profileSyncTextEl) return;
+      const syncedModules = [];
+      if (profile.district || profile.soilType || profile.primaryCrops.length || profile.cropStage) syncedModules.push('AI');
+      if (profile.district) syncedModules.push('আবহাওয়া');
+      if (profile.farmArea) syncedModules.push('ডোজ ক্যালকুলেটর');
+      if (profile.primaryCrops.length || profile.farmerType || profile.farmArea) syncedModules.push('ঋণ');
+      if (syncedModules.length) {
+        profileSyncTextEl.textContent = `${syncedModules.join(' · ')} সিঙ্কড`;
+      } else {
+        profileSyncTextEl.textContent = 'তথ্য পূরণ করলে AI, আবহাওয়া ও ঋণ সিঙ্ক হবে';
+      }
+    }
 
     function refreshProfileView() {
       const profile = global.Storage.getProfile();
       if (nameInput) nameInput.value = profile.name;
-      if (distSelect) distSelect.value = profile.district;
-      if (profileNameEl) profileNameEl.textContent = profile.name;
-      if (profileLocEl) profileLocEl.textContent = `${profile.district}, বাংলাদেশ`;
-      global.AppShell?.syncProfileHeader();
-
-      if (consentStatusEl) {
-        const consent = global.Storage.getConsent();
-        consentStatusEl.textContent = consent
-          ? `সম্মতি প্রদত্ত (${new Date(consent.timestamp).toLocaleDateString('bn-BD')})`
-          : 'অপেক্ষমাণ';
+      if (phoneInput) phoneInput.value = profile.phone || '';
+      if (nidInput) nidInput.value = profile.nid || '';
+      if (nidHint) {
+        nidHint.textContent = profile.nid ? `সংরক্ষিত: ${global.Storage.maskNid(profile.nid)}` : 'এখনো NID যোগ করা হয়নি';
       }
+      if (distSelect) distSelect.value = profile.district;
+      if (upazilaInput) upazilaInput.value = profile.upazila || '';
+      if (farmerTypeSelect) farmerTypeSelect.value = profile.farmerType || '';
+      if (cropStageSelect) cropStageSelect.value = profile.cropStage || '';
+      if (krishiCardInput) krishiCardInput.checked = Boolean(profile.hasKrishiCard);
+      if (farmAreaInput) farmAreaInput.value = profile.farmArea ?? '';
+      if (farmAreaUnitSelect) farmAreaUnitSelect.value = profile.farmAreaUnit || 'শতাংশ';
+      if (farmLandTypeSelect) farmLandTypeSelect.value = profile.landType || '';
+      if (farmSoilTypeSelect) farmSoilTypeSelect.value = profile.soilType || '';
+      if (farmIrrigationSelect) farmIrrigationSelect.value = profile.irrigationSource || '';
+      cropCheckboxes.forEach(input => { input.checked = (profile.primaryCrops || []).includes(input.value); });
+      if (profileNameEl) profileNameEl.textContent = profile.name || 'প্রোফাইল সেট করুন';
+      if (profileLocEl) {
+        const place = [profile.upazila, profile.district ? `${profile.district}, বাংলাদেশ` : ''].filter(Boolean).join(', ');
+        const farmDetails = [profile.farmerType, profile.landType, profile.farmArea ? `${Number(profile.farmArea).toLocaleString('bn-BD')} ${profile.farmAreaUnit}` : '']
+          .filter(Boolean).join(' · ');
+        profileLocEl.textContent = [place || 'জেলা নির্বাচন করুন', farmDetails].filter(Boolean).join(' · ');
+      }
+      updateSyncPill(profile);
+      const avatarDataUrl = typeof profile.avatarDataUrl === 'string' &&
+        /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(profile.avatarDataUrl) && profile.avatarDataUrl.length <= 80000
+        ? profile.avatarDataUrl
+        : '';
+      if (avatarImage && avatarFallback) {
+        avatarImage.hidden = !avatarDataUrl;
+        avatarFallback.hidden = Boolean(avatarDataUrl);
+        if (avatarDataUrl) avatarImage.src = avatarDataUrl;
+        else avatarImage.removeAttribute('src');
+      }
+      global.AppShell?.syncProfileHeader();
+    }
+
+    if (avatarButton && avatarInput) {
+      avatarButton.addEventListener('click', () => avatarInput.click());
+    }
+
+    if (avatarInput) {
+      avatarInput.addEventListener('change', async () => {
+        const file = avatarInput.files?.[0];
+        if (!file) return;
+        try {
+          const avatarDataUrl = await global.Storage.prepareProfileAvatar(file);
+          global.Storage.saveProfile({ ...global.Storage.getProfile(), avatarDataUrl });
+          refreshProfileView();
+          global.AppShell?.toast('প্রোফাইল ছবি সংরক্ষিত হয়েছে', 'success');
+        } catch (error) {
+          global.AppShell?.toast(error.message || 'ছবি সংরক্ষণ করা যায়নি', 'error');
+        } finally {
+          avatarInput.value = '';
+        }
+      });
     }
 
     function openPrescriptionModal(rec) {
@@ -279,12 +378,50 @@
 
     if (saveBtn) {
       saveBtn.addEventListener('click', () => {
+        const existing = global.Storage.getProfile();
+        const phoneRaw = String(phoneInput?.value || '').trim();
+        const cleanPhone = phoneRaw ? global.Storage.normalizeBdPhone(phoneRaw) : '';
+        if (phoneRaw && !cleanPhone) {
+          if (formErrorEl) {
+            formErrorEl.textContent = 'সঠিক ১১ সংখ্যার বাংলাদেশি মোবাইল নম্বর দিন (যেমন: 017XXXXXXXX)।';
+            formErrorEl.hidden = false;
+          }
+          global.AppShell?.toast('সঠিক মোবাইল নম্বর দিন', 'error');
+          return;
+        }
+        const nidRaw = String(nidInput?.value || '').trim();
+        const cleanNid = nidRaw ? global.Storage.normalizeBdNid(nidRaw) : '';
+        if (nidRaw && !cleanNid) {
+          if (formErrorEl) {
+            formErrorEl.textContent = '১০ (স্মার্ট), ১৩ অথবা ১৭ সংখ্যার সঠিক NID নম্বর লিখুন।';
+            formErrorEl.hidden = false;
+          }
+          global.AppShell?.toast('সঠিক ১০, ১৩ বা ১৭ সংখ্যার NID দিন', 'error');
+          return;
+        }
+        if (formErrorEl) {
+          formErrorEl.textContent = '';
+          formErrorEl.hidden = true;
+        }
         global.Storage.saveProfile({
-          name: nameInput?.value || 'কৃষক ভাই',
-          district: distSelect?.value || 'সিলেট'
+          name: nameInput?.value || '',
+          phone: cleanPhone,
+          nid: cleanNid,
+          district: distSelect?.value || '',
+          upazila: upazilaInput?.value || '',
+          farmerType: farmerTypeSelect?.value || '',
+          hasKrishiCard: Boolean(krishiCardInput?.checked),
+          cropStage: cropStageSelect?.value || '',
+          farmArea: farmAreaInput?.value,
+          farmAreaUnit: farmAreaUnitSelect?.value,
+          landType: farmLandTypeSelect?.value,
+          soilType: farmSoilTypeSelect?.value,
+          irrigationSource: farmIrrigationSelect?.value,
+          primaryCrops: cropCheckboxes.filter(input => input.checked).map(input => input.value),
+          avatarDataUrl: existing.avatarDataUrl
         });
         refreshProfileView();
-        global.AppShell?.toast('প্রোফাইল সংরক্ষিত হয়েছে', 'success');
+        global.AppShell?.toast('প্রোফাইল ও খামারের তথ্য সংরক্ষিত হয়েছে', 'success');
       });
     }
 
@@ -302,24 +439,6 @@
             : 'সব রেকর্ড ইতিমধ্যেই সিঙ্ক করা আছে',
           'success'
         );
-      });
-    }
-
-    if (sunlightToggleBtn) {
-      sunlightToggleBtn.addEventListener('click', () => {
-        const next = !global.Storage.getSunlightMode();
-        global.Storage.setSunlightMode(next);
-        global.AppShell?.applySunlightMode();
-        global.AppShell?.toast(next ? 'রোদ মোড চালু হয়েছে' : 'সাধারণ মোড চালু হয়েছে');
-      });
-    }
-
-    if (wipeBtn) {
-      wipeBtn.addEventListener('click', () => {
-        if (!confirm('আপনি কি নিশ্চিতভাবে আপনার প্রোফাইল, খরচের হিসাব, স্ক্যান রেকর্ড ও সকল স্থানীয় তথ্য মুছে ফেলতে চান?')) return;
-        global.Storage.wipeAllData();
-        global.AppShell?.toast('সকল তথ্য স্থায়ীভাবে মুছে ফেলা হয়েছে', 'success');
-        setTimeout(() => global.location.reload(), 700);
       });
     }
 

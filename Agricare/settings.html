@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#064e3b">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'self';">
+  <title>সেটিংস ও AgriCare AI | AgriCare</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+  <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/components.css">
+  <script src="js/supabase-config.js"></script>
+  <script src="js/auth.js"></script>
+</head>
+<body data-page="settings">
+  <div class="app">
+    <div class="page">
+      <header class="back-header">
+        <a class="back-btn" href="profile.html" aria-label="প্রোফাইলে ফিরুন"><i class="fa-solid fa-angle-left" aria-hidden="true"></i></a>
+        <div class="back-header-text">
+          <h1 class="back-title" data-bn="সেটিংস" data-en="Settings">সেটিংস</h1>
+          <p class="back-sub">AgriCare AI, ভাষা ও গোপনীয়তা নিয়ন্ত্রণ</p>
+        </div>
+        <div class="header-mini-actions">
+          <button class="icon-btn" type="button" id="onlineStatusPill"><span class="status-dot"></span><span class="status-text">অনলাইন</span></button>
+        </div>
+      </header>
+
+      <main class="subpage-content">
+        <div class="panel">
+          <h3><i class="fa-solid fa-robot" aria-hidden="true"></i> AgriCare AI (Google Gemini)</h3>
+          <p id="agricareAiSettingsStatus" class="muted" style="font-size:12.5px;margin-bottom:10px;">লোড হচ্ছে…</p>
+          <p class="muted" style="font-size:12.5px;margin-bottom:10px;">AgriCare-এর নিরাপদ shared AI service ব্যবহার হবে। API key এই ডিভাইসে রাখা হয় না।</p>
+          <label class="market-contact-consent" style="margin-bottom:12px;">
+            <input id="agricareAiConsent" type="checkbox">
+            <span>আমি সম্মত—আমার AI প্রশ্ন, কথোপকথন এবং স্ক্যানের ছবি AgriCare-এর নিরাপদ AI service ও Google AI-তে পাঠানো হবে।</span>
+          </label>
+          <p class="muted" style="font-size:11.5px;">সম্মতি যেকোনো সময় সরিয়ে AI ব্যবহার বন্ধ করতে পারবেন।</p>
+        </div>
+
+        <div class="panel">
+          <h3><i class="fa-solid fa-volume-high" aria-hidden="true"></i> ভয়েস ও অডিও সেটিংস</h3>
+          <p class="muted" style="font-size:12px;margin:-4px 0 10px;">প্রাকৃতিক বাংলা উচ্চারণের জন্য Microsoft Edge বা Android Chrome-এর Neural/Natural ভয়েস স্বয়ংক্রিয়ভাবে অগ্রাধিকার পায়।</p>
+          <div class="field">
+            <label for="voiceSelect">বাংলা ভয়েস নির্বাচন</label>
+            <select id="voiceSelect">
+              <option value="">স্বয়ংক্রিয় সেরা বাংলা ভয়েস (প্রস্তাবিত)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>বলার গতি</label>
+            <div class="voice-speed-pills" role="group" aria-label="বলার গতি নির্বাচন">
+              <button type="button" class="voice-speed-pill" data-voice-rate="0.85">ধীর ০.৮৫x</button>
+              <button type="button" class="voice-speed-pill active" data-voice-rate="0.94">স্বাভাবিক ০.৯৪x</button>
+              <button type="button" class="voice-speed-pill" data-voice-rate="1.06">দ্রুত ১.০৬x</button>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+            <button type="button" class="secondary-btn" id="testVoiceBtn">
+              <i class="fa-solid fa-play" aria-hidden="true"></i> নমুনা শুনুন
+            </button>
+            <button type="button" class="secondary-btn" id="stopTestVoiceBtn">
+              <i class="fa-solid fa-stop" aria-hidden="true"></i> থামান
+            </button>
+          </div>
+          <p id="voiceSettingsStatus" class="muted" style="font-size:11.5px;margin-top:8px;" aria-live="polite"></p>
+        </div>
+
+        <div class="panel">
+          <h3><i class="fa-solid fa-sliders" aria-hidden="true"></i> অ্যাপ সেটিংস</h3>
+          <div class="field">
+            <label for="settingsLanguage">ভাষা (Language)</label>
+            <select id="settingsLanguage">
+              <option value="bn">বাংলা (Bengali)</option>
+              <option value="en">English</option>
+            </select>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+            <span style="font-size:13.5px;font-weight:600;">রোদে উচ্চ কনট্রাস্ট মোড (Sunlight Mode)</span>
+            <button type="button" class="secondary-btn" id="settingsSunlightToggle" aria-pressed="false">বন্ধ</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> গোপনীয়তা ও ডেটা</h3>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px;margin-bottom:14px;border:1px solid var(--border-subtle);border-radius:12px;background:var(--card-bg);">
+            <div>
+              <strong>সাইন ইন করা অ্যাকাউন্ট</strong>
+              <p id="cloudAccountEmail" class="muted" style="font-size:12.5px;margin:3px 0;">অ্যাকাউন্ট যাচাই হচ্ছে…</p>
+              <p id="cloudSyncStatus" class="muted" aria-live="polite" style="font-size:12px;margin:0;">ক্লাউড সংযোগ যাচাই হচ্ছে…</p>
+            </div>
+            <button type="button" class="secondary-btn" id="signOutBtn">
+              <i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i> লগ আউট
+            </button>
+          </div>
+          <p style="font-size:12.5px;margin-bottom:10px;">সম্মতি অবস্থা: <span id="privacyConsentStatus" class="tag">অপেক্ষমাণ</span></p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="secondary-btn" id="settingsSyncNowBtn">ক্লাউড সিঙ্ক করুন</button>
+            <button type="button" class="secondary-btn" id="revokeConsentBtn">সম্মতি পরিবর্তন</button>
+            <button type="button" class="secondary-btn" id="wipeAllDataBtn" style="color:#b91c1c;">সব তথ্য মুছুন</button>
+          </div>
+          <p id="settingsDataStatus" class="muted" style="font-size:12px;margin-top:8px;"></p>
+        </div>
+      </main>
+    </div>
+
+    <nav class="bottom-nav" aria-label="মূল নেভিগেশন">
+      <a href="index.html" class="nav-item" data-nav="home"><span class="nav-icon"><i class="fa-solid fa-house" aria-hidden="true"></i></span><span class="nav-label">হোম</span></a>
+      <a href="voice.html" class="nav-item" data-nav="voice"><span class="nav-icon"><i class="fa-solid fa-microphone" aria-hidden="true"></i></span><span class="nav-label">ভয়েস</span></a>
+      <a href="diagnose.html" class="nav-item" data-nav="diagnose"><span class="nav-icon"><i class="fa-solid fa-camera" aria-hidden="true"></i></span><span class="nav-label">স্ক্যান</span></a>
+      <a href="market.html" class="nav-item" data-nav="market"><span class="nav-icon"><i class="fa-solid fa-chart-column" aria-hidden="true"></i></span><span class="nav-label">বাজার</span></a>
+      <a href="profile.html" class="nav-item active" data-nav="profile"><span class="nav-icon"><i class="fa-solid fa-user" aria-hidden="true"></i></span><span class="nav-label">প্রোফাইল</span></a>
+    </nav>
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <script src="js/security.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/voice.js"></script>
+  <script src="js/ai-client.js"></script>
+  <script src="js/page-settings.js"></script>
+  <script src="js/app-shell.js"></script>
+</body>
+</html>

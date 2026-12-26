@@ -10,13 +10,10 @@
   function initVerifierPage() {
     const input = document.getElementById('apSearchInput');
     const btn = document.getElementById('apVerifyBtn');
-    const chipsWrap = document.getElementById('apQuickChips');
     const resultWrap = document.getElementById('apVerifyResult');
     if (!input || !resultWrap) return;
 
     const { el, clearNode } = global.Security;
-    const quickNumbers = ['AP-1042', 'AP-2088', 'AP-3115', 'AP-4020', 'AP-5091', 'AP-9999'];
-
     function verifyAp(codeRaw) {
       const clean = String(codeRaw || '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '');
       if (!clean) {
@@ -24,52 +21,18 @@
         return;
       }
       input.value = clean;
-      const found = (global.AgriData.DAE_PESTICIDES || []).find(p => p.ap.toUpperCase() === clean);
-
       clearNode(resultWrap);
-      if (found && found.status === 'authentic') {
-        resultWrap.className = 'alert success';
-        resultWrap.appendChild(el('i', { className: 'fa-solid fa-circle-check', 'aria-hidden': 'true' }));
-        resultWrap.appendChild(el('div', { className: 'alert-body' }, [
-          el('div', { style: 'display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;' }, [
-            el('strong', { style: 'font-size:15px;', text: `বৈধ DAE নিবন্ধিত পণ্য (${found.ap})` }),
-            el('span', { className: 'tag', text: 'Authentic' })
-          ]),
-          el('div', { style: 'margin-bottom:4px;' }, [el('strong', { text: 'জেনেরিক উপাদান: ' }), document.createTextNode(found.generic)]),
-          el('div', { style: 'margin-bottom:4px;' }, [el('strong', { text: 'প্রচলিত নাম: ' }), document.createTextNode(found.brand)]),
-          el('div', { style: 'margin-bottom:4px;' }, [el('strong', { text: 'লক্ষ্য ফসল ও বালাই: ' }), document.createTextNode(found.target)]),
-          el('div', { style: 'margin-bottom:4px;' }, [el('strong', { text: 'WHO বিষাক্ততা শ্রেণি: ' }), document.createTextNode(found.whoClass)]),
-          el('div', { style: 'margin-bottom:6px;' }, [el('strong', { text: 'নিরাপদ বিরতি (PHI): ' }), document.createTextNode(`স্প্রে করার ${found.phi.toLocaleString('bn-BD')} দিন পর ফসল তুলুন`)]),
-          el('small', { className: 'muted', text: found.note })
-        ]));
-      } else {
-        const isBanned = found && found.status === 'banned';
-        resultWrap.className = 'alert danger';
-        resultWrap.appendChild(el('i', { className: 'fa-solid fa-triangle-exclamation', 'aria-hidden': 'true' }));
-        resultWrap.appendChild(el('div', { className: 'alert-body' }, [
-          el('strong', { style: 'font-size:15px;display:block;margin-bottom:6px;', text: isBanned ? `নিষিদ্ধ / ভেজাল সতর্কতা (${clean})` : `অনিবন্ধিত বা সন্দেহজনক নম্বর (${clean})` }),
-          el('p', { style: 'margin-bottom:8px;', text: isBanned ? `${found.generic} — ${found.note} এই বালাইনাশক জমিতে প্রয়োগ করবেন না।` : 'DAE অনুমোদিত তালিকায় এই নিবন্ধন নম্বরটি পাওয়া যায়নি। এটি ভেজাল বা অবৈধ হতে পারে—জমিতে ব্যবহার করবেন না।' }),
-          el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;' }, [
-            el('a', { className: 'secondary-btn', href: 'tel:16123' }, [el('i', { className: 'fa-solid fa-phone', 'aria-hidden': 'true' }), ' ১৬১২৩ নম্বরে অভিযোগ করুন']),
-            el('a', { className: 'secondary-btn', href: 'offices-helpline.html#offices' }, [el('i', { className: 'fa-solid fa-building-columns', 'aria-hidden': 'true' }), ' স্থানীয় কৃষি অফিস'])
-          ])
-        ]));
-      }
+      resultWrap.className = 'alert info';
+      resultWrap.appendChild(el('i', { className: 'fa-solid fa-circle-info', 'aria-hidden': 'true' }));
+      resultWrap.appendChild(el('div', { className: 'alert-body' }, [
+        el('strong', { style: 'font-size:15px;display:block;margin-bottom:6px;', text: `AP নম্বর: ${clean}` }),
+        el('p', { style: 'margin-bottom:8px;', text: 'এই অ্যাপ DAE-এর সরকারি নিবন্ধন ডাটাবেসে সংযুক্ত নয়, তাই নম্বরটির সত্যতা যাচাই করা যাচ্ছে না। নম্বর না পাওয়া বা পাওয়া—কোনোটিই পণ্য আসল/নকল হওয়ার প্রমাণ নয়।' }),
+        el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;' }, [
+          el('a', { className: 'secondary-btn', href: 'tel:16123' }, [el('i', { className: 'fa-solid fa-phone', 'aria-hidden': 'true' }), ' ১৬১২৩ নম্বরে যোগাযোগ করুন']),
+          el('a', { className: 'secondary-btn', href: 'offices-helpline.html#offices' }, [el('i', { className: 'fa-solid fa-building-columns', 'aria-hidden': 'true' }), ' স্থানীয় কৃষি অফিস'])
+        ])
+      ]));
       resultWrap.hidden = false;
-    }
-
-    if (chipsWrap) {
-      clearNode(chipsWrap);
-      quickNumbers.forEach(num => {
-        const isFake = num === 'AP-9999';
-        chipsWrap.appendChild(el('button', {
-          type: 'button',
-          className: 'cat-chip',
-          style: isFake ? 'border-color:#fecaca;background:#fef2f2;color:#b91c1c;' : '',
-          text: isFake ? `${num} (ভেজাল টেস্ট)` : num,
-          onClick: () => verifyAp(num)
-        }));
-      });
     }
 
     if (btn) btn.addEventListener('click', () => verifyAp(input.value));
@@ -105,6 +68,8 @@
 
     tabBtns.forEach(b => b.addEventListener('click', () => activateTab(b.dataset.calTab)));
 
+    initSeasonalRecommendation();
+
     const plantBtn = document.getElementById('plantAdviceBtn');
     const plantResult = document.getElementById('plantResult');
     if (plantBtn && plantResult) {
@@ -123,31 +88,310 @@
       });
     }
 
+    function initSeasonalRecommendation() {
+      const card = document.getElementById('seasonalRecommendation');
+      const cropList = document.getElementById('seasonalCropList');
+      const copyEl = document.getElementById('seasonalRecCopy');
+      const districtText = document.getElementById('seasonalRecDistrict');
+      const seasonText = document.getElementById('seasonalRecSeason');
+      const weatherText = document.getElementById('seasonalRecWeather');
+      const noteEl = document.getElementById('seasonalRecNote');
+      const districtSelect = document.getElementById('district');
+      const cropSelect = document.getElementById('crop');
+      const landSelect = document.getElementById('land');
+      if (!card || !cropList || !copyEl || !districtSelect || !cropSelect) return;
+
+      const farmerProfile = global.Storage.getProfile();
+      const profileDistrict = farmerProfile.district || 'সিলেট';
+      if (global.AgriData?.populateDistrictSelect) {
+        global.AgriData.populateDistrictSelect(districtSelect, { includeEmpty: false, selectedValue: profileDistrict });
+      } else if (![...districtSelect.options].some(option => option.value === profileDistrict)) {
+        districtSelect.add(new Option(profileDistrict, profileDistrict));
+      }
+      districtSelect.value = profileDistrict;
+      if (landSelect && farmerProfile.landType && [...landSelect.options].some(option => option.value === farmerProfile.landType)) {
+        landSelect.value = farmerProfile.landType;
+      }
+      if (cropSelect && Array.isArray(farmerProfile.primaryCrops) && farmerProfile.primaryCrops.length) {
+        const firstCrop = farmerProfile.primaryCrops[0];
+        const cropOption = [...cropSelect.options].find(o => o.value === firstCrop || (firstCrop === 'ধান' && o.value.includes('ধান')));
+        if (cropOption) cropSelect.value = cropOption.value;
+      }
+      const rotCropEl = document.getElementById('rotCrop');
+      if (rotCropEl && Array.isArray(farmerProfile.primaryCrops) && farmerProfile.primaryCrops.length) {
+        const fc = farmerProfile.primaryCrops[0];
+        const rotOpt = [...rotCropEl.options].find(o => o.value === fc || (fc === 'ধান' && o.value.includes('ধান')));
+        if (rotOpt) rotCropEl.value = rotOpt.value;
+      }
+      const rotSoilEl = document.getElementById('rotSoil');
+      if (rotSoilEl && farmerProfile.soilType && [...rotSoilEl.options].some(o => o.value === farmerProfile.soilType)) {
+        rotSoilEl.value = farmerProfile.soilType;
+      }
+
+      let requestVersion = 0;
+      let refreshTimer = null;
+
+      function getSeason(month) {
+        if ([11, 0, 1].includes(month)) return { name: 'রবি ও বোরো প্রস্তুতি', candidates: ['বোরো ধান', 'আলু', 'টমেটো', 'পেঁয়াজ'] };
+        if ([2, 3, 4].includes(month)) return { name: 'খরিপ-১ · গ্রীষ্মকাল', candidates: ['ভুট্টা', 'মরিচ', 'পেঁয়াজ', 'আমন ধান'] };
+        if ([5, 6, 7, 8].includes(month)) return { name: 'খরিপ-২ · বর্ষাকাল', candidates: ['আমন ধান', 'মরিচ', 'ভুট্টা', 'বোরো ধান'] };
+        return { name: 'রবি মৌসুমের প্রস্তুতি', candidates: ['আলু', 'টমেটো', 'বোরো ধান', 'পেঁয়াজ'] };
+      }
+
+      function readWeather(data) {
+        const current = data?.current || {};
+        const daily = data?.daily || {};
+        const rain = (daily.precipitation_sum || []).slice(0, 7).reduce((sum, value) => sum + (Number(value) || 0), 0);
+        const rainProbability = Math.max(0, ...(daily.precipitation_probability_max || []).slice(0, 3).map(Number));
+        const maxTemp = Math.max(0, ...(daily.temperature_2m_max || []).slice(0, 3).map(Number));
+        const minTemp = Math.min(99, ...(daily.temperature_2m_min || []).slice(0, 3).map(Number));
+        const temp = Number(current.temperature_2m);
+        const code = Number(current.weather_code);
+        const description = Number.isFinite(code) ? global.WeatherModule.weatherDescription(code).text : '';
+        return {
+          rain: Number.isFinite(rain) ? rain : 0,
+          rainProbability,
+          maxTemp: Number.isFinite(maxTemp) && maxTemp > 0 ? maxTemp : null,
+          minTemp: Number.isFinite(minTemp) && minTemp < 99 ? minTemp : null,
+          temp: Number.isFinite(temp) ? temp : null,
+          description
+        };
+      }
+
+      function getWeatherLabel(weather) {
+        if (!weather) return 'লাইভ আবহাওয়া পাওয়া যায়নি';
+        const parts = [];
+        if (weather.temp !== null) parts.push(`${Math.round(weather.temp).toLocaleString('bn-BD')}°C`);
+        if (weather.description) parts.push(weather.description);
+        if (weather.rainProbability > 0) parts.push(`বৃষ্টির সম্ভাবনা ${Math.round(weather.rainProbability).toLocaleString('bn-BD')}%`);
+        return parts.join(' · ') || 'সীমিত আবহাওয়া তথ্য';
+      }
+
+      async function refreshRecommendations() {
+        const version = ++requestVersion;
+        const district = districtSelect.value || profileDistrict;
+        const land = landSelect?.value || 'মাঝারি জমি';
+        const dateParts = new Intl.DateTimeFormat('en-GB', {
+          timeZone: 'Asia/Dhaka', month: 'numeric', year: 'numeric'
+        }).formatToParts(new Date());
+        const month = Number(dateParts.find(part => part.type === 'month')?.value || 1) - 1;
+        const year = Number(dateParts.find(part => part.type === 'year')?.value || new Date().getFullYear());
+        const season = getSeason(month);
+        if (districtText) districtText.textContent = `${district}, বাংলাদেশ`;
+        if (seasonText) seasonText.textContent = season.name;
+        if (weatherText) weatherText.textContent = 'আবহাওয়ার তথ্য আনা হচ্ছে…';
+        if (copyEl) copyEl.textContent = 'মৌসুম ও এলাকার আবহাওয়ার সঙ্গে মানানসই ফসল বাছাই করা হচ্ছে…';
+        if (noteEl) noteEl.textContent = 'আবহাওয়ার তথ্য Open-Meteo থেকে; চাষের আগে স্থানীয় কৃষি কর্মকর্তার পরামর্শ মিলিয়ে নিন।';
+        global.Security.clearNode(cropList);
+
+        let weather = null;
+        try {
+          const result = await global.WeatherModule.fetchDistrictWeather(district);
+          weather = readWeather(result.data);
+        } catch (_) {
+          // Seasonal and location-based tips still work offline.
+        }
+        if (version !== requestVersion) return;
+
+        if (weatherText) weatherText.textContent = getWeatherLabel(weather);
+        const heavyRain = weather && (weather.rain >= 45 || weather.rainProbability >= 75);
+        const extremeHeat = weather?.maxTemp !== null && weather?.maxTemp >= 36;
+        let candidates = season.candidates
+          .filter(crop => global.AgriData.PLANT_TIPS[crop])
+          .map(crop => ({ crop, tip: global.AgriData.PLANT_TIPS[crop] }));
+        if (heavyRain) {
+          const saferInWetWeather = candidates.filter(item => !['আলু', 'টমেটো', 'পেঁয়াজ'].includes(item.crop));
+          if (saferInWetWeather.length) candidates = saferInWetWeather;
+        }
+        const preferredCrops = farmerProfile.primaryCrops || [];
+        if (preferredCrops.length) {
+          candidates.sort((a, b) => {
+            const aPreferred = preferredCrops.some(crop => a.crop === crop || (crop === 'ধান' && a.crop.includes('ধান')));
+            const bPreferred = preferredCrops.some(crop => b.crop === crop || (crop === 'ধান' && b.crop.includes('ধান')));
+            return Number(bPreferred) - Number(aPreferred);
+          });
+        }
+        candidates = candidates.slice(0, 3);
+
+        const weatherContext = weather
+          ? `বর্তমান ${weather.temp ?? 'অজানা'}°C; আগামী ৭ দিনে আনুমানিক ${Math.round(weather.rain)} মিমি বৃষ্টি; আগামী ৩ দিনের বৃষ্টির সর্বোচ্চ সম্ভাবনা ${Math.round(weather.rainProbability)}%; আগামী ৩ দিনের সর্বোচ্চ তাপমাত্রা ${weather.maxTemp ?? 'অজানা'}°C।`
+          : 'এই মুহূর্তে লাইভ আবহাওয়ার তথ্য পাওয়া যায়নি; মৌসুম ও অবস্থানভিত্তিক সাধারণ তথ্য ব্যবহার করুন।';
+        const caveats = [];
+        if (heavyRain) caveats.push('আগামী কয়েক দিনে বৃষ্টির ঝুঁকি বেশি; পানি নিষ্কাশনের ব্যবস্থা রাখুন।');
+        if (extremeHeat) caveats.push('তাপমাত্রা বেশি; বপন/চারা রোপণের সময় স্থানীয় কৃষি অফিসের পরামর্শ নিন।');
+        if (!weather) caveats.push('লাইভ আবহাওয়া না থাকায় এটি মৌসুমভিত্তিক প্রাথমিক পরামর্শ।');
+        const seedText = `${district} জেলায় ${season.name} চলছে। জমির ধরন: ${land}. ${weatherContext} সম্ভাব্য ফসল: ${candidates.map(item => `${item.crop}—সময়সূচি ${item.tip.best}; মাঠ-নোট ${item.tip.note}`).join('। ')}. সতর্কতা: ${caveats.join(' ') || 'বপনের আগে স্থানীয় আবহাওয়া ও কৃষি অফিসের নির্দেশনা মিলিয়ে নিন।'}`;
+
+        candidates.forEach((item, index) => {
+          const button = global.Security.el('button', {
+            type: 'button',
+            className: 'seasonal-crop-option',
+            'aria-label': `${item.crop} নির্বাচন করে বিস্তারিত দেখুন`,
+            onClick: () => {
+              cropSelect.value = item.crop;
+              document.getElementById('plantAdviceBtn')?.click();
+              document.getElementById('plantResult')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+          }, [
+            global.Security.el('span', { className: 'seasonal-crop-rank', text: String(index + 1).toLocaleString('bn-BD') }),
+            global.Security.el('span', { className: 'seasonal-crop-details' }, [
+              global.Security.el('strong', { text: `${item.crop} · ${item.tip.best}` }),
+              global.Security.el('small', { text: item.tip.note })
+            ]),
+            global.Security.el('i', { className: 'fa-solid fa-arrow-right seasonal-crop-arrow', 'aria-hidden': 'true' })
+          ]);
+          cropList.appendChild(button);
+        });
+
+        if (copyEl) copyEl.textContent = `${district} এলাকার ${season.name} ও ${land} বিবেচনায় নিচের ফসলগুলো ভাবতে পারেন। যেটি বেছে নেবেন, সেটির জাত ও বপন-সংক্রান্ত বিস্তারিত খুলে যাবে।`;
+        const aiClient = global.AgriAI;
+        if (!aiClient || !aiClient.hasConsent() || !global.AgriAuth?.getUser?.()) {
+          if (noteEl) noteEl.textContent = 'AgriCare AI দিয়ে ভাষা পরিমার্জন করতে সেটিংসে shared AI service-এ তথ্য পাঠানোর সম্মতি দিন। নিচের মৌসুমী পরামর্শ এখনো দেখানো হচ্ছে।';
+          return;
+        }
+
+        try {
+          const refined = await aiClient.generateText(`নিচের যাচাইকৃত মৌসুম, আবহাওয়া ও ফসলের তথ্য অপরিবর্তিত রেখে বাংলাদেশের কৃষকের জন্য ২টি সংক্ষিপ্ত, স্বাভাবিক ও পরিষ্কার বাংলার বাক্যে সুন্দরভাবে লিখুন। নতুন ফসল, তারিখ, আবহাওয়া, জাত বা কৃষি-তথ্য যোগ করবেন না; নিশ্চিত ফলনের প্রতিশ্রুতি দেবেন না। দ্বিতীয় বাক্যে বাছাই করা ফসলের কার্ডে চাপ দিয়ে বিস্তারিত দেখার কথা বলুন। শুধু চূড়ান্ত বাক্য দিন। তথ্য: ${seedText}`);
+          if (version !== requestVersion) return;
+          if (refined.trim() && copyEl) copyEl.textContent = refined.trim().slice(0, 520);
+          if (noteEl) noteEl.textContent = 'AgriCare AI আপনার এলাকার মৌসুম, বৃষ্টির পূর্বাভাস ও জমির ধরন অনুযায়ী পরামর্শের ভাষা সাজিয়েছে। মাঠে প্রয়োগের আগে স্থানীয় কৃষি অফিসের সঙ্গে মিলিয়ে নিন।';
+        } catch (_) {
+          if (version !== requestVersion) return;
+          if (noteEl) noteEl.textContent = 'AgriCare AI এখন পাওয়া যাচ্ছে না—মৌসুম, এলাকার আবহাওয়া ও স্থানীয় কৃষি তথ্য দিয়ে পরামর্শ দেখানো হয়েছে।';
+        }
+      }
+
+      function queueRefresh() {
+        clearTimeout(refreshTimer);
+        refreshTimer = setTimeout(refreshRecommendations, 300);
+      }
+
+      districtSelect.addEventListener('change', queueRefresh);
+      landSelect?.addEventListener('change', queueRefresh);
+      refreshRecommendations();
+    }
+
     const rotBtn = document.getElementById('rotationAdviceBtn');
     const rotResult = document.getElementById('rotationResult');
     if (rotBtn && rotResult) {
-      rotBtn.addEventListener('click', () => {
+      rotBtn.addEventListener('click', async () => {
         const harvested = document.getElementById('rotCrop').value;
         const soil = document.getElementById('rotSoil').value;
         const plan = global.AgriData.CROP_ROTATION_PLANS[harvested] || global.AgriData.CROP_ROTATION_PLANS['বোরো ধান'];
         const { el, clearNode } = global.Security;
+        const district = global.Storage.getProfile().district || 'সিলেট';
+        const originalLabel = rotBtn.textContent;
+        rotBtn.disabled = true;
+        rotBtn.textContent = 'আবহাওয়া ও মৌসুম মিলিয়ে পরিকল্পনা তৈরি হচ্ছে…';
         clearNode(rotResult);
-
-        rotResult.appendChild(el('div', { className: 'alert success', style: 'margin-bottom:10px;' }, [
-          el('i', { className: 'fa-solid fa-recycle', 'aria-hidden': 'true' }),
-          el('div', { text: `${harvested} কাটার পর (${soil} মাটি) ৩-মৌসুমের ফসল পর্যায় পরিকল্পনা — পরবর্তী ধানে ২৫–৩০% ইউরিয়া সাশ্রয় ও রোগচক্র ধ্বংস:` })
+        rotResult.hidden = false;
+        rotResult.appendChild(el('div', { className: 'alert info' }, [
+          el('i', { className: 'fa-solid fa-cloud-arrow-down', 'aria-hidden': 'true' }),
+          el('div', { text: `${district} এলাকার সর্বশেষ আবহাওয়া ও মৌসুমের তথ্য যাচাই করা হচ্ছে…` })
         ]));
 
-        const timeline = el('div', { className: 'rotation-timeline' });
-        plan.seasons.forEach(s => {
-          timeline.appendChild(el('div', { className: 'rotation-season-card' }, [
-            el('span', { className: 'tag', text: s.season }),
-            el('strong', { style: 'display:block;margin:6px 0 4px;font-size:14px;color:var(--green-dark);', text: s.crop }),
-            el('p', { style: 'font-size:12.5px;color:var(--ink-secondary);line-height:1.5;', text: s.benefit })
+        try {
+          const dateParts = new Intl.DateTimeFormat('en-GB', {
+            timeZone: 'Asia/Dhaka', year: 'numeric', month: 'numeric', day: 'numeric'
+          }).formatToParts(new Date());
+          const dateValues = Object.fromEntries(dateParts.map(part => [part.type, Number(part.value)]));
+          const month = dateValues.month - 1;
+          const season = [11, 0, 1].includes(month) ? 'রবি ও বোরো প্রস্তুতি'
+            : [2, 3, 4].includes(month) ? 'খরিপ-১ (গ্রীষ্মকাল)'
+              : [5, 6, 7, 8].includes(month) ? 'খরিপ-২ (বর্ষাকাল)'
+                : 'রবি মৌসুমের প্রস্তুতি';
+
+          let weather = null;
+          try {
+            const result = await global.WeatherModule.fetchDistrictWeather(district);
+            const current = result.data?.current || {};
+            const daily = result.data?.daily || {};
+            weather = {
+              source: result.fromCache ? 'Open-Meteo cached forecast' : 'Open-Meteo live forecast',
+              temperatureC: Number.isFinite(Number(current.temperature_2m)) ? Number(current.temperature_2m) : null,
+              rainfallNext7DaysMm: (daily.precipitation_sum || []).slice(0, 7).reduce((sum, value) => sum + (Number(value) || 0), 0),
+              maxRainProbabilityNext3DaysPct: Math.max(0, ...(daily.precipitation_probability_max || []).slice(0, 3).map(Number)),
+              maxTemperatureNext3DaysC: Math.max(0, ...(daily.temperature_2m_max || []).slice(0, 3).map(Number)),
+              minTemperatureNext3DaysC: Math.min(99, ...(daily.temperature_2m_min || []).slice(0, 3).map(Number))
+            };
+          } catch (_) {
+            // Still produce a seasonal plan from locally available knowledge if weather is offline.
+          }
+
+          const ai = global.AgriAI;
+          if (ai && ai.hasConsent() && global.AgriAuth?.getUser?.()) {
+            const prompt = `আপনি বাংলাদেশে কৃষি ফসল-চক্র পরিকল্পনায় সহায়ক। বর্তমান তারিখ ${dateValues.day}-${dateValues.month}-${dateValues.year}, মৌসুম ${season}; জেলা ${district}; মাটির ধরন ${soil}; সদ্য কাটা ফসল ${harvested}। আবহাওয়ার যাচাইকৃত ইনপুট: ${JSON.stringify(weather || { note: 'লাইভ আবহাওয়া পাওয়া যায়নি' })}। নিচের স্থানীয় কৃষি জ্ঞান-ভিত্তিক পরিকল্পনাটি রেফারেন্স হিসেবে ব্যবহার করুন: ${JSON.stringify(plan.seasons)}। এই তথ্য ও আবহাওয়ার ঝুঁকি বিবেচনা করে পরবর্তী তিনটি ফসল/সবুজ সার চক্রের ব্যবহারিক প্রস্তাব দিন। রেফারেন্সের সঙ্গে সামঞ্জস্য রাখুন; স্থানীয়ভাবে অপ্রাসঙ্গিক নতুন জাত/ফসল/তারিখ বা সার-কীটনাশকের মাত্রা বানাবেন না। আবহাওয়া না থাকলে তা স্পষ্ট বলুন। ফলন বা সার সাশ্রয়ের নিশ্চয়তা দেবেন না। আউটপুটে শুধু JSON দিন: {"summary":"২টি ছোট বাক্যে পরিকল্পনার সারাংশ","weatherNote":"আবহাওয়া থেকে করণীয় বা তথ্য না থাকলে সতর্কতা","steps":[{"season":"মৌসুম/সম্ভাব্য সময়","crop":"ফসল বা সবুজ সার","action":"কৃষকের করণীয়","reason":"কেন এই ধাপটি বিবেচনা করা যায়"}],"caution":"স্থানীয়ভাবে যাচাই করার বিষয়"}. steps-এ ৩টি আইটেম দিন। প্রতিটি লেখা সহজ বাংলায়, সংক্ষিপ্ত ও ব্যবহারিক হবে।`;
+            const raw = await ai.generateText(prompt);
+            const generated = JSON.parse(raw.replace(/^```(?:json)?\s*|\s*```$/gi, ''));
+            const steps = Array.isArray(generated.steps)
+              ? generated.steps.slice(0, 3).filter(step => step && typeof step === 'object')
+              : [];
+            if (steps.length !== 3) throw new Error('AI-এর পরিকল্পনা অসম্পূর্ণ');
+
+            clearNode(rotResult);
+            rotResult.appendChild(el('div', { className: 'alert success', style: 'margin-bottom:10px;' }, [
+              el('i', { className: 'fa-solid fa-wand-magic-sparkles', 'aria-hidden': 'true' }),
+              el('div', {}, [
+                el('strong', { text: `${district} · ${season} · AgriCare AI পরিকল্পনা` }),
+                el('p', { style: 'margin-top:5px;', text: String(generated.summary || `${harvested} ফসলের পরবর্তী ফসল-চক্রের জন্য প্রাথমিক পরামর্শ।`).slice(0, 420) })
+              ])
+            ]));
+            const timeline = el('div', { className: 'rotation-timeline' });
+            steps.forEach((step, index) => {
+              timeline.appendChild(el('div', { className: 'rotation-season-card' }, [
+                el('span', { className: 'tag', text: String(step.season || `ধাপ ${index + 1}`).slice(0, 80) }),
+                el('strong', { style: 'display:block;margin:6px 0 4px;font-size:14px;color:var(--green-dark);', text: String(step.crop || 'স্থানীয় উপযোগী ফসল').slice(0, 140) }),
+                el('p', { style: 'font-size:12.5px;color:var(--ink-secondary);line-height:1.5;', text: String(step.action || '').slice(0, 300) }),
+                el('p', { style: 'font-size:11.5px;color:var(--muted);line-height:1.5;margin-top:5px;', text: `কেন বিবেচনা করবেন: ${String(step.reason || 'স্থানীয় কৃষি কর্মকর্তার সঙ্গে যাচাই করুন').slice(0, 220)}` })
+              ]));
+            });
+            rotResult.appendChild(timeline);
+            const weatherLine = weather
+              ? `${weather.source} · ${weather.temperatureC ?? '—'}°C · আগামী ৭ দিনে ${Math.round(weather.rainfallNext7DaysMm)} মিমি বৃষ্টি · ৩ দিনের বৃষ্টির সম্ভাবনা সর্বোচ্চ ${weather.maxRainProbabilityNext3DaysPct}%`
+              : 'লাইভ আবহাওয়া পাওয়া যায়নি; পরিকল্পনাটি বর্তমান মৌসুম ও স্থানীয় কৃষি রেফারেন্সের ভিত্তিতে।';
+            rotResult.appendChild(el('p', { className: 'muted', style: 'font-size:11px;margin:8px 2px;', text: `আবহাওয়ার তথ্য: ${weatherLine}` }));
+            rotResult.appendChild(el('div', { className: 'alert warning', style: 'margin-top:8px;' }, [
+              el('i', { className: 'fa-solid fa-circle-info', 'aria-hidden': 'true' }),
+              el('div', { text: String(generated.caution || 'AI-এর পরিকল্পনা প্রাথমিক; বীজ কেনা বা জমিতে প্রয়োগের আগে উপজেলা কৃষি অফিসে যাচাই করুন।').slice(0, 320) })
+            ]));
+          } else {
+            clearNode(rotResult);
+            rotResult.appendChild(el('div', { className: 'alert info', style: 'margin-bottom:10px;' }, [
+              el('i', { className: 'fa-solid fa-circle-info', 'aria-hidden': 'true' }),
+              el('div', { text: `AgriCare AI সক্রিয় নয়—${district} এলাকার ${season} মৌসুমের স্থানীয় রেফারেন্স পরিকল্পনা দেখানো হচ্ছে। Settings-এ shared AI service-এর সম্মতি দিলে AI আবহাওয়ার তথ্যসহ পরিকল্পনা তৈরি করবে।` })
+            ]));
+            const timeline = el('div', { className: 'rotation-timeline' });
+            plan.seasons.forEach(step => {
+              timeline.appendChild(el('div', { className: 'rotation-season-card' }, [
+                el('span', { className: 'tag', text: step.season }),
+                el('strong', { style: 'display:block;margin:6px 0 4px;font-size:14px;color:var(--green-dark);', text: step.crop }),
+                el('p', { style: 'font-size:12.5px;color:var(--ink-secondary);line-height:1.5;', text: step.benefit })
+              ]));
+            });
+            rotResult.appendChild(timeline);
+            if (weather) {
+              rotResult.appendChild(el('p', { className: 'muted', style: 'font-size:11px;margin:8px 2px;', text: `${weather.source}: ${weather.temperatureC ?? '—'}°C · আগামী ৭ দিনে ${Math.round(weather.rainfallNext7DaysMm)} মিমি বৃষ্টি` }));
+            }
+          }
+        } catch (error) {
+          clearNode(rotResult);
+          rotResult.appendChild(el('div', { className: 'alert warning', style: 'margin-bottom:10px;' }, [
+            el('i', { className: 'fa-solid fa-triangle-exclamation', 'aria-hidden': 'true' }),
+            el('div', { text: `AI পরিকল্পনা তৈরি হয়নি (${String(error.message || 'সংযোগ সমস্যা').slice(0, 140)})। যাচাইকৃত স্থানীয় রেফারেন্স পরিকল্পনা দেখুন।` })
           ]));
-        });
-        rotResult.appendChild(timeline);
-        rotResult.hidden = false;
+          const timeline = el('div', { className: 'rotation-timeline' });
+          plan.seasons.forEach(step => {
+            timeline.appendChild(el('div', { className: 'rotation-season-card' }, [
+              el('span', { className: 'tag', text: step.season }),
+              el('strong', { style: 'display:block;margin:6px 0 4px;font-size:14px;color:var(--green-dark);', text: step.crop }),
+              el('p', { style: 'font-size:12.5px;color:var(--ink-secondary);line-height:1.5;', text: step.benefit })
+            ]));
+          });
+          rotResult.appendChild(timeline);
+        } finally {
+          rotBtn.disabled = false;
+          rotBtn.textContent = originalLabel;
+        }
       });
     }
 
@@ -431,6 +675,8 @@
       const panicleStop2 = document.getElementById('panicleStop2');
       if (!slider || !pctText || !directive) return;
 
+      const isHaorLand = global.Storage?.getProfile?.().landType === 'নিচু / হাওর জমি';
+      const haorPrefix = isHaorLand ? '★ আপনার প্রোফাইল: নিচু/হাওর জমি — অগ্রাধিকার সতর্কতা! ' : '';
       const pct = Number(slider.value);
       pctText.textContent = `${pct.toLocaleString('bn-BD')}% পাকা`;
 
@@ -448,19 +694,19 @@
         directive.className = 'alert danger';
         directive.appendChild(el('i', { className: 'fa-solid fa-triangle-exclamation', 'aria-hidden': 'true' }));
         directive.appendChild(el('div', {
-          text: `ধান ৮০%+ পেকেছে (${pct.toLocaleString('bn-BD')}%) এবং আগামী ৩ দিনে ভারী বৃষ্টি (${lastRain3Day.toLocaleString('bn-BD', { maximumFractionDigits: 1 })} মিমি) বা ঢলের ঝুঁকি আছে — দ্রুত কেটে উঁচু স্থানে তুলুন (BRRI/DAE নির্দেশনা)।`
+          text: `${haorPrefix}ধান ৮০%+ পেকেছে (${pct.toLocaleString('bn-BD')}%) এবং আগামী ৩ দিনে ভারী বৃষ্টি (${lastRain3Day.toLocaleString('bn-BD', { maximumFractionDigits: 1 })} মিমি) বা ঢলের ঝুঁকি আছে — দ্রুত কেটে উঁচু স্থানে তুলুন (BRRI/DAE নির্দেশনা)।`
         }));
       } else if (pct >= 80) {
-        directive.className = 'alert success';
-        directive.appendChild(el('i', { className: 'fa-solid fa-sun', 'aria-hidden': 'true' }));
+        directive.className = isHaorLand ? 'alert warning' : 'alert success';
+        directive.appendChild(el('i', { className: `fa-solid ${isHaorLand ? 'fa-water' : 'fa-sun'}`, 'aria-hidden': 'true' }));
         directive.appendChild(el('div', {
-          text: `ধান ৮০%+ পেকেছে (${pct.toLocaleString('bn-BD')}%) এবং আগামী ৩ দিন আবহাওয়া শুষ্ক (${lastRain3Day.toLocaleString('bn-BD', { maximumFractionDigits: 1 })} মিমি)। ভালো রোদে এখনই ধান কাটা ও মাড়াই করার সেরা সময়।`
+          text: `${haorPrefix}ধান ৮০%+ পেকেছে (${pct.toLocaleString('bn-BD')}%) এবং আগামী ৩ দিন আবহাওয়া শুষ্ক (${lastRain3Day.toLocaleString('bn-BD', { maximumFractionDigits: 1 })} মিমি)। ভালো রোদে এখনই ধান কাটা ও মাড়াই করার সেরা সময়।`
         }));
       } else {
-        directive.className = 'alert info';
-        directive.appendChild(el('i', { className: 'fa-solid fa-seedling', 'aria-hidden': 'true' }));
+        directive.className = isHaorLand ? 'alert warning' : 'alert info';
+        directive.appendChild(el('i', { className: `fa-solid ${isHaorLand ? 'fa-triangle-exclamation' : 'fa-seedling'}`, 'aria-hidden': 'true' }));
         directive.appendChild(el('div', {
-          text: `ধান বর্তমানে ${pct.toLocaleString('bn-BD')}% পেকেছে (আরও ${(80 - pct).toLocaleString('bn-BD')}% বাকি)। ${lastRain3Day >= 15 ? 'আগামী ৩ দিনে বৃষ্টির সম্ভাবনা থাকায় নিচু জমির নালা পরিষ্কার রাখুন।' : 'স্বাভাবিক পরিচর্যা ও পানি ব্যবস্থাপনা চালু রাখুন।'}`
+          text: `${haorPrefix}ধান বর্তমানে ${pct.toLocaleString('bn-BD')}% পেকেছে (আরও ${(80 - pct).toLocaleString('bn-BD')}% বাকি)। ${lastRain3Day >= 15 ? 'আগামী ৩ দিনে বৃষ্টির সম্ভাবনা থাকায় নিচু জমির নালা পরিষ্কার রাখুন।' : 'স্বাভাবিক পরিচর্যা ও পানি ব্যবস্থাপনা চালু রাখুন।'}`
         }));
       }
     }
@@ -559,7 +805,11 @@
       const distSel = document.getElementById('riskDistrict');
       const profileDist = global.Storage.getProfile().district || 'সিলেট';
       if (distSel && !distSel.dataset.bound) {
-        distSel.value = global.AgriData.WEATHER_LOCATIONS[profileDist] ? profileDist : 'সিলেট';
+        if (global.AgriData?.populateDistrictSelect) {
+          global.AgriData.populateDistrictSelect(distSel, { includeEmpty: false, selectedValue: global.AgriData.WEATHER_LOCATIONS[profileDist] ? profileDist : 'সিলেট' });
+        } else {
+          distSel.value = global.AgriData.WEATHER_LOCATIONS[profileDist] ? profileDist : 'সিলেট';
+        }
         distSel.dataset.bound = '1';
       }
       const dist = distSel ? distSel.value : profileDist;
@@ -674,6 +924,22 @@
     }
 
     tabBtns.forEach(b => b.addEventListener('click', () => activateTab(b.dataset.wfTab)));
+    const isHaorProfile = global.Storage?.getProfile?.().landType === 'নিচু / হাওর জমি';
+    if (isHaorProfile) {
+      const haorBox = document.querySelector('.haor-meter-box');
+      if (haorBox && haorBox.parentElement && !document.getElementById('haorElevatedNotice')) {
+        const { el } = global.Security;
+        const notice = el('div', { id: 'haorElevatedNotice', className: 'alert warning', style: 'margin-bottom:12px;' }, [
+          el('i', { className: 'fa-solid fa-water', 'aria-hidden': 'true' }),
+          el('div', { className: 'alert-body' }, [
+            el('strong', { text: 'হাওর / নিচু জমির অগ্রাধিকার সতর্কতা' }),
+            el('p', { style: 'margin-top:3px;font-size:12px;', text: 'আপনার প্রোফাইলে "নিচু / হাওর জমি" নির্বাচিত। ধান ৮০% পাকলেই আগাম কেটে উঁচু স্থানে রাখুন এবং পানি নিষ্কাশন নালা পরিষ্কার রাখুন।' })
+          ])
+        ]);
+        const forecastTab = document.getElementById('wfForecastTab');
+        if (forecastTab) forecastTab.insertBefore(notice, forecastTab.firstChild);
+      }
+    }
     activateTab(global.location.hash === '#flood' ? 'flood' : 'forecast');
   }
 

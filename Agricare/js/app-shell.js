@@ -83,8 +83,6 @@
       const val = node.dataset[lang];
       if (val) node.textContent = val;
     });
-    const langBtn = document.getElementById('langBtn');
-    if (langBtn) langBtn.textContent = lang === 'bn' ? 'EN' : 'বাংলা';
   }
 
   function applySunlightMode() {
@@ -113,8 +111,190 @@
     const profile = global.Storage.getProfile();
     const nameEl = document.getElementById('displayName');
     const distEl = document.getElementById('displayDistrict');
-    if (nameEl) nameEl.textContent = profile.name || 'কৃষক ভাই';
-    if (distEl) distEl.textContent = `${profile.district || 'সিলেট'}, বাংলাদেশ`;
+    const avatar = document.getElementById('displayAvatar');
+    const avatarFallback = document.getElementById('displayAvatarFallback');
+    if (nameEl) nameEl.textContent = profile.name || 'প্রোফাইল সেট করুন';
+    if (distEl) distEl.textContent = profile.district ? `${profile.district}, বাংলাদেশ` : 'জেলা নির্বাচন করুন';
+    const avatarDataUrl = typeof profile.avatarDataUrl === 'string' &&
+      /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(profile.avatarDataUrl) && profile.avatarDataUrl.length <= 80000
+      ? profile.avatarDataUrl
+      : '';
+    if (avatar && avatarFallback) {
+      avatar.hidden = !avatarDataUrl;
+      avatarFallback.hidden = Boolean(avatarDataUrl);
+      if (avatarDataUrl) avatar.src = avatarDataUrl;
+      else avatar.removeAttribute('src');
+    }
+  }
+
+  async function syncAdminAvatarIndicator() {
+    const avatar = document.querySelector('.user-profile .avatar');
+    const profileLink = avatar?.closest('.user-profile');
+    const adminDashboardLink = document.getElementById('adminDashboardLink');
+
+    avatar?.classList.remove('is-admin');
+    profileLink?.setAttribute('aria-label', 'প্রোফাইল খুলুন');
+    if (adminDashboardLink) adminDashboardLink.hidden = true;
+    try {
+      await global.AgriAuth.ready;
+      const isAdmin = await global.AgriAuth.dataRequest('/rest/v1/rpc/is_agricare_admin', {
+        method: 'POST',
+        body: {}
+      });
+      if (isAdmin === true) {
+        avatar?.classList.add('is-admin');
+        profileLink?.setAttribute('aria-label', 'প্রোফাইল খুলুন · Admin');
+        if (adminDashboardLink) adminDashboardLink.hidden = false;
+      }
+    } catch (error) {
+      console.warn('AgriCare admin avatar status could not be checked:', error.message);
+    }
+  }
+
+  const HOME_MARKET_TOPICS = [
+    { key: 'paddy', words: ['ধান', 'paddy', 'আমন', 'বোরো'], ids: ['boro-paddy', 'aman-fine', 'aman-med', 'aman-coarse', 'boro-fine', 'boro-med', 'boro-coarse'] },
+    { key: 'potato', words: ['আলু', 'potato'], ids: ['potato-diamond'] },
+    { key: 'onion', words: ['পেঁয়াজ', 'পিয়াজ', 'onion'], ids: ['onion-local', 'onion-imp'] },
+    { key: 'tomato', words: ['টমেটো', 'tomato'], ids: ['tomato'] },
+    { key: 'brinjal', words: ['বেগুন', 'eggplant', 'brinjal'], ids: ['brinjal'] },
+    { key: 'chilli', words: ['মরিচ', 'chilli', 'chili'], ids: ['green-chilli'] },
+    { key: 'lentil', words: ['ডাল', 'মসুর', 'lentil'], ids: ['masur-fine'] },
+    { key: 'garlic', words: ['রসুন', 'garlic'], ids: ['garlic-local'] },
+    { key: 'ginger', words: ['আদা', 'ginger'], ids: ['ginger'] },
+    { key: 'flour', words: ['আটা', 'ময়দা', 'flour'], ids: ['ata-loose'] },
+    { key: 'oil', words: ['তেল', 'soybean', 'সয়াবিন'], ids: ['soybean-oil'] },
+    { key: 'egg', words: ['ডিম', 'egg'], ids: ['farm-egg'] },
+    { key: 'chicken', words: ['মুরগি', 'chicken', 'broiler'], ids: ['broiler-chicken'] },
+    { key: 'beef', words: ['গরুর মাংস', 'beef'], ids: ['beef'] }
+  ];
+  const HOME_MARKET_INTEREST_KEY = 'agricare_home_market_interest';
+
+  function rememberHomeMarketInterest(query) {
+    const text = String(query || '').trim().toLowerCase();
+    if (!text) return;
+    const topic = HOME_MARKET_TOPICS.find(item => item.words.some(word => text.includes(word)));
+    if (!topic) return;
+    try {
+      global.localStorage.setItem(HOME_MARKET_INTEREST_KEY, topic.key);
+    } catch (_) {
+      // Personalization is optional when browser storage is unavailable.
+    }
+  }
+
+  function getHomeMarketInterest() {
+    try {
+      return global.localStorage.getItem(HOME_MARKET_INTEREST_KEY) || '';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  async function loadHomePriceHighlight() {
+    const banner = document.getElementById('homePriceHighlight');
+    const labelEl = document.getElementById('homePriceLabel');
+    const nameEl = document.getElementById('homePriceName');
+    const rangeEl = document.getElementById('homePriceRange');
+    const sourceEl = document.getElementById('homePriceSource');
+    if (!banner || !labelEl || !nameEl || !rangeEl || !sourceEl || !global.MarketPrices) return;
+    const setUnavailable = () => {
+      labelEl.textContent = 'বাজার স্পটলাইট';
+      nameEl.textContent = 'আজকের বাজারদর দেখুন';
+      rangeEl.textContent = 'বাজারের পণ্য ও বিজ্ঞাপন দেখতে ট্যাপ করুন';
+      sourceEl.textContent = 'লাইভ দর না থাকলে রেফারেন্স তালিকা দেখুন';
+      banner.href = 'market.html#wholesaleTickerWrap';
+    };
+
+    let slides = [];
+    let activeIndex = 0;
+    let rotationTimer = null;
+    let isPaused = false;
+    let listenersWired = false;
+
+    const stopRotation = () => {
+      if (!rotationTimer) return;
+      global.clearInterval(rotationTimer);
+      rotationTimer = null;
+    };
+    const startRotation = () => {
+      if (rotationTimer || isPaused || slides.length < 2 || document.hidden) return;
+      rotationTimer = global.setInterval(() => {
+        activeIndex = (activeIndex + 1) % slides.length;
+        renderSlide(activeIndex);
+      }, 6500);
+    };
+    const renderSlide = index => {
+      const slide = slides[index];
+      if (!slide) return;
+      const item = slide.item;
+      labelEl.textContent = slide.label;
+      nameEl.textContent = item.nameBn;
+      rangeEl.textContent = `৳ ${Number(item.rMin).toLocaleString('bn-BD')}–${Number(item.rMax).toLocaleString('bn-BD')} / ${item.unit}`;
+      sourceEl.textContent = slide.source;
+      banner.href = `market.html?price=${encodeURIComponent(item.id)}#wholesaleTickerWrap`;
+      banner.setAttribute('aria-label', `${item.nameBn} বাজারদর দেখুন`);
+      banner.dataset.spotlightIndex = String(index);
+    };
+
+    const renderSpotlights = market => {
+      const items = (market.items || []).filter(item => Number(item.rMin) > 0 && Number(item.rMax) > 0);
+      if (!items.length) {
+        if (!slides.length) setUnavailable();
+        return;
+      }
+
+      const nextSlides = [];
+      const addedIds = new Set();
+      const addTopicSlide = (topicKey, label, source) => {
+        const topic = HOME_MARKET_TOPICS.find(entry => entry.key === topicKey);
+        if (!topic) return;
+        const topicItems = topic.ids.map(id => items.find(item => item.id === id)).filter(Boolean);
+        const priceItem = topicItems.find(item => item.liveDam) || topicItems[0];
+        if (!priceItem || addedIds.has(priceItem.id)) return;
+        addedIds.add(priceItem.id);
+        const freshness = market.sourceLabel || 'DAM লাইভ';
+        nextSlides.push({ item: priceItem, label, source: `${source} · ${freshness}` });
+      };
+
+      const priorInterest = getHomeMarketInterest();
+      if (priorInterest) addTopicSlide(priorInterest, 'আপনার আগ্রহ অনুযায়ী', 'আপনার সাম্প্রতিক অনুসন্ধান থেকে');
+
+      const profile = global.Storage.getProfile();
+      (profile.primaryCrops || []).forEach(crop => {
+        const text = String(crop).toLowerCase();
+        const topic = HOME_MARKET_TOPICS.find(entry => entry.words.some(word => text.includes(word)));
+        if (topic) addTopicSlide(topic.key, 'আপনার ফসলের বাজারদর', 'প্রোফাইলে বাছাই করা ফসল');
+      });
+
+      items.filter(item => item.liveDam && item.trend === 'up').slice(0, 3).forEach(item => {
+        if (addedIds.has(item.id)) return;
+        addedIds.add(item.id);
+        nextSlides.push({ item, label: 'DAM লাইভ · ঊর্ধ্বমুখী', source: market.sourceLabel || 'কৃষি বিপণন অধিদপ্তর (DAM)' });
+      });
+
+      items.forEach(item => {
+        if (addedIds.has(item.id)) return;
+        addedIds.add(item.id);
+        nextSlides.push({ item, label: 'আজকের বাজার স্পটলাইট', source: market.sourceLabel || 'DAM লাইভ' });
+      });
+
+      stopRotation();
+      slides = nextSlides;
+      activeIndex = 0;
+      renderSlide(activeIndex);
+      if (!listenersWired) {
+        banner.addEventListener('mouseenter', () => { isPaused = true; stopRotation(); });
+        banner.addEventListener('mouseleave', () => { isPaused = false; startRotation(); });
+        banner.addEventListener('focus', () => { isPaused = true; stopRotation(); });
+        banner.addEventListener('blur', () => { isPaused = false; startRotation(); });
+        document.addEventListener('visibilitychange', () => document.hidden ? stopRotation() : startRotation());
+        listenersWired = true;
+      }
+      startRotation();
+    };
+
+    global.MarketPrices.loadMarketPrices()
+      .then(renderSpotlights)
+      .catch(() => { if (!slides.length) setUnavailable(); });
   }
 
   function highlightBottomNav(activeNavKey) {
@@ -144,9 +324,9 @@
         el('span', { className: 'tag info', text: 'Privacy Consent' })
       ]),
       el('h3', { id: 'consentModalTitle', style: 'font-size:17px;font-weight:800;color:var(--green-dark);margin-bottom:8px;', text: 'AgriCare-এ স্বাগতম · তথ্য ব্যবহারের সম্মতি' }),
-      el('p', { style: 'font-size:13px;line-height:1.6;color:var(--ink-secondary);margin-bottom:10px;', text: '• আপনার তোলা পাতার ছবি এবং ঐচ্ছিক অবস্থান (GPS) শুধুমাত্র ফসলের রোগ শনাক্তকরণ ও কাছাকাছি সরকারি কৃষি অফিস খোঁজার জন্য ব্যবহৃত হয়।' }),
+      el('p', { style: 'font-size:13px;line-height:1.6;color:var(--ink-secondary);margin-bottom:10px;', text: '• AgriCare AI চালু করলে স্ক্যানের ছবি ও পাঠানো প্রশ্ন Google-এর AI সার্ভারে বিশ্লেষণের জন্য যায়। GPS শুধু কাছাকাছি সরকারি কৃষি অফিস খুঁজতে ব্যবহার হয়; Google-এ পাঠানো হয় না।' }),
       el('p', { style: 'font-size:13px;line-height:1.6;color:var(--ink-secondary);margin-bottom:10px;', text: '• প্রতিটি আপলোড করা ছবি থেকে EXIF ক্যামেরা তথ্য ও জিপিএস (GPS) স্থানাঙ্ক স্বয়ংক্রিয়ভাবে মুছে ফেলা হয়।' }),
-      el('p', { style: 'font-size:12.5px;line-height:1.55;color:var(--muted);margin-bottom:14px;padding:10px;background:#f8fafc;border-radius:10px;border:1px solid #e2e8f0;', text: 'Privacy Notice: Leaf photos and optional GPS coordinates are used strictly for crop diagnosis and nearby DAE office lookup. EXIF/GPS tags are stripped locally via HTML5 Canvas. You can wipe all local data anytime from Profile.' }),
+      el('p', { style: 'font-size:12.5px;line-height:1.55;color:var(--muted);margin-bottom:14px;padding:10px;background:#f8fafc;border-radius:10px;border:1px solid #e2e8f0;', text: 'Privacy Notice: With your consent, AgriCare sends AI questions, chat context, and scan images through its shared AI service to Google for processing. GPS is used only for nearby DAE office lookup. Image EXIF/GPS tags are stripped locally. Manage AI consent and app data from Settings.' }),
       el('button', {
         type: 'button',
         className: 'primary-btn',
@@ -164,16 +344,6 @@
   }
 
   function wireTopPills() {
-    const langBtn = document.getElementById('langBtn');
-    if (langBtn) {
-      langBtn.addEventListener('click', () => {
-        const next = global.Storage.getLang() === 'bn' ? 'en' : 'bn';
-        global.Storage.setLang(next);
-        applyLanguage();
-        toast(next === 'bn' ? 'ভাষা: বাংলা' : 'Language: English');
-      });
-    }
-
     const sunBtn = document.getElementById('sunlightBtn');
     if (sunBtn) {
       sunBtn.addEventListener('click', () => {
@@ -213,6 +383,7 @@
   global.AppShell = {
     BANGLA_MONTHS,
     toast,
+    rememberHomeMarketInterest,
     getBanglaMonthLengths,
     getBanglaDateParts,
     banglaDateToGregorian,
@@ -221,54 +392,73 @@
     applySunlightMode,
     applyOnlineStatus,
     syncProfileHeader,
+    showConsentModalIfNeeded,
     highlightBottomNav,
     initAppShell
   };
 
   document.addEventListener('DOMContentLoaded', () => {
-    const page = document.body.dataset.page || 'home';
-    const navMap = {
-      home: 'home',
-      voice: 'voice',
-      diagnose: 'diagnose',
-      market: 'market',
-      profile: 'profile',
-      verifier: 'home',
-      calendar: 'home',
-      'weather-flood': 'home',
-      expenses: 'home',
-      loans: 'home',
-      'offices-helpline': 'home'
-    };
-    initAppShell({ activeNav: navMap[page] || 'home' });
+    const startPage = () => {
+      const page = document.body.dataset.page || 'home';
+      const navMap = {
+        home: 'home',
+        voice: 'voice',
+        diagnose: 'diagnose',
+        market: 'market',
+        'market-listing': 'market',
+        profile: 'profile',
+        settings: 'profile',
+        verifier: 'home',
+        calendar: 'home',
+        'weather-flood': 'home',
+        expenses: 'home',
+        loans: 'home',
+        'offices-helpline': 'home'
+      };
+      initAppShell({ activeNav: navMap[page] || 'home' });
 
-    if (page === 'home') {
-      global.WeatherModule?.loadHomeWeather();
-      global.NewsModule?.initHomeNews();
-      document.addEventListener('agricare:connectivity-change', () => {
+      if (page === 'home') {
+        syncAdminAvatarIndicator();
+        global.HomeAds?.load();
         global.WeatherModule?.loadHomeWeather();
-        global.NewsModule?.loadNews({ forceRefresh: false });
+        global.NewsModule?.initHomeNews();
+        document.addEventListener('agricare:connectivity-change', () => {
+          global.WeatherModule?.loadHomeWeather();
+          global.NewsModule?.loadNews({ forceRefresh: false });
+        });
+      } else if (page === 'diagnose') {
+        global.DiagnosePage?.initDiagnosePage();
+      } else if (page === 'voice') {
+        global.VoiceModule?.initVoicePage();
+      } else if (page === 'market') {
+        global.MarketPage?.initMarketPage();
+      } else if (page === 'market-listing') {
+        global.MarketPage?.initMarketListingPage();
+      } else if (page === 'verifier') {
+        global.ToolsPage?.initVerifierPage();
+      } else if (page === 'calendar') {
+        global.ToolsPage?.initCalendarPage();
+      } else if (page === 'weather-flood') {
+        global.ToolsPage?.initWeatherFloodPage();
+      } else if (page === 'expenses') {
+        global.FinancePage?.initExpensesPage();
+      } else if (page === 'loans') {
+        global.FinancePage?.initLoansPage();
+      } else if (page === 'offices-helpline') {
+        global.DirectoryPage?.initDirectoryPage();
+      } else if (page === 'profile') {
+        global.DirectoryPage?.initProfilePage();
+      } else if (page === 'settings') {
+        global.SettingsPage?.initSettingsPage();
+      }
+    };
+
+    if (global.AgriAuth?.ready) {
+      global.AgriAuth.ready.then(isAuthorized => {
+        if (isAuthorized) startPage();
       });
-    } else if (page === 'diagnose') {
-      global.DiagnosePage?.initDiagnosePage();
-    } else if (page === 'voice') {
-      global.VoiceModule?.initVoicePage();
-    } else if (page === 'market') {
-      global.MarketPage?.initMarketPage();
-    } else if (page === 'verifier') {
-      global.ToolsPage?.initVerifierPage();
-    } else if (page === 'calendar') {
-      global.ToolsPage?.initCalendarPage();
-    } else if (page === 'weather-flood') {
-      global.ToolsPage?.initWeatherFloodPage();
-    } else if (page === 'expenses') {
-      global.FinancePage?.initExpensesPage();
-    } else if (page === 'loans') {
-      global.FinancePage?.initLoansPage();
-    } else if (page === 'offices-helpline') {
-      global.DirectoryPage?.initDirectoryPage();
-    } else if (page === 'profile') {
-      global.DirectoryPage?.initProfilePage();
+    } else {
+      startPage();
     }
   });
 })(window);

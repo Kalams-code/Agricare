@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#064e3b">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://unpkg.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; img-src 'self' data: blob: https: http://localhost:3001 http://127.0.0.1:3001; connect-src 'self' http://localhost:3001 http://127.0.0.1:3001 https://r.jina.ai https://api.open-meteo.com https://flood-api.open-meteo.com https://api.rss2json.com https://api.allorigins.win https://nominatim.openstreetmap.org https://overpass-api.de; frame-src 'self' https://embed.windy.com; object-src 'none'; base-uri 'self';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://unpkg.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; img-src 'self' data: blob: https: http://localhost:3001 http://127.0.0.1:3001; connect-src 'self' https://*.supabase.co http://localhost:3001 http://127.0.0.1:3001 https://r.jina.ai https://api.open-meteo.com https://flood-api.open-meteo.com https://api.rss2json.com https://api.allorigins.win https://nominatim.openstreetmap.org https://overpass-api.de; frame-src 'self' https://embed.windy.com; object-src 'none'; base-uri 'self';">
   <title>AgriCare (এগ্রিকেয়ার) | কৃষকের ডিজিটাল সহকারী</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -12,6 +12,8 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
   <link rel="stylesheet" href="css/theme.css">
   <link rel="stylesheet" href="css/components.css">
+  <script src="js/supabase-config.js"></script>
+  <script src="js/auth.js"></script>
 </head>
 <body data-page="home">
   <div class="app">
@@ -21,8 +23,9 @@
         <div class="header-wave"></div>
         <div class="topbar">
           <a class="user-profile" href="profile.html" aria-label="প্রোফাইল খুলুন">
-            <div class="avatar" aria-hidden="true">
-              <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <div class="avatar">
+              <img id="displayAvatar" alt="প্রোফাইল ছবি" hidden>
+              <svg id="displayAvatarFallback" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                 <circle cx="32" cy="32" r="30" fill="#ecfdf5"/>
                 <path d="M14 56c2-11 10-16 18-16s16 5 18 16" fill="#059669"/>
                 <path d="M25 40c2 4 12 4 14 0" stroke="#dc2626" stroke-width="3.5" stroke-linecap="round"/>
@@ -36,20 +39,16 @@
             </div>
             <div class="user-info">
               <span class="user-greeting" data-bn="আসসালামু আলাইকুম" data-en="Assalamu Alaikum">আসসালামু আলাইকুম</span>
-              <span class="user-name" id="displayName">কৃষক ভাই</span>
-              <span class="user-district-sub"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> <span id="displayDistrict">সিলেট, বাংলাদেশ</span></span>
+              <span class="user-name" id="displayName">প্রোফাইল সেট করুন</span>
+              <span class="user-district-sub"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> <span id="displayDistrict">জেলা নির্বাচন করুন</span></span>
             </div>
           </a>
           <div class="top-icons">
-            <button class="icon-btn" type="button" id="onlineStatusPill" title="অনলাইন / অফলাইন সিমুলেটর">
-              <span class="status-dot" aria-hidden="true"></span>
-              <span class="status-text">অনলাইন</span>
-            </button>
+            <a class="icon-btn" href="settings.html" aria-label="সেটিংস" title="সেটিংস"><i class="fa-solid fa-gear" aria-hidden="true"></i></a>
             <button class="icon-btn" type="button" id="sunlightBtn" aria-pressed="false" title="রোদ মোড">
               <i class="fa-solid fa-sun" aria-hidden="true"></i>
               <span data-bn="রোদ" data-en="Sun">রোদ</span>
             </button>
-            <button class="icon-btn" type="button" id="langBtn">EN</button>
           </div>
         </div>
       </header>
@@ -74,9 +73,20 @@
             <i class="fa-solid fa-calendar-day home-info-icon" aria-hidden="true"></i>
             <span class="home-info-label" data-bn="ইংরেজি তারিখ" data-en="English Date">ইংরেজি তারিখ</span>
             <strong class="home-info-value" id="englishDate">—</strong>
-            <span class="home-info-meta">Gregorian</span>
+            
           </a>
         </div>
+
+        <a class="home-ad-banner" href="market.html" aria-label="ডেমো বিজ্ঞাপন: কৃষি পণ্য ও সেবা খুঁজতে বাজার দেখুন">
+          <span class="home-ad-label">DEMO · বিজ্ঞাপন</span>
+          <div class="home-ad-content">
+            <span class="home-ad-icon" aria-hidden="true"><i class="fa-solid fa-seedling"></i></span>
+            <div>
+              <strong>বীজ, সার ও কৃষি সরঞ্জাম খুঁজুন</strong>
+              <p>স্থানীয় কৃষিপণ্য ও সেবার লিস্টিং দেখতে বাজারে যান <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></p>
+            </div>
+          </div>
+        </a>
 
         <!-- 10-Tile Launcher Grid -->
         <div class="grid-container">
@@ -93,8 +103,12 @@
             <span class="grid-label" data-bn="বালাইনাশক যাচাই" data-en="AP Verifier">বালাইনাশক যাচাই</span>
           </a>
           <a href="market.html" class="grid-item">
-            <div class="grid-icon-wrap"><i class="fa-solid fa-chart-column" aria-hidden="true"></i></div>
-            <span class="grid-label" data-bn="বাজারদর" data-en="Market">বাজারদর</span>
+            <div class="grid-icon-wrap"><i class="fa-solid fa-store" aria-hidden="true"></i></div>
+            <span class="grid-label" data-bn="বাজারদর" data-en="Market">লোকাল বাজার</span>
+          </a>
+          <a href="market.html?showPrices=1#wholesaleTickerWrap" class="grid-item">
+            <div class="grid-icon-wrap"><i class="fa-solid fa-chart-line" aria-hidden="true"></i></div>
+            <span class="grid-label" data-bn="দৈনিক বাজারদর" data-en="Daily Prices">দৈনিক বাজারদর</span>
           </a>
           <a href="calendar.html" class="grid-item">
             <div class="grid-icon-wrap"><i class="fa-solid fa-seedling" aria-hidden="true"></i></div>
@@ -119,6 +133,10 @@
           <a href="offices-helpline.html#helpline" class="grid-item">
             <div class="grid-icon-wrap"><i class="fa-solid fa-phone" aria-hidden="true"></i></div>
             <span class="grid-label" data-bn="হেল্পলাইন" data-en="Helpline">হেল্পলাইন</span>
+          </a>
+          <a href="admin.html" class="grid-item admin-grid-item" id="adminDashboardLink" hidden>
+            <div class="grid-icon-wrap"><i class="fa-solid fa-user-shield" aria-hidden="true"></i></div>
+            <span class="grid-label" data-bn="অ্যাডমিন প্যানেল" data-en="Admin Dashboard">অ্যাডমিন প্যানেল</span>
           </a>
         </div>
 
@@ -213,6 +231,8 @@
   <script src="js/security.js"></script>
   <script src="js/storage.js"></script>
   <script src="js/data.js"></script>
+  <script src="js/home-ads.js"></script>
+  <script src="js/market-prices.js"></script>
   <script src="js/voice.js"></script>
   <script src="js/weather.js"></script>
   <script src="js/news.js"></script>
