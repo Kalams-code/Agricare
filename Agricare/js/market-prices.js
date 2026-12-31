@@ -6,7 +6,11 @@
 
   const CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours
   const LOCAL_PROXY_URL = 'http://localhost:3001/api/market-prices';
+  const DAM_HOME_URL = 'https://market.dam.gov.bd/';
+  const DAM_REPORT_URL = 'https://market.dam.gov.bd/market_daily_price_report';
+  const TCB_DAILY_URL = 'https://tcb.gov.bd/pages/daily-rmps';
   const DAM_JINA_URL = 'https://r.jina.ai/https://market.dam.gov.bd/';
+  const TCB_JINA_URL = 'https://r.jina.ai/https://tcb.gov.bd/pages/daily-rmps';
   const DAM_ALLORIGINS_URL = 'https://api.allorigins.win/raw?url=' + encodeURIComponent('https://market.dam.gov.bd/');
 
   const DAM_NAME_MAP = [
@@ -150,10 +154,164 @@
       addEntry(mdMatch[1], mdMatch[2]);
     }
 
-    if (!parsed.length) {
-      text.split(/\r?\n/).forEach(line => addEntry(line, line));
+    // Also handle plain HTML table rows or "Item Name : 66 - 70" lines
+    if (text.includes('<td') || text.includes('<TD')) {
+      const tdRowRegex = /<tr[^>]*>([\s\S]*?)<\/tr>/gi;
+      let trMatch;
+      while ((trMatch = tdRowRegex.exec(text)) !== null) {
+        const cleanCells = trMatch[1]
+          .replace(/<\/t[dh]>/gi, '\t')
+          .replace(/<[^>]+>/g, ' ')
+          .split('\t')
+          .map(s => s.replace(/\s+/g, ' ').trim())
+          .filter(Boolean);
+        if (cleanCells.length >= 2) {
+          addEntry(cleanCells[0], cleanCells.slice(1).join(' '));
+        }
+      }
+    }
+
+    if (parsed.length < 3) {
+      text.split(/\r?\n/).forEach(line => {
+        const colonIdx = line.indexOf(':');
+        if (colonIdx > 1) {
+          addEntry(line.slice(0, colonIdx), line.slice(colonIdx + 1));
+        } else {
+          addEntry(line, line);
+        }
+      });
     }
     return parsed;
+  }
+
+  function parseDamHtmlTables(html) {
+    const items = [];
+    const byId = new Map();
+    if (!html || typeof DOMParser !== 'function') return items;
+
+    const doc = new DOMParser().parseFromString(String(html), 'text/html');
+
+    const upsertItem = (rule, retailRange, wholesaleRange) => {
+      if (!rule) return;
+      const existing = byId.get(rule.id);
+      if (existing) {
+        if (retailRange && !Number.isFinite(existing.rMin)) {
+          existing.rMin = retailRange.min;
+          existing.rMax = retailRange.max;
+        }
+        if (wholesaleRange && !Number.isFinite(existing.wMin)) {
+          existing.wMin = wholesaleRange.min;
+          existing.wMax = wholesaleRange.max;
+        }
+        return;
+      }
+      const entry = {
+        id: rule.id,
+        nameBn: rule.nameBn,
+        category: rule.category,
+        unit: rule.unit,
+        rMin: retailRange ? retailRange.min : null,
+        rMax: retailRange ? retailRange.max : null,
+        wMin: wholesaleRange ? wholesaleRange.min : null,
+        wMax: wholesaleRange ? wholesaleRange.max : null,
+        trend: (retailRange || wholesaleRange)?.trend || 'flat',
+        change: (retailRange || wholesaleRange)?.change || '—',
+        liveDam: true
+      };
+      if (Number.isFinite(entry.rMin) || Number.isFinite(entry.wMin)) {
+        byId.set(rule.id, entry);
+        items.push(entry);
+      }
+    };
+
+    // Inspect HTML table rows (handles both DAM daily price report & TCB daily table)
+    doc.querySelectorAll('table tr').forEach(tr => {
+      const cells = [...tr.querySelectorAll('th, td')].map(c => c.textContent.replace(/\s+/g, ' ').trim());
+      if (cells.length < 2) return;
+      const nameCell = cells.find(c => translateCommodity(c));
+      if (!nameCell) return;
+      const rule = translateCommodity(nameCell);
+      const priceCells = cells.filter(c => c !== nameCell).map(c => parsePriceRangeFromText(c)).filter(Boolean);
+      if (!priceCells.length) return;
+      if (priceCells.length >= 2) {
+        // Usually wholesale is lower than retail in multi-column DAM/TCB tables
+        const sorted = [...priceCells].sort((a, b) => a.min - b.min);
+        upsertItem(rule, sorted[sorted.length - 1], sorted[0]);
+      } else {
+        upsertItem(rule, priceCells[0], null);
+      }
+    });
+
+    // Also parse ticker links and visible text lines on DAM homepage
+    doc.querySelectorAll('a, li, marquee, .ticker-item, span').forEach(el => {
+      const txt = el.textContent.replace(/\s+/g, ' ').trim();
+      if (!txt || txt.length > 140) return;
+      const rule = translateCommodity(txt);
+      const range = rule ? parsePriceRangeFromText(txt) : null;
+      if (rule && range) upsertItem(rule, range, null);
+    });
+
+    if (!items.length) {
+      return parseDamLiveText(doc.body?.textContent || '');
+    }
+    return items;
+  }
+
+  async function tryTierNativeApk() {
+    if (!global.NativeBridge?.isNative?.() || !global.NativeBridge?.getPlugin?.('CapacitorHttp')) {
+      throw new Error('CapacitorHttp unavailable');
+    }
+
+    // Source 1: Jina Reader on DAM homepage (trusted SSL cert, exact format working on PC)
+    try {
+      const res1 = await global.NativeBridge.httpGet(DAM_JINA_URL, { Accept: 'text/plain' }, 11000);
+      if (res1.ok && res1.text) {
+        const items1 = parseDamLiveText(res1.text);
+        if (items1.length >= 3) {
+          return { items: items1, sourceLabel: 'কৃষি বিপণন অধিদপ্তর (DAM) লাইভ', isLive: true };
+        }
+      }
+    } catch (_) { /* continue to source 2 */ }
+
+    // Source 2: AllOrigins proxy via CapacitorHttp
+    try {
+      const res2 = await global.NativeBridge.httpGet(DAM_ALLORIGINS_URL, { Accept: 'text/html,text/plain,*/*' }, 11000);
+      if (res2.ok && res2.text) {
+        const htmlItems = parseDamHtmlTables(res2.text);
+        const items2 = htmlItems.length >= 3 ? htmlItems : parseDamLiveText(res2.text);
+        if (items2.length >= 3) {
+          return { items: items2, sourceLabel: 'কৃষি বিপণন অধিদপ্তর (DAM) লাইভ', isLive: true };
+        }
+      }
+    } catch (_) { /* continue to source 3 */ }
+
+    // Source 3: Direct DAM HTTPS homepage / daily report via CapacitorHttp
+    const htmlHeaders = { Accept: 'text/html,application/xhtml+xml,*/*' };
+    for (const url of [DAM_HOME_URL, DAM_REPORT_URL]) {
+      try {
+        const res3 = await global.NativeBridge.httpGet(url, htmlHeaders, 10000);
+        if (res3.ok && res3.text) {
+          const items3 = parseDamHtmlTables(res3.text);
+          if (items3.length >= 3) {
+            return { items: items3, sourceLabel: 'কৃষি বিপণন অধিদপ্তর (DAM) লাইভ', isLive: true };
+          }
+        }
+      } catch (_) { /* continue to next direct endpoint */ }
+    }
+
+    // Source 4: Live TCB Dhaka Daily Retail via Jina + CapacitorHttp
+    try {
+      const res4 = await global.NativeBridge.httpGet(TCB_JINA_URL, { Accept: 'text/plain' }, 11000);
+      if (res4.ok && res4.text) {
+        const items4 = parseDamLiveText(res4.text);
+        if (items4.length >= 3) {
+          return { items: items4, sourceLabel: 'টিসিবি (TCB) দৈনিক বাজারদর', isLive: true };
+        }
+      }
+    } catch (_) { /* fall through to browser fetch */ }
+
+    // Source 5: WebView fetch() fallback
+    return tryTier2DirectBrowser();
   }
 
   async function fetchWithTimeout(url, options = {}, timeoutMs = 6500) {
@@ -226,6 +384,20 @@
       };
     }
 
+    try {
+      const tcbRes = await fetchWithTimeout(TCB_JINA_URL, { headers: { Accept: 'text/plain' } }, 7500);
+      if (tcbRes.ok) {
+        const tcbItems = parseDamLiveText(await tcbRes.text());
+        if (tcbItems.length >= 3) {
+          return {
+            items: tcbItems,
+            sourceLabel: 'টিসিবি (TCB) দৈনিক বাজারদর',
+            isLive: true
+          };
+        }
+      }
+    } catch (_) {}
+
     throw new Error('Direct DAM live fetch returned insufficient rows');
   }
 
@@ -261,10 +433,12 @@
     }
 
     try {
-      const tier1 = await tryTier1LocalProxy();
-      tier1.criteriaVersion = remotePriceRules ? remotePriceRulesVersion : 'bundled-default';
-      global.Storage.setLiveMarketPricesCache(tier1);
-      return { ...tier1, fetchedAt: Date.now() };
+      const liveResult = global.NativeBridge?.isNative?.()
+        ? await tryTierNativeApk()
+        : await tryTier1LocalProxy();
+      liveResult.criteriaVersion = remotePriceRules ? remotePriceRulesVersion : 'bundled-default';
+      global.Storage.setLiveMarketPricesCache(liveResult);
+      return { ...liveResult, fetchedAt: Date.now() };
     } catch (_) {
       try {
         const tier2 = await tryTier2DirectBrowser();

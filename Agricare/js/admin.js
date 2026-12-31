@@ -224,7 +224,7 @@
     const token = global.AgriAuth.getAccessToken();
     if (!base || !userId || !token) throw new Error('Supabase admin session পাওয়া যায়নি');
     const objectName = `${userId}/${global.crypto.randomUUID()}.jpg`;
-    const blob = await (await fetch(dataUrl)).blob();
+    const blob = global.AgriAuth.imageDataUrlToBlob(dataUrl);
     const response = await global.fetch(`${base}/storage/v1/object/market-listing-photos/${objectName}`, {
       method: 'POST',
       headers: {

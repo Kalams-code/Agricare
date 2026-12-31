@@ -3,7 +3,7 @@
   'use strict';
 
   const MODEL = 'gemini-3.5-flash-lite';
-  const FALLBACK_MODELS = ['gemini-3.5-flash-lite', 'gemini-2.5-flash-lite', 'gemini-2.5-flash'];
+  const FALLBACK_MODELS = ['gemini-3.5-flash-lite', 'gemini-2.5-flash-lite'];
   const CONSENT_STORAGE = 'agricare_gemini_consent_v1';
 
   function userStorageKey(base) {
@@ -77,6 +77,10 @@
     }
   }
 
+  function isOwnDailyQuotaError(error) {
+    return /daily agricare ai limit/i.test(String(error?.message || ''));
+  }
+
   async function generateContent(parts, options = {}) {
     requireReady();
     let payload;
@@ -87,8 +91,16 @@
         break;
       } catch (error) {
         lastError = error;
-        const modelNotFound = error.status === 404 || /not found|not supported for generateContent/i.test(error.message || '');
-        if (!modelNotFound) throw error;
+        if (isOwnDailyQuotaError(error) || error.status === 401 || error.status === 403) {
+          throw error;
+        }
+        // If Google Search grounding tools are attached, fail fast so generateChat drops tools cleanly.
+        if (options.tools) {
+          throw error;
+        }
+        const retryable = error.status === 404 || error.status === 429 || error.status === 502 || error.status === 503 ||
+          /not found|not supported|no longer available|quota|resource_exhausted|rate.?limit|overloaded|unavailable/i.test(error.message || '');
+        if (!retryable) throw error;
       }
     }
     if (!payload) throw lastError || new Error('AgriCare AI মডেল পাওয়া যায়নি');
@@ -139,6 +151,9 @@
     if (!contents.length || contents[contents.length - 1].role !== 'user') {
       return Promise.reject(new Error('কথোপকথনের সর্বশেষ প্রশ্নটি পাওয়া যায়নি'));
     }
+    const latestQuery = contents[contents.length - 1]?.parts?.[0]?.text || '';
+    const needsLiveSearch = /আজকের\s*(?:বাজারদর|দাম|খবর|সংবাদ)|সর্বশেষ\s*(?:বাজারদর|দাম|খবর)|বাজারদর\s*কত/i.test(latestQuery);
+
     const request = (enableSearch) => generateContent([], {
       contents,
       systemInstruction: enableSearch
@@ -149,9 +164,15 @@
       temperature: 0.35,
       maxOutputTokens: 900
     });
+
+    if (!needsLiveSearch) {
+      return request(false);
+    }
+
     return request(true).catch(error => {
-      const searchToolError = error.status === 400 && /google.?search|grounding|tool/i.test(error.message || '');
-      if (!searchToolError) throw error;
+      if (isOwnDailyQuotaError(error) || error.status === 401 || error.status === 403) {
+        throw error;
+      }
       return request(false).then(result => ({ ...result, searchUnavailable: true }));
     });
   }
@@ -178,12 +199,13 @@
     const cleanData = String(base64Audio || '').trim();
     if (!cleanData) return Promise.reject(new Error('রেকর্ড করা অডিও পাওয়া যায়নি'));
     return generateContent([
-      { text: 'এই বাংলা অডিও বার্তাটি শুনে প্রথমে সংক্ষেপে কৃষকের প্রশ্ন বুঝে সরাসরি বাংলায় কৃষি পরামর্শ দিন।' },
+      { text: 'এই অডিওতে একজন বাংলাদেশি কৃষক বাংলায় (বা আঞ্চলিক বাংলায়) প্রশ্ন করেছেন। অডিওটি মনোযোগ দিয়ে শুনে শুধু এই JSON দিন: {"transcript":"কৃষকের বলা কথাটি বাংলায় লিখুন","answer":"সহজ বাংলায় ব্যবহারিক কৃষি পরামর্শ"}।' },
       { inline_data: { mime_type: cleanMime, data: cleanData } }
     ], {
       systemInstruction: systemInstruction || undefined,
-      temperature: 0.35,
-      maxOutputTokens: 700
+      json: true,
+      temperature: 0.3,
+      maxOutputTokens: 900
     });
   }
 

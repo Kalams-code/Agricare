@@ -20,6 +20,8 @@
     'agricare_v2_voice_prefs'
   ];
   const IS_LOGIN_PAGE = /(?:^|\/)login\.html$/.test(global.location.pathname);
+  const IS_RECOVERY_PAGE = /(?:^|\/)recover\.html$/.test(global.location.pathname);
+  const IS_AUTH_PAGE = IS_LOGIN_PAGE || IS_RECOVERY_PAGE;
   let session = readSession();
   let syncTimer = null;
   let syncQueue = Promise.resolve();
@@ -27,7 +29,7 @@
   let readyResolve;
   const ready = new Promise(resolve => { readyResolve = resolve; });
 
-  if (!IS_LOGIN_PAGE) document.documentElement.classList.add('auth-checking');
+  if (!IS_AUTH_PAGE) document.documentElement.classList.add('auth-checking');
 
   function configReady() {
     return /^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/i.test(String(CONFIG.url || '').trim()) &&
@@ -36,6 +38,30 @@
 
   function apiBase() {
     return String(CONFIG.url).trim().replace(/\/+$/, '');
+  }
+
+  // Convert an already-validated image Data URL to a Blob without fetch(dataUrl).
+  // fetch(dataUrl) is blocked by this app's strict Content Security Policy.
+  function imageDataUrlToBlob(dataUrl) {
+    if (typeof dataUrl !== 'string') throw new Error('ছবির ডেটা পাওয়া যায়নি');
+    const match = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=\s]+)$/i.exec(dataUrl);
+    if (!match) throw new Error('ছবির ফরম্যাট সঠিক নয়');
+
+    const mimeType = match[1].toLowerCase();
+    const base64 = match[2].replace(/\s/g, '');
+    let binary;
+    try {
+      binary = global.atob(base64);
+    } catch (_) {
+      throw new Error('ছবির ডেটা পড়া যাচ্ছে না');
+    }
+
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    const blob = new Blob([bytes], { type: mimeType });
+    if (!blob.size) throw new Error('ছবিটি খালি');
+    if (blob.size > 5 * 1024 * 1024) throw new Error('ছবির সাইজ ৫ MB-এর বেশি');
+    return blob;
   }
 
   function readSession() {
@@ -251,7 +277,7 @@
       envelope.data = envelope.data.map(record => {
         if (!record || typeof record !== 'object') return record;
         const { imageDataUrl, ...metadata } = record;
-        return metadata;
+        return { ...metadata, syncStatus: 'synced' };
       });
       envelope.sum = computeChecksum(JSON.stringify(envelope.data));
       data[recordsKey] = JSON.stringify(envelope);
@@ -305,13 +331,29 @@
 
   async function writeCloudData(data = cloudUserData()) {
     const userId = session.user.id;
-    await request(`/rest/v1/${DATA_TABLE}?on_conflict=user_id`, {
-      method: 'POST',
-      token: cloudHeaders(),
-      prefer: 'resolution=merge-duplicates,return=minimal',
-      body: { user_id: userId, data, updated_at: new Date().toISOString() }
-    });
-    global.dispatchEvent(new CustomEvent('agricare:cloud-sync-success', { detail: { at: Date.now() } }));
+    let scanRecordIds = [];
+    try {
+      const envelope = JSON.parse(data?.agricare_v2_scan_records || 'null');
+      if (Array.isArray(envelope?.data)) {
+        scanRecordIds = envelope.data.map(record => record?.id).filter(id => typeof id === 'string');
+      }
+    } catch (_) { /* Invalid local records are ignored by Storage validation. */ }
+    const detail = { at: Date.now(), scanRecordIds };
+    global.dispatchEvent(new CustomEvent('agricare:cloud-sync-start', { detail }));
+    try {
+      await request(`/rest/v1/${DATA_TABLE}?on_conflict=user_id`, {
+        method: 'POST',
+        token: cloudHeaders(),
+        prefer: 'resolution=merge-duplicates,return=minimal',
+        body: { user_id: userId, data, updated_at: new Date().toISOString() }
+      });
+    } catch (error) {
+      global.dispatchEvent(new CustomEvent('agricare:cloud-sync-error', {
+        detail: { ...detail, message: error.message }
+      }));
+      throw error;
+    }
+    global.dispatchEvent(new CustomEvent('agricare:cloud-sync-success', { detail }));
   }
 
   async function listMarketListings() {
@@ -378,11 +420,48 @@
     });
   }
 
+  async function recordMarketListingInterest(id) {
+    await ready;
+    if (!session) throw new Error('আগ্রহ জানাতে লগইন করুন');
+    return request('/rest/v1/rpc/record_market_listing_interest', {
+      method: 'POST',
+      token: cloudHeaders(),
+      body: { p_listing_id: id }
+    });
+  }
+
+  async function listMarketListingNotifications() {
+    await ready;
+    if (!session) throw new Error('নোটিফিকেশন দেখতে লগইন করুন');
+    return request('/rest/v1/market_listing_interests?select=id,listing_id,listing_title,interested_user_name,created_at,read_at&order=created_at.desc&limit=100', {
+      token: cloudHeaders()
+    });
+  }
+
+  async function getMarketInterestedProfile(interestId) {
+    await ready;
+    if (!session) throw new Error('আগ্রহী ব্যক্তির প্রোফাইল দেখতে লগইন করুন');
+    return request('/rest/v1/rpc/get_market_interested_profile', {
+      method: 'POST',
+      token: cloudHeaders(),
+      body: { p_interest_id: interestId }
+    });
+  }
+
+  async function markMarketListingNotificationsRead() {
+    await ready;
+    if (!session) throw new Error('নোটিফিকেশন আপডেট করতে লগইন করুন');
+    return request('/rest/v1/rpc/mark_market_listing_notifications_read', {
+      method: 'POST',
+      token: cloudHeaders(),
+      body: {}
+    });
+  }
+
   async function uploadMarketPhoto(dataUrl, listingId) {
     await ready;
     if (!(await ensureFreshSession())) throw new Error('ছবি আপলোড করতে লগইন করুন');
-    if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/')) throw new Error('ছবির ফরম্যাট সঠিক নয়');
-    const blob = await (await fetch(dataUrl)).blob();
+    const blob = imageDataUrlToBlob(dataUrl);
     const path = `${session.user.id}/${encodeURIComponent(listingId)}.jpg`;
     if (!configReady()) throw new Error('Supabase সেটআপ করা হয়নি');
     const response = await global.fetch(`${apiBase()}/storage/v1/object/market-listing-photos/${path}`, {
@@ -453,7 +532,6 @@
         if (pending?.userId === ownerId && pending.queuedAt <= queuedAt) global.localStorage.removeItem(PENDING_SYNC_KEY);
       }).catch(error => {
         console.error('AgriCare cloud sync failed:', error);
-        global.dispatchEvent(new CustomEvent('agricare:cloud-sync-error', { detail: { message: error.message } }));
       });
     }, 800);
   }
@@ -480,6 +558,19 @@
     });
     await syncQueue;
   }
+
+  function retryQueuedSync() {
+    if (!session || global.localStorage.getItem(ACTIVE_USER_KEY) !== session.user.id) return;
+    let pending = null;
+    try { pending = JSON.parse(global.localStorage.getItem(PENDING_SYNC_KEY) || 'null'); } catch (_) { pending = null; }
+    if (pending?.userId === session.user.id) queueSync(USER_DATA_KEYS[0]);
+  }
+
+  global.addEventListener('online', retryQueuedSync);
+  global.addEventListener('focus', retryQueuedSync);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) retryQueuedSync();
+  });
 
   function dataRequest(path, { method = 'GET', body, prefer } = {}) {
     if (!session?.access_token) throw new Error('এই কাজের জন্য লগইন করতে হবে');
@@ -773,7 +864,7 @@
       return;
     }
     try {
-      await authRequest('/auth/v1/recover', { email, redirect_to: new URL('login.html', global.location.href).href });
+      await authRequest('/auth/v1/recover', { email, redirect_to: new URL('https://kalams-code.github.io/Agricare/reset-password.html', global.location.href).href });
       setStatus('পাসওয়ার্ড reset করার নির্দেশনা ইমেইলে পাঠানো হয়েছে।', 'success');
     } catch (error) {
       setStatus(error.message || 'Reset ইমেইল পাঠানো যায়নি', 'error');
@@ -878,7 +969,6 @@
       avatarFallback.hidden = false;
       clearAvatarBtn.hidden = true;
     });
-    document.getElementById('recoveryForm')?.addEventListener('submit', handleRecovery);
     const hash = new URLSearchParams(global.location.hash.replace(/^#/, ''));
     const recoveryToken = hash.get('type') === 'recovery' ? hash.get('access_token') : '';
     if (recoveryToken) {
@@ -898,8 +988,19 @@
     document.getElementById('cloudDataConsent').checked = false;
   }
 
+  function initRecoveryPage() {
+    const configWarning = document.getElementById('authConfigWarning');
+    if (!configReady()) {
+      configWarning?.classList.remove('hidden');
+      document.querySelectorAll('#recoveryForm input, #recoveryForm button').forEach(element => { element.disabled = true; });
+    }
+    document.getElementById('recoveryForm')?.addEventListener('submit', handleRecovery);
+  }
+
   async function bootstrap() {
     if (IS_LOGIN_PAGE) {
+      const callbackHash = new URLSearchParams(global.location.hash.replace(/^#/, ''));
+      const isPasswordRecovery = callbackHash.get('type') === 'recovery' && Boolean(callbackHash.get('access_token'));
       try {
         if (await handleAuthCallback()) {
           readyResolve(true);
@@ -909,6 +1010,11 @@
         global.history.replaceState(null, '', `${global.location.pathname}${global.location.search}`);
         initLoginPage();
         setStatus(`ইমেইল যাচাই করা যায়নি: ${error.message}`, 'error');
+        readyResolve(false);
+        return;
+      }
+      if (isPasswordRecovery) {
+        initLoginPage();
         readyResolve(false);
         return;
       }
@@ -924,6 +1030,11 @@
         }
       }
       initLoginPage();
+      readyResolve(false);
+      return;
+    }
+    if (IS_RECOVERY_PAGE) {
+      initRecoveryPage();
       readyResolve(false);
       return;
     }
@@ -952,7 +1063,7 @@
 
   document.addEventListener('DOMContentLoaded', () => { bootstrap(); }, { once: true });
   document.addEventListener('DOMContentLoaded', () => {
-    if (IS_LOGIN_PAGE) return;
+    if (IS_AUTH_PAGE) return;
     document.getElementById('signOutBtn')?.addEventListener('click', () => signOut());
     global.addEventListener('agricare:auth-ready', event => {
       const email = document.getElementById('cloudAccountEmail');
@@ -992,7 +1103,12 @@
     createMarketListing,
     deleteMarketListing,
     updateMarketListingImage,
+    recordMarketListingInterest,
+    listMarketListingNotifications,
+    getMarketInterestedProfile,
+    markMarketListingNotificationsRead,
     uploadMarketPhoto,
+    imageDataUrlToBlob,
     signOut,
     queueSync,
     flushSync,

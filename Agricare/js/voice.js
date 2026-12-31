@@ -1,5 +1,5 @@
 /* ==========================================================================
-   AgriCare — Bengali Voice Assistant (Hardened STT + Natural Neural TTS)
+   AgriCare — Bengali Voice Assistant (Native APK + Web STT + Neural TTS)
    ========================================================================== */
 (function (global) {
   'use strict';
@@ -80,15 +80,24 @@
   let speechIsPaused = false;
   let currentVoiceLabel = '';
   let warnedNoBengaliVoice = false;
+  let cachedNativeVoices = [];
+  let pendingChunksForResume = [];
+  let pendingResumeIndex = 0;
+  let pendingVoiceEntry = null;
+
+  function isNativeTtsAvailable() {
+    return Boolean(global.NativeBridge?.isNative?.() && global.NativeBridge?.getPlugin?.('TextToSpeech'));
+  }
 
   function scoreBengaliVoice(voice, preferredUri) {
     if (!voice) return -1;
     const lang = String(voice.lang || '').toLowerCase();
     const name = String(voice.name || '');
-    const isBengali = lang.startsWith('bn') || /bangla|bengali|বাংলা/i.test(name);
+    const uri = String(voice.voiceURI || '');
+    const isBengali = lang.startsWith('bn') || /bangla|bengali|বাংলা/i.test(name) || /bn[-_](bd|in)/i.test(uri);
     if (!isBengali) return -1;
 
-    if (preferredUri && voice.voiceURI === preferredUri) {
+    if (preferredUri && uri === preferredUri) {
       return 120;
     }
     if (/nabanita|pradeep|tanishaa|bashkar/i.test(name) && /natural|online|neural/i.test(name)) {
@@ -97,10 +106,10 @@
     if (/google/i.test(name) && lang.startsWith('bn')) {
       return 85;
     }
-    if (voice.localService === false && lang.startsWith('bn')) {
+    if ((voice.localService === false || /network|neural|natural/i.test(name)) && lang.startsWith('bn')) {
       return 85;
     }
-    if (lang === 'bn-bd') return 60;
+    if (lang === 'bn-bd' || /bn[-_]bd/i.test(uri)) return 60;
     if (lang === 'bn-in' || lang.startsWith('bn')) return 45;
     return -1;
   }
@@ -113,23 +122,61 @@
     return 'বাংলা (bn)';
   }
 
-  function getRankedBengaliVoices() {
-    if (!('speechSynthesis' in global)) return [];
-    const voices = global.speechSynthesis.getVoices() || [];
+  function rankVoiceArray(rawVoices, allowNativeFallbackPresets = false) {
     const preferredUri = global.Storage?.getVoicePrefs?.().voiceURI || '';
-    return voices
-      .map(voice => {
-        const score = scoreBengaliVoice(voice, preferredUri);
-        return { voice, score, tierLabel: tierLabelForScore(score) };
+    const ranked = (Array.isArray(rawVoices) ? rawVoices : [])
+      .map((voice, idx) => {
+        const uri = String(voice?.voiceURI || voice?.name || `native-${idx}`);
+        const normalized = {
+          name: String(voice?.name || uri),
+          lang: String(voice?.lang || ''),
+          voiceURI: uri,
+          localService: voice?.localService,
+          nativeIndex: idx,
+          rawVoice: voice
+        };
+        const score = scoreBengaliVoice(normalized, preferredUri);
+        return { voice: normalized, score, tierLabel: tierLabelForScore(score), isFallbackPreset: false };
       })
       .filter(entry => entry.score >= 0)
       .sort((a, b) => b.score - a.score);
+
+    if (!ranked.length && allowNativeFallbackPresets) {
+      const presets = [
+        {
+          voice: { name: 'বাংলা (বাংলাদেশ · ডিফল্ট)', lang: 'bn-BD', voiceURI: 'native-preset:bn-BD', nativeIndex: -1 },
+          score: preferredUri === 'native-preset:bn-BD' ? 120 : 60,
+          tierLabel: 'বাংলাদেশ (bn-BD)',
+          isFallbackPreset: true
+        },
+        {
+          voice: { name: 'বাংলা (ভারত · বিকল্প)', lang: 'bn-IN', voiceURI: 'native-preset:bn-IN', nativeIndex: -1 },
+          score: preferredUri === 'native-preset:bn-IN' ? 120 : 45,
+          tierLabel: 'বাংলা (bn-IN)',
+          isFallbackPreset: true
+        }
+      ];
+      return presets.sort((a, b) => b.score - a.score);
+    }
+    return ranked;
   }
 
-  function getRankedBengaliVoicesAsync(timeoutMs = 800) {
-    if (!('speechSynthesis' in global)) return Promise.resolve([]);
+  function getRankedBengaliVoices() {
+    if (isNativeTtsAvailable()) {
+      return rankVoiceArray(cachedNativeVoices, true);
+    }
+    if (!('speechSynthesis' in global)) return [];
+    return rankVoiceArray(global.speechSynthesis.getVoices() || [], false);
+  }
+
+  async function getRankedBengaliVoicesAsync(timeoutMs = 800) {
+    if (isNativeTtsAvailable()) {
+      cachedNativeVoices = await global.NativeBridge.getVoices();
+      return rankVoiceArray(cachedNativeVoices, true);
+    }
+    if (!('speechSynthesis' in global)) return [];
     const immediate = getRankedBengaliVoices();
-    if (immediate.length) return Promise.resolve(immediate);
+    if (immediate.length) return immediate;
 
     return new Promise(resolve => {
       let settled = false;
@@ -158,21 +205,17 @@
 
   function formatForNaturalSpeech(rawText) {
     let text = String(rawText || '');
-    // Strip URLs
     text = text.replace(/https?:\/\/\S+/gi, '');
-    // Strip Markdown syntax
     text = text
       .replace(/\*\*(.*?)\*\*/g, '$1')
       .replace(/__(.*?)__/g, '$1')
       .replace(/[*_`#>~]+/g, ' ')
       .replace(/^\s*[-•·]\s*/gm, '');
-    // Strip most emojis / pictographs while preserving Bengali Unicode block (\u0980-\u09FF)
     try {
       text = text.replace(/\p{Extended_Pictographic}/gu, ' ');
     } catch (_) {
       text = text.replace(/[\uD83C-\uDBFF\uDC00-\uDFFF]+/g, ' ');
     }
-    // Natural spoken Bengali units & symbols
     text = text
       .replace(/৳\s*([\d,০-৯.]+)/g, '$1 টাকা')
       .replace(/([\d,০-৯.]+)\s*%/g, '$1 শতাংশ')
@@ -198,7 +241,6 @@
         chunks.push(s);
         continue;
       }
-      // Split overly long sentence on commas/semicolons
       const subParts = s.split(/(?<=[,;—])\s+/);
       let cur = '';
       for (const part of subParts) {
@@ -227,33 +269,86 @@
     }));
   }
 
-  async function speakBengali(text) {
-    if (!('speechSynthesis' in global) || typeof global.SpeechSynthesisUtterance !== 'function') {
-      global.AppShell?.toast('এই ব্রাউজারে অডিও পড়া (TTS) সমর্থিত নয়', 'error');
-      return false;
+  async function runNativeChunkSequence(chunks, startIndex, voiceEntry, prefs, token) {
+    for (let i = startIndex; i < chunks.length; i += 1) {
+      if (token !== speechQueueToken) return;
+      pendingResumeIndex = i;
+      await global.NativeBridge.speak({
+        text: chunks[i],
+        lang: voiceEntry?.lang || 'bn-BD',
+        rate: prefs.rate || 0.94,
+        pitch: 1.0,
+        volume: 1.0,
+        voice: Number.isInteger(voiceEntry?.nativeIndex) && voiceEntry.nativeIndex >= 0 ? voiceEntry.nativeIndex : undefined,
+        queueStrategy: 0
+      });
+      if (token !== speechQueueToken) return;
+      if (i + 1 < chunks.length) {
+        await new Promise(resolve => {
+          speechPauseTimer = global.setTimeout(() => {
+            speechPauseTimer = null;
+            resolve();
+          }, 120);
+        });
+      }
     }
+    if (token === speechQueueToken) {
+      speechIsActive = false;
+      speechIsPaused = false;
+      pendingChunksForResume = [];
+      updateSpeakingIndicator();
+    }
+  }
+
+  async function speakBengali(text) {
     const cleanText = formatForNaturalSpeech(text);
     if (!cleanText) return false;
 
-    const wasBusy = global.speechSynthesis.speaking || global.speechSynthesis.pending;
-    stopSpeaking();
+    const nativeMode = isNativeTtsAvailable();
+    if (!nativeMode && (!('speechSynthesis' in global) || typeof global.SpeechSynthesisUtterance !== 'function')) {
+      global.AppShell?.toast('এই ব্রাউজারে অডিও পড়া (TTS) সমর্থিত নয়', 'error');
+      return false;
+    }
+
+    const wasBusy = !nativeMode && (global.speechSynthesis.speaking || global.speechSynthesis.pending);
+    await stopSpeaking();
     const token = ++speechQueueToken;
 
     const ranked = await getRankedBengaliVoicesAsync(800);
     if (token !== speechQueueToken) return false;
 
     const bnVoice = ranked.length ? ranked[0].voice : null;
-    if (!bnVoice && !warnedNoBengaliVoice) {
+    if (!bnVoice && !warnedNoBengaliVoice && !nativeMode) {
       warnedNoBengaliVoice = true;
       global.AppShell?.toast('উন্নত প্রাকৃতিক বাংলা ভয়েসের জন্য Microsoft Edge বা Android Chrome-এ বাংলা ভয়েস প্যাক চালু করুন', 'info');
     }
 
     const prefs = global.Storage?.getVoicePrefs?.() || { rate: 0.94 };
     const chunks = splitSpeechChunks(cleanText, 150);
-    currentVoiceLabel = bnVoice ? bnVoice.name.replace(/^Microsoft\s+/i, '').replace(/\s*-\s*Bengali.*$/i, '').slice(0, 32) : 'ডিফল্ট ভয়েস';
+    currentVoiceLabel = bnVoice
+      ? bnVoice.name.replace(/^Microsoft\s+/i, '').replace(/\s*-\s*Bengali.*$/i, '').slice(0, 32)
+      : 'বাংলা ভয়েস';
     speechIsActive = true;
     speechIsPaused = false;
+    pendingChunksForResume = chunks;
+    pendingResumeIndex = 0;
+    pendingVoiceEntry = bnVoice;
     updateSpeakingIndicator();
+
+    if (nativeMode) {
+      try {
+        await runNativeChunkSequence(chunks, 0, bnVoice, prefs, token);
+        return true;
+      } catch (err) {
+        if (token === speechQueueToken) {
+          speechIsActive = false;
+          speechIsPaused = false;
+          updateSpeakingIndicator();
+          global.AppShell?.toast('বাংলা ভয়েস প্যাক পাওয়া যায়নি—সেটিংস থেকে ইনস্টল করুন', 'error');
+        }
+        return false;
+      }
+    }
 
     const speakNext = (index) => {
       if (token !== speechQueueToken || index >= chunks.length) {
@@ -268,7 +363,7 @@
       utterance.rate = prefs.rate || 0.94;
       utterance.pitch = 1.0;
       utterance.volume = 1.0;
-      if (bnVoice) utterance.voice = bnVoice;
+      if (bnVoice?.rawVoice) utterance.voice = bnVoice.rawVoice;
       utterance.onend = () => {
         if (token !== speechQueueToken) return;
         if (index + 1 >= chunks.length) {
@@ -278,7 +373,6 @@
           updateSpeakingIndicator();
           return;
         }
-        // Natural 150ms breath pause between clauses
         speechPauseTimer = global.setTimeout(() => {
           speechPauseTimer = null;
           speakNext(index + 1);
@@ -312,25 +406,50 @@
     return true;
   }
 
-  function pauseSpeaking() {
-    if (!('speechSynthesis' in global) || !speechIsActive) return;
-    if (global.speechSynthesis.speaking && !global.speechSynthesis.paused) {
+  async function pauseSpeaking() {
+    if (!speechIsActive) return;
+    if (isNativeTtsAvailable()) {
+      speechQueueToken += 1;
+      if (speechPauseTimer) {
+        global.clearTimeout(speechPauseTimer);
+        speechPauseTimer = null;
+      }
+      await global.NativeBridge.stopSpeak();
+      speechIsPaused = true;
+      updateSpeakingIndicator();
+      return;
+    }
+    if ('speechSynthesis' in global && global.speechSynthesis.speaking && !global.speechSynthesis.paused) {
       global.speechSynthesis.pause();
       speechIsPaused = true;
       updateSpeakingIndicator();
     }
   }
 
-  function resumeSpeaking() {
-    if (!('speechSynthesis' in global) || !speechIsActive) return;
-    if (global.speechSynthesis.paused || speechIsPaused) {
+  async function resumeSpeaking() {
+    if (!speechIsActive || !speechIsPaused) return;
+    if (isNativeTtsAvailable()) {
+      const token = ++speechQueueToken;
+      speechIsPaused = false;
+      updateSpeakingIndicator();
+      const prefs = global.Storage?.getVoicePrefs?.() || { rate: 0.94 };
+      try {
+        await runNativeChunkSequence(pendingChunksForResume, pendingResumeIndex, pendingVoiceEntry, prefs, token);
+      } catch (_) {
+        speechIsActive = false;
+        speechIsPaused = false;
+        updateSpeakingIndicator();
+      }
+      return;
+    }
+    if ('speechSynthesis' in global && global.speechSynthesis.paused) {
       global.speechSynthesis.resume();
       speechIsPaused = false;
       updateSpeakingIndicator();
     }
   }
 
-  function stopSpeaking() {
+  async function stopSpeaking() {
     speechQueueToken += 1;
     if (speechStartTimer) {
       global.clearTimeout(speechStartTimer);
@@ -340,13 +459,75 @@
       global.clearTimeout(speechPauseTimer);
       speechPauseTimer = null;
     }
+    if (isNativeTtsAvailable()) {
+      await global.NativeBridge.stopSpeak();
+    }
     if ('speechSynthesis' in global) {
       global.speechSynthesis.cancel();
     }
     activeUtterance = null;
     speechIsActive = false;
     speechIsPaused = false;
+    pendingChunksForResume = [];
+    pendingResumeIndex = 0;
     updateSpeakingIndicator();
+  }
+
+  /* ========================================================================
+     UNIFIED ONE-SHOT SPEECH HELPER (FOR EXPENSES VOICE ENTRY ETC.)
+     ======================================================================== */
+  async function listenOnce({ lang = 'bn-BD', onPartial, onFinal, onError, onStatus } = {}) {
+    if (global.NativeBridge?.isNative?.() && global.NativeBridge?.getPlugin?.('SpeechRecognition')) {
+      onStatus?.('মাইক্রোফোন চালু হচ্ছে…');
+      const res = await global.NativeBridge.startSpeechRecognition({
+        lang,
+        onPartial,
+        onFinal,
+        onState: state => {
+          if (state === 'started') onStatus?.('শুনছি… বাংলায় বলুন');
+        },
+        onError: (code, msg) => onError?.(msg || code)
+      });
+      if (res.supported) return res;
+    }
+
+    const SR = global.SpeechRecognition || global.webkitSpeechRecognition;
+    if (!SR) {
+      onError?.('এই ব্রাউজারে ভয়েস এন্ট্রি সমর্থিত নয়');
+      return { supported: false };
+    }
+    const rec = new SR();
+    rec.lang = lang;
+    rec.interimResults = true;
+    rec.continuous = false;
+    let done = false;
+    rec.onstart = () => onStatus?.('শুনছি… বাংলায় বলুন');
+    rec.onresult = event => {
+      let text = '';
+      for (let i = 0; i < event.results.length; i += 1) {
+        text += event.results[i][0]?.transcript || '';
+      }
+      if (text.trim()) onPartial?.(text.trim());
+      if (event.results[event.results.length - 1]?.isFinal && text.trim() && !done) {
+        done = true;
+        onFinal?.(text.trim());
+      }
+    };
+    rec.onerror = event => {
+      const code = event?.error || '';
+      if (lang === 'bn-BD' && (code === 'language-not-supported' || code === 'service-not-allowed' || code === 'network' || code === 'no-speech')) {
+        listenOnce({ lang: 'bn-IN', onPartial, onFinal, onError, onStatus });
+        return;
+      }
+      onError?.(code || 'মাইক্রোফোন সমস্যা');
+    };
+    try {
+      rec.start();
+      return { supported: true, started: true };
+    } catch (err) {
+      onError?.(err?.message || 'মাইক্রোফোন চালু করা যায়নি');
+      return { supported: true, started: false };
+    }
   }
 
   /* ========================================================================
@@ -437,7 +618,7 @@
   }
 
   /* ========================================================================
-     VOICE PAGE INITIALIZER (HARDENED STT + MEDIARECORDER FALLBACK + SYNC)
+     VOICE PAGE INITIALIZER (NATIVE APK + HARDENED WEB STT + MEDIARECORDER)
      ======================================================================== */
   function initVoicePage() {
     const chipsWrap = document.getElementById('voiceChips');
@@ -453,6 +634,7 @@
 
     const { el, clearNode } = global.Security;
     let activeRecognition = null;
+    let nativeListening = false;
     let listeningTimeout = null;
     let finalHandled = false;
     let mediaRecorder = null;
@@ -461,7 +643,6 @@
     let recordStopTimeout = null;
     let conversation = readConversation();
 
-    // Show non-PII profile sync bar (never shows name, NID, phone, or email)
     if (syncBar) {
       const tags = global.Storage?.getAiFarmContextTags?.() || [];
       if (tags.length) {
@@ -487,7 +668,15 @@
       }
     }
 
-    function stopListening() {
+    async function stopListening() {
+      if (nativeListening) {
+        nativeListening = false;
+        setListening(false);
+        const lastText = await global.NativeBridge.stopSpeechRecognition();
+        if (lastText && !input.value.trim()) input.value = lastText;
+        if (input.value.trim()) handleAsk();
+        return;
+      }
       if (!activeRecognition) return;
       try {
         activeRecognition.stop();
@@ -496,9 +685,10 @@
       }
     }
 
-    function showFallbackRecorder() {
+    function showFallbackRecorder(highlight = false) {
       if (fallbackRecBtn && typeof global.MediaRecorder === 'function' && navigator.mediaDevices?.getUserMedia) {
         fallbackRecBtn.hidden = false;
+        if (highlight) fallbackRecBtn.focus();
       }
     }
 
@@ -719,7 +909,6 @@
 
     restoreConversation();
 
-    // URL query pre-fill (?q=...) from Loans eligibility card or other modules
     const initialQuery = new URLSearchParams(global.location.search).get('q');
     if (initialQuery && initialQuery.trim()) {
       const sanitizedQuery = initialQuery.replace(/[\u0000-\u001F\u007F]/g, ' ').trim().slice(0, 800);
@@ -757,7 +946,6 @@
       }
     });
 
-    // Helper: probe mic permission cleanly before SpeechRecognition.start()
     async function probeMicrophonePermission() {
       if (!navigator.mediaDevices?.getUserMedia) return true;
       try {
@@ -821,37 +1009,44 @@
         rec.onerror = event => {
           if (activeRecognition !== rec) return;
           const code = event?.error || '';
-          // Auto-retry ONCE with bn-IN when bn-BD fails with language/service error
-          if (allowFallback && lang === 'bn-BD' && (code === 'language-not-supported' || code === 'service-not-allowed')) {
+          if (allowFallback && lang === 'bn-BD' && (code === 'language-not-supported' || code === 'service-not-allowed' || code === 'network' || code === 'no-speech')) {
             setListening(false);
             activeRecognition = null;
-            if (statusEl) statusEl.textContent = 'bn-BD পাওয়া যায়নি—bn-IN দিয়ে চেষ্টা করছি…';
+            if (statusEl) statusEl.textContent = 'bn-IN দিয়ে বাংলা ভয়েস চেষ্টা করছি…';
             startRecognition('bn-IN', false);
+            return;
+          }
+          setListening(false);
+          activeRecognition = null;
+          if ((code === 'network' || code === 'service-not-allowed' || code === 'language-not-supported') &&
+            typeof global.MediaRecorder === 'function' && navigator.mediaDevices?.getUserMedia) {
+            showFallbackRecorder(true);
+            if (statusEl) statusEl.textContent = 'সরাসরি বাংলা AI ভয়েস রেকর্ডার চালু হচ্ছে—বলুন…';
+            startVoiceRecorderFallback();
             return;
           }
           const messages = {
             'not-allowed': 'মাইক্রোফোনের অনুমতি বন্ধ। ব্রাউজারের address bar থেকে Microphone "Allow" করুন।',
-            'service-not-allowed': 'ভয়েস সেবা ব্লক করা হয়েছে। বিকল্প ভয়েস রেকর্ড বোতাম ব্যবহার করুন বা লিখে প্রশ্ন করুন।',
+            'service-not-allowed': 'ভয়েস সেবা ব্লক করা হয়েছে। নিচের "বাংলা ভয়েস রেকর্ড করুন (AI)" বোতাম ব্যবহার করুন।',
             'audio-capture': 'মাইক্রোফোন পাওয়া যায়নি। সংযুক্ত মাইক্রোফোন ও system permission পরীক্ষা করুন।',
-            'no-speech': 'কোনো কথা শোনা যায়নি—মাইক্রোফোনের কাছে থেকে আবার বলুন।',
-            'network': 'ভয়েস শনাক্তকরণে নেটওয়ার্ক সমস্যা হয়েছে। ইন্টারনেট চালু রেখে আবার চেষ্টা করুন অথবা বিকল্প রেকর্ড বোতাম ব্যবহার করুন।',
-            'language-not-supported': 'এই ব্রাউজারে বাংলা ভয়েস শনাক্তকরণ সমর্থিত নয়। Chrome/Edge হালনাগাদ করুন বা বিকল্প রেকর্ড ব্যবহার করুন।',
+            'no-speech': 'বাংলা কথা শনাক্ত হয়নি—নিচের "বাংলা ভয়েস রেকর্ড করুন (AI)" বোতামে চাপ দিয়ে বলুন।',
+            'network': 'ভয়েস শনাক্তকরণে নেটওয়ার্ক সমস্যা হয়েছে। নিচের "বাংলা ভয়েস রেকর্ড করুন (AI)" বোতাম ব্যবহার করুন।',
+            'language-not-supported': 'এই ব্রাউজারে সরাসরি বাংলা STT নেই—নিচের "বাংলা ভয়েস রেকর্ড করুন (AI)" বোতাম ব্যবহার করুন।',
             'aborted': 'শোনা বন্ধ হয়েছে।'
           };
-          if (code === 'network' || code === 'service-not-allowed' || code === 'language-not-supported') {
-            showFallbackRecorder();
-          }
-          if (statusEl) statusEl.textContent = messages[code] || `ভয়েস সমস্যা (${code || 'unknown'})—আবার চেষ্টা করুন বা লিখে প্রশ্ন করুন।`;
+          if (code === 'no-speech') showFallbackRecorder(true);
+          if (statusEl) statusEl.textContent = messages[code] || `ভয়েস সমস্যা (${code || 'unknown'})—নিচের "বাংলা ভয়েস রেকর্ড করুন (AI)" বোতাম ব্যবহার করুন।`;
           if (code !== 'aborted') global.AppShell?.toast(statusEl?.textContent || 'ভয়েস শনাক্ত করা যায়নি', 'error');
-          setListening(false);
-          activeRecognition = null;
         };
         rec.onend = () => {
           if (activeRecognition !== rec) return;
           setListening(false);
           activeRecognition = null;
-          if (statusEl && statusEl.textContent.startsWith('শুনছি')) {
-            statusEl.textContent = 'কথা শোনা শেষ—আবার ট্যাপ করে বলুন';
+          if (!finalHandled && !input.value.trim()) {
+            showFallbackRecorder(false);
+            if (statusEl && statusEl.textContent.startsWith('শুনছি')) {
+              statusEl.textContent = 'বাংলা কথা শনাক্ত হয়নি—নিচের "বাংলা ভয়েস রেকর্ড করুন (AI)" চেষ্টা করুন';
+            }
           } else if (statusEl?.textContent === 'শোনা বন্ধ করা হচ্ছে…') {
             statusEl.textContent = 'শোনা বন্ধ হয়েছে';
           }
@@ -884,41 +1079,92 @@
     if (micBtn) {
       micBtn.setAttribute('aria-pressed', 'false');
       micBtn.addEventListener('click', async () => {
-        stopSpeaking();
-        if (activeRecognition) {
+        await stopSpeaking();
+        if (activeRecognition || nativeListening) {
           if (statusEl) statusEl.textContent = 'শোনা বন্ধ করা হচ্ছে…';
-          stopListening();
+          await stopListening();
           return;
         }
 
-        // Step 1: Secure context check
-        const isLocal = /^(localhost|127\.0\.0\.1|\[\:\:1\])$/.test(global.location.hostname);
-        if (!global.isSecureContext && !isLocal) {
-          const msg = 'মাইক্রোফোন ব্যবহার করতে নিরাপদ সংযোগ (https:// বা localhost) প্রয়োজন।';
-          if (statusEl) statusEl.textContent = msg;
-          global.AppShell?.toast(msg, 'error');
+        const lang = global.Storage.getLang() === 'en' ? 'en-US' : 'bn-BD';
+
+        // Native APK SpeechRecognition path
+        if (global.NativeBridge?.isNative?.() && global.NativeBridge?.getPlugin?.('SpeechRecognition')) {
+          if (statusEl) statusEl.textContent = 'মাইক্রোফোন চালু হচ্ছে…';
+          nativeListening = true;
+          setListening(true);
+          const nativeRes = await global.NativeBridge.startSpeechRecognition({
+            lang,
+            onPartial: text => {
+              input.value = text;
+            },
+            onFinal: text => {
+              nativeListening = false;
+              setListening(false);
+              if (text) input.value = text;
+              if (input.value.trim()) {
+                if (statusEl) statusEl.textContent = 'আপনার কথা শোনা হয়েছে';
+                handleAsk();
+              } else if (statusEl) {
+                statusEl.textContent = 'ট্যাপ করে কথা বলা শুরু করুন';
+              }
+            },
+            onState: (state) => {
+              if (state === 'started' && statusEl) {
+                statusEl.textContent = lang.startsWith('bn') ? 'শুনছি… স্পষ্ট বাংলায় বলুন' : 'শুনছি… ইংরেজিতে বলুন';
+              } else if (state === 'stopped') {
+                nativeListening = false;
+                setListening(false);
+                if (statusEl && statusEl.textContent.startsWith('শুনছি')) {
+                  statusEl.textContent = 'কথা শোনা শেষ—আবার ট্যাপ করে বলুন';
+                }
+              }
+            },
+            onError: (_code, message) => {
+              nativeListening = false;
+              setListening(false);
+              if (typeof global.MediaRecorder === 'function' && navigator.mediaDevices?.getUserMedia &&
+                !/permission|not-allowed/i.test(String(_code || ''))) {
+                showFallbackRecorder(true);
+                if (statusEl) statusEl.textContent = 'সরাসরি বাংলা AI ভয়েস রেকর্ডার চালু হচ্ছে—বলুন…';
+                startVoiceRecorderFallback();
+                return;
+              }
+              const friendly = message && /[^\x00-\x7F]/.test(message)
+                ? message
+                : 'ভয়েস শনাক্ত করা যায়নি। অ্যাপ সেটিংস থেকে Microphone অনুমতি নিশ্চিত করুন বা নিচের রেকর্ড বোতাম ব্যবহার করুন।';
+              if (statusEl) statusEl.textContent = friendly;
+              global.AppShell?.toast(friendly, 'error');
+              showFallbackRecorder();
+            }
+          });
+          if (!nativeRes.started) {
+            nativeListening = false;
+            setListening(false);
+          }
           return;
         }
 
-        // Step 2: Check SpeechRecognition availability
+        // PC Web SpeechRecognition path
+        if (global.location.protocol === 'file:') {
+          if (statusEl) statusEl.textContent = 'ফাইল (file://) থেকে ব্রাউজার মাইক্রোফোন ব্লক করতে পারে—http://127.0.0.1:3000 দিয়ে খুলুন অথবা নিচের "বাংলা ভয়েস রেকর্ড করুন (AI)" চেষ্টা করুন।';
+          showFallbackRecorder(true);
+        }
+
         const SR = global.SpeechRecognition || global.webkitSpeechRecognition;
         if (!SR) {
-          if (statusEl) statusEl.textContent = 'এই ব্রাউজারে লাইভ ভয়েস শনাক্তকরণ নেই। নিচের বিকল্প রেকর্ড বোতাম ব্যবহার করুন বা লিখে প্রশ্ন করুন।';
-          showFallbackRecorder();
+          if (statusEl) statusEl.textContent = 'এই ব্রাউজারে লাইভ ভয়েস শনাক্তকরণ নেই। নিচের "বাংলা ভয়েস রেকর্ড করুন (AI)" বোতাম ব্যবহার করুন।';
+          showFallbackRecorder(true);
           return;
         }
 
-        // Step 3: Explicit mic permission probe
         const allowed = await probeMicrophonePermission();
         if (!allowed) return;
 
-        // Step 4: Start with bn-BD (auto-falls back to bn-IN once if needed)
-        const lang = global.Storage.getLang() === 'en' ? 'en-US' : 'bn-BD';
         startRecognition(lang, lang === 'bn-BD');
       });
     }
 
-    // Step 5: Graceful MediaRecorder Fallback (up to 15 seconds)
     function cleanupRecorder() {
       if (recordTimer) { global.clearInterval(recordTimer); recordTimer = null; }
       if (recordStopTimeout) { global.clearTimeout(recordStopTimeout); recordStopTimeout = null; }
@@ -931,42 +1177,61 @@
         fallbackRecBtn.classList.remove('recording');
         clearNode(fallbackRecBtn);
         fallbackRecBtn.appendChild(el('i', { className: 'fa-solid fa-circle-dot', 'aria-hidden': 'true' }));
-        fallbackRecBtn.appendChild(document.createTextNode(' ভয়েস মেসেজ রেকর্ড করুন (বিকল্প)'));
+        fallbackRecBtn.appendChild(document.createTextNode(' বাংলা ভয়েস রেকর্ড করুন (AI)'));
       }
     }
 
-    fallbackRecBtn?.addEventListener('click', async () => {
-      stopSpeaking();
+    async function startVoiceRecorderFallback() {
+      await stopSpeaking();
       if (mediaRecorder && mediaRecorder.state === 'recording') {
         mediaRecorder.stop();
         return;
       }
       if (!navigator.mediaDevices?.getUserMedia || typeof global.MediaRecorder !== 'function') {
-        global.AppShell?.toast('এই ব্রাউজারে অডিও রেকর্ড করা যায় না', 'error');
+        const msg = global.location.protocol === 'file:'
+          ? 'ফাইল (file://) মোডে ব্রাউজার মাইক্রোফোন ব্লক করে—http://127.0.0.1:3000 বা Android APK ব্যবহার করুন।'
+          : 'এই ব্রাউজারে অডিও রেকর্ড করা যায় না।';
+        if (statusEl) statusEl.textContent = msg;
+        global.AppShell?.toast(msg, 'error');
+        return;
+      }
+      if (global.AgriAI && !global.AgriAI.hasConsent()) {
+        const msg = 'বাংলা AI ভয়েস ব্যবহার করতে আগে সেটিংসে AI সম্মতি দিন।';
+        if (statusEl) statusEl.textContent = msg;
+        global.AppShell?.toast(msg, 'error');
         return;
       }
       try {
         mediaRecordStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        const mimeType = global.MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm'
-          : global.MediaRecorder.isTypeSupported('audio/mp4') ? 'audio/mp4' : '';
+        const mimeType = global.MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus'
+          : global.MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm'
+            : global.MediaRecorder.isTypeSupported('audio/mp4') ? 'audio/mp4' : '';
+        const recOptions = { audioBitsPerSecond: 24000, ...(mimeType ? { mimeType } : {}) };
         const chunks = [];
-        mediaRecorder = mimeType ? new global.MediaRecorder(mediaRecordStream, { mimeType }) : new global.MediaRecorder(mediaRecordStream);
+        try {
+          mediaRecorder = new global.MediaRecorder(mediaRecordStream, recOptions);
+        } catch (_) {
+          mediaRecorder = mimeType ? new global.MediaRecorder(mediaRecordStream, { mimeType }) : new global.MediaRecorder(mediaRecordStream);
+        }
         const actualMime = mediaRecorder.mimeType || mimeType || 'audio/webm';
 
         let secsLeft = 15;
-        fallbackRecBtn.classList.add('recording');
-        const renderRecBtn = () => {
-          clearNode(fallbackRecBtn);
-          fallbackRecBtn.appendChild(el('i', { className: 'fa-solid fa-stop', 'aria-hidden': 'true' }));
-          fallbackRecBtn.appendChild(document.createTextNode(` থামান (${secsLeft.toLocaleString('bn-BD')} সে.)`));
-        };
-        renderRecBtn();
-        if (statusEl) statusEl.textContent = 'ভয়েস মেসেজ রেকর্ড হচ্ছে… কথা শেষে "থামান" চাপুন';
+        if (fallbackRecBtn) {
+          fallbackRecBtn.hidden = false;
+          fallbackRecBtn.classList.add('recording');
+          const renderRecBtn = () => {
+            clearNode(fallbackRecBtn);
+            fallbackRecBtn.appendChild(el('i', { className: 'fa-solid fa-stop', 'aria-hidden': 'true' }));
+            fallbackRecBtn.appendChild(document.createTextNode(` থামান (${secsLeft.toLocaleString('bn-BD')} সে.)`));
+          };
+          renderRecBtn();
+          recordTimer = global.setInterval(() => {
+            secsLeft -= 1;
+            if (secsLeft >= 0) renderRecBtn();
+          }, 1000);
+        }
+        if (statusEl) statusEl.textContent = 'বাংলা ভয়েস রেকর্ড হচ্ছে… কথা শেষে "থামান" চাপুন';
 
-        recordTimer = global.setInterval(() => {
-          secsLeft -= 1;
-          if (secsLeft >= 0) renderRecBtn();
-        }, 1000);
         recordStopTimeout = global.setTimeout(() => {
           if (mediaRecorder && mediaRecorder.state === 'recording') mediaRecorder.stop();
         }, 15000);
@@ -981,7 +1246,7 @@
             if (statusEl) statusEl.textContent = 'রেকর্ডিং খুব ছোট—আবার চেষ্টা করুন।';
             return;
           }
-          if (statusEl) statusEl.textContent = 'রেকর্ড করা অডিও AI-তে পাঠানো হচ্ছে…';
+          if (statusEl) statusEl.textContent = 'রেকর্ড করা বাংলা অডিও AI-তে পাঠানো হচ্ছে…';
           try {
             const base64 = await new Promise((resolve, reject) => {
               const reader = new FileReader();
@@ -993,15 +1258,45 @@
               reader.onerror = () => reject(new Error('অডিও পড়া যায়নি'));
               reader.readAsDataURL(blob);
             });
-            const answer = await global.AgriAI.transcribeAndAnswerAudio(base64, actualMime, buildSystemInstruction());
-            const cleanLines = parseAnswerLines(answer);
+            const rawAudioResp = await global.AgriAI.transcribeAndAnswerAudio(base64, actualMime, buildSystemInstruction());
+            let parsedTranscript = '';
+            let answer = String(rawAudioResp || '');
+            try {
+              const parsed = JSON.parse(answer.replace(/^```(?:json)?\s*|\s*```$/gi, ''));
+              if (parsed && typeof parsed.answer === 'string' && parsed.answer.trim()) {
+                parsedTranscript = String(parsed.transcript || '').trim();
+                answer = parsed.answer.trim();
+              }
+            } catch (_) { /* use raw text if non-JSON */ }
+
             resultEl.closest('.voicebox')?.classList.add('chat-mode');
             document.body.classList.add('voice-chat-active');
             document.querySelector('.app')?.classList.add('voice-chat-active');
-            renderReply('ভয়েস মেসেজের উত্তর', cleanLines.length ? cleanLines : [answer], 'AgriCare AI · অডিও', answer, null, true, []);
+            if (parsedTranscript) {
+              resultEl.appendChild(el('article', { className: 'chat-message user' }, [
+                el('span', { className: 'chat-sender', text: 'আপনি (ভয়েস)' }),
+                el('p', { className: 'chat-user-text', text: parsedTranscript })
+              ]));
+              conversation.push({ role: 'user', text: parsedTranscript.slice(0, 4000) });
+            }
+            const cleanLines = parseAnswerLines(answer);
+            const finalLines = cleanLines.length ? cleanLines : [answer];
+            renderReply('আপনার কৃষি প্রশ্নের উত্তর', finalLines, 'AgriCare AI · বাংলা অডিও', finalLines.join(' '), null, true, []);
+            conversation.push({
+              role: 'model',
+              text: answer.slice(0, 4000),
+              title: 'আপনার কৃষি প্রশ্নের উত্তর',
+              category: 'AgriCare AI · বাংলা অডিও',
+              sources: []
+            });
+            conversation = conversation.slice(-MAX_STORED_MESSAGES);
+            writeConversation(conversation);
             if (statusEl) statusEl.textContent = 'ভয়েস মেসেজের উত্তর প্রস্তুত';
-          } catch (_) {
-            const msg = 'এই মুহূর্তে সরাসরি অডিও বার্তা সার্ভারে সমর্থিত নয়। Chrome বা Edge-এ লাইভ মাইক্রোফোন অথবা লিখে প্রশ্ন করুন।';
+          } catch (audioErr) {
+            const rawMsg = String(audioErr?.message || '');
+            const msg = rawMsg
+              ? `ভয়েস AI সমস্যা: ${rawMsg.slice(0, 180)}`
+              : 'এই মুহূর্তে সরাসরি অডিও বার্তা সার্ভারে সমর্থিত নয়। লিখে প্রশ্ন করুন।';
             if (statusEl) statusEl.textContent = msg;
             global.AppShell?.toast(msg, 'error');
           }
@@ -1011,7 +1306,9 @@
         cleanupRecorder();
         global.AppShell?.toast('অডিও রেকর্ডের জন্য মাইক্রোফোনের অনুমতি দিন', 'error');
       }
-    });
+    }
+
+    fallbackRecBtn?.addEventListener('click', startVoiceRecorderFallback);
   }
 
   global.VoiceModule = {
@@ -1023,6 +1320,7 @@
     pauseSpeaking,
     resumeSpeaking,
     stopSpeaking,
+    listenOnce,
     matchVoiceQuery,
     initVoicePage
   };

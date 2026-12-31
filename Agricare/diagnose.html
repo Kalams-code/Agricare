@@ -2,9 +2,9 @@
 <html lang="bn">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#064e3b">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co https://generativelanguage.googleapis.com; object-src 'none'; base-uri 'self';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; img-src 'self' data: blob: https://localhost http://localhost; connect-src 'self' https://*.supabase.co data: blob:; object-src 'none'; base-uri 'self';">
   <title>রোগ ও পোকা শনাক্তকরণ | AgriCare</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -39,12 +39,12 @@
         <section id="tabScannerPanel">
           <div class="panel">
             <h3><i class="fa-solid fa-camera" aria-hidden="true"></i> পাতার ছবি তুলুন বা আপলোড করুন</h3>
-            <div class="upload-box">
+            <div class="upload-box" id="imageUploadBox" role="button" tabindex="0" aria-haspopup="dialog" aria-label="ছবি তুলতে বা নির্বাচন করতে ট্যাপ করুন">
               <i class="fa-solid fa-cloud-arrow-up upload-icon" aria-hidden="true"></i>
               <p style="font-size:13px;font-weight:700;color:var(--ink);">পাতা বা আক্রান্ত অংশের ছবি দিন</p>
-              <p style="font-size:11px;color:var(--muted);">সর্বোচ্চ ৫ MB (JPEG, PNG, WebP) · EXIF/GPS স্বয়ংক্রিয়ভাবে মুছে যাবে</p>
-              <p style="font-size:11px;color:var(--muted);">সম্মতি দিলে ছবিটি AgriCare shared AI service হয়ে Google AI-তে বিশ্লেষণের জন্য পাঠানো হবে।</p>
-              <input id="pestImage" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" aria-label="পাতার ছবি নির্বাচন করুন">
+              <p style="font-size:11px;color:var(--muted);">সর্বোচ্চ ৫ MB (JPEG, PNG, WebP)</p>
+              <input id="pestCameraImage" type="file" accept="image/*" capture="environment" aria-label="ক্যামেরা দিয়ে ছবি তুলুন" hidden>
+              <input id="pestImage" type="file" accept="image/jpeg,image/png,image/webp" aria-label="গ্যালারি থেকে ছবি নির্বাচন করুন" hidden>
             </div>
 
             <div class="scanner-stage" id="scannerStage" hidden>
@@ -63,7 +63,12 @@
                 <option value="টমেটো">টমেটো</option>
                 <option value="মরিচ">মরিচ</option>
                 <option value="বেগুন">বেগুন</option>
+                <option value="other">অন্যান্য ফসল</option>
               </select>
+            </div>
+            <div class="field" id="otherCropField" style="margin-top:10px;" hidden>
+              <label for="otherCropName">ফসলের নাম লিখুন</label>
+              <input id="otherCropName" type="text" maxlength="60" placeholder="যেমন: পেঁয়াজ, ভুট্টা বা পাট">
             </div>
 
             <button class="primary-btn" type="button" id="analyzePestBtn">
@@ -78,8 +83,6 @@
         <section id="tabEilPanel" hidden>
           <div class="panel">
             <h3><i class="fa-solid fa-bug-slash" aria-hidden="true"></i> AI মাঠ পর্যবেক্ষণ</h3>
-            <p class="muted" style="font-size:12.5px;margin-bottom:12px;">পোকার নাম, ফসলের পর্যায় ও গুনতি দিয়ে AI-এর কাছ থেকে পরিস্থিতিভিত্তিক পর্যবেক্ষণ নিন।</p>
-            <p class="muted" style="font-size:11.5px;margin-bottom:12px;">যাচাইকৃত স্থানীয় EIL/ETL সীমা যুক্ত নেই—এটি স্প্রে প্রয়োজন কি না নির্ধারণ করে না। AI ব্যবহার করতে <a href="settings.html">সেটিংসে</a> shared AI service-এর সম্মতি দিন।</p>
 
             <div class="field">
               <label for="eilPest">পোকার নাম নির্বাচন করুন</label>
@@ -130,10 +133,14 @@
   </div>
 
   <script src="js/security.js"></script>
+  <script src="js/native-bridge.js"></script>
   <script src="js/storage.js"></script>
   <script src="js/data.js"></script>
   <script src="js/ai-client.js"></script>
   <script src="js/voice.js"></script>
+  <script src="js/vendor/html2canvas.min.js"></script>
+  <script src="js/vendor/jspdf.umd.min.js"></script>
+  <script src="js/pdf-export.js"></script>
   <script src="js/app-shell.js"></script>
   <script src="js/page-diagnose.js"></script>
 </body>

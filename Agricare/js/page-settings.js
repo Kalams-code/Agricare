@@ -6,16 +6,15 @@
     const languageSelect = document.getElementById('settingsLanguage');
     const sunlightToggle = document.getElementById('settingsSunlightToggle');
     const aiConsentInput = document.getElementById('agricareAiConsent');
-    const aiStatus = document.getElementById('agricareAiSettingsStatus');
     const consentStatus = document.getElementById('privacyConsentStatus');
     const revokeConsentButton = document.getElementById('revokeConsentBtn');
-    const syncButton = document.getElementById('settingsSyncNowBtn');
     const wipeButton = document.getElementById('wipeAllDataBtn');
     const dataStatus = document.getElementById('settingsDataStatus');
     const voiceSelect = document.getElementById('voiceSelect');
     const voiceRateButtons = [...document.querySelectorAll('[data-voice-rate]')];
     const testVoiceBtn = document.getElementById('testVoiceBtn');
     const stopTestVoiceBtn = document.getElementById('stopTestVoiceBtn');
+    const installVoicePackBtn = document.getElementById('installVoicePackBtn');
     const voiceStatusEl = document.getElementById('voiceSettingsStatus');
 
     async function populateVoiceSelector() {
@@ -36,15 +35,29 @@
       } else {
         voiceSelect.value = '';
       }
+      const hasExplicitNativeBn = ranked.some(r => !r.isFallbackPreset);
+      if (installVoicePackBtn) {
+        installVoicePackBtn.hidden = !(global.NativeBridge?.isNative?.() && !hasExplicitNativeBn);
+      }
       if (voiceStatusEl) {
         if (!ranked.length) {
           voiceStatusEl.textContent = 'এই ডিভাইসে আলাদা বাংলা ভয়েস পাওয়া যায়নি। প্রাকৃতিক বাংলা ভয়েসের জন্য Microsoft Edge বা Android Chrome ব্যবহার করুন।';
+        } else if (global.NativeBridge?.isNative?.() && !hasExplicitNativeBn) {
+          voiceStatusEl.textContent = 'ডিফল্ট বাংলা (bn-BD / bn-IN) অপশন সক্রিয় আছে। আরও স্পষ্ট কণ্ঠের জন্য "বাংলা ভয়েস প্যাক ইনস্টল করুন" চাপুন।';
         } else {
           const top = ranked[0].voice;
           voiceStatusEl.textContent = `${ranked.length.toLocaleString('bn-BD')}টি বাংলা ভয়েস পাওয়া গেছে · সেরা: ${top.name}`;
         }
       }
     }
+
+    installVoicePackBtn?.addEventListener('click', async () => {
+      try {
+        await global.NativeBridge?.openTtsInstall?.();
+      } catch (err) {
+        global.AppShell?.toast(err?.message || 'ভয়েস ইনস্টল পাতা খোলা যায়নি', 'error');
+      }
+    });
 
     function syncVoiceRateUI() {
       const prefs = global.Storage.getVoicePrefs();
@@ -97,13 +110,7 @@
 
     function refreshAiSettings() {
       if (!global.AgriAI) return;
-      const ready = global.AgriAI.hasConsent();
       if (aiConsentInput) aiConsentInput.checked = global.AgriAI.hasConsent();
-      if (aiStatus) {
-        aiStatus.textContent = ready
-          ? 'AI সম্মতি সংরক্ষিত · shared service deploy/configure থাকলে ব্যবহার করা যাবে'
-          : 'বন্ধ · AI চালু করতে shared AI service-এ ডেটা পাঠানোর সম্মতি দিন';
-      }
     }
 
     function refreshConsentStatus() {
@@ -156,20 +163,6 @@
         global.Storage.clearConsent();
         refreshConsentStatus();
         global.AppShell?.showConsentModalIfNeeded();
-      });
-    }
-
-    if (syncButton) {
-      syncButton.addEventListener('click', async () => {
-        syncButton.disabled = true;
-        try {
-          await global.AgriAuth.flushSync();
-          global.AppShell?.toast('ক্লাউড sync সম্পন্ন হয়েছে', 'success');
-        } catch (error) {
-          global.AppShell?.toast(error.message || 'ক্লাউড sync করা যায়নি', 'error');
-        } finally {
-          syncButton.disabled = false;
-        }
       });
     }
 

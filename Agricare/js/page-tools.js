@@ -511,11 +511,27 @@
 
     let riskMap = null;
     let riskMarker = null;
-    let riskWatchId = null;
+    let baseTileLayer = null;
+    let labelTileLayer = null;
+    let roadTileLayer = null;
+    let zoneOverlayLayer = null;
+    let radarTileLayer = null;
+    let riverMarkersLayer = null;
+    let regionalWeatherLayer = null;
+    let lastForecastData = null;
+    let radarFrames = [];
+    let radarHost = 'https://tilecache.rainviewer.com';
+    let radarFrameIdx = 0;
+    let radarAnimTimer = null;
+    let radarPlaying = true;
+    let currentMapMode = 'radar';
+    let currentWindyOverlay = 'rain';
     let selectedLoc = null;
+    let gpsOverride = null;
     let lastRain3Day = 0;
     let lastFloodRisk = 'safe';
     let leafletPromise = null;
+    let cachedRivers = [];
 
     function loadLeaflet() {
       if (global.L) return Promise.resolve();
@@ -551,7 +567,8 @@
     }
 
     async function renderForecastCommandTab() {
-      const district = global.Storage.getProfile().district || 'সিলেট';
+      const profile = global.Storage.getProfile();
+      const district = gpsOverride?.districtLabel || profile.district || 'সিলেট';
       const heroBanner = document.getElementById('weatherHeroBanner');
       const heroTemp = document.getElementById('weatherCurrentTemperature');
       const heroFeels = document.getElementById('weatherFeelsLike');
@@ -562,6 +579,14 @@
       const statWind = document.getElementById('statWind');
       const statRain = document.getElementById('statRainProb');
       const statMinMax = document.getElementById('statMinMax');
+      const statDewPoint = document.getElementById('statDewPoint');
+      const statWindGust = document.getElementById('statWindGust');
+      const statSoilMoisture = document.getElementById('statSoilMoisture');
+      const statEt0 = document.getElementById('statEt0');
+      const statUvIndex = document.getElementById('statUvIndex');
+      const statSunTimes = document.getElementById('statSunTimes');
+      const precautionsList = document.getElementById('agriPrecautionsList');
+      const precautionsSpeakBtn = document.getElementById('agriPrecautionsSpeakBtn');
       const speakHeroBtn = document.getElementById('weatherHeroSpeakBtn');
       const sprayCard = document.getElementById('sprayWindowCard');
       const hourlyStrip = document.getElementById('hourlyForecastStrip');
@@ -572,7 +597,8 @@
       const { el, clearNode } = global.Security;
 
       try {
-        const { data } = await global.WeatherModule.fetchDistrictWeather(district);
+        const { data } = await global.WeatherModule.fetchDistrictWeather(district, gpsOverride);
+        lastForecastData = data;
         const cur = data.current || {};
         const daily = data.daily || {};
         const hourly = data.hourly || {};
@@ -594,6 +620,42 @@
         if (statWind) statWind.textContent = `${Math.round(cur.wind_speed_10m ?? 0).toLocaleString('bn-BD')} কিমি/ঘ.`;
         if (statRain) statRain.textContent = `${todayRain.toLocaleString('bn-BD')}%`;
         if (statMinMax) statMinMax.textContent = `${todayHigh.toLocaleString('bn-BD')}° / ${todayLow.toLocaleString('bn-BD')}°`;
+
+        // Agronomic Telemetry Grid
+        if (statDewPoint) statDewPoint.textContent = Number.isFinite(Number(cur.dew_point_2m)) ? `${Math.round(cur.dew_point_2m).toLocaleString('bn-BD')}°C` : '—';
+        if (statWindGust) statWindGust.textContent = Number.isFinite(Number(cur.wind_gusts_10m)) ? `${Math.round(cur.wind_gusts_10m).toLocaleString('bn-BD')} কিমি/ঘ.` : '—';
+        const soilVal = Number(hourly.soil_moisture_0_to_1cm?.[0]);
+        if (statSoilMoisture) statSoilMoisture.textContent = Number.isFinite(soilVal) ? `${Math.round(soilVal * 100).toLocaleString('bn-BD')}%` : '—';
+        const et0Val = Number(daily.et0_fao_evapotranspiration?.[0]);
+        if (statEt0) statEt0.textContent = Number.isFinite(et0Val) ? `${et0Val.toLocaleString('bn-BD', { maximumFractionDigits: 1 })} মিমি` : '—';
+        const uvVal = Number(daily.uv_index_max?.[0] ?? hourly.uv_index?.[0]);
+        if (statUvIndex) statUvIndex.textContent = Number.isFinite(uvVal) ? uvVal.toLocaleString('bn-BD', { maximumFractionDigits: 1 }) : '—';
+        if (statSunTimes) {
+          const sr = daily.sunrise?.[0] ? new Date(daily.sunrise[0]).toLocaleTimeString('bn-BD', { hour: '2-digit', minute: '2-digit' }) : '';
+          const ss = daily.sunset?.[0] ? new Date(daily.sunset[0]).toLocaleTimeString('bn-BD', { hour: '2-digit', minute: '2-digit' }) : '';
+          statSunTimes.textContent = sr && ss ? `${sr} / ${ss}` : '—';
+        }
+
+        // Crop-Specific Optimal Agri Precautions
+        if (precautionsList) {
+          const { cards, speakText } = global.WeatherModule.evaluateAgriPrecautions(data, profile);
+          clearNode(precautionsList);
+          cards.forEach(card => {
+            precautionsList.appendChild(el('div', { className: `alert ${card.level}`, style: 'margin-bottom:8px;' }, [
+              el('i', { className: `fa-solid ${card.icon}`, 'aria-hidden': 'true' }),
+              el('div', { className: 'alert-body' }, [
+                el('div', { style: 'display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:3px;' }, [
+                  el('strong', { text: card.title }),
+                  el('span', { className: `tag ${card.level === 'danger' ? 'danger' : card.level === 'warning' ? 'warning' : card.level === 'info' ? 'info' : ''}`, text: card.badge })
+                ]),
+                el('p', { style: 'font-size:12.5px;margin:0;', text: card.body })
+              ])
+            ]));
+          });
+          if (precautionsSpeakBtn) {
+            precautionsSpeakBtn.onclick = () => global.VoiceModule?.speakBengali(speakText);
+          }
+        }
 
         if (speakHeroBtn) {
           speakHeroBtn.onclick = () => global.VoiceModule?.speakBengali(alertObj.speak);
@@ -626,6 +688,22 @@
               el('small', { text: `${Math.round(hourly.precipitation_probability[i] || 0).toLocaleString('bn-BD')}%` })
             ]));
           }
+        }
+
+        // 7-Day Summary Strip
+        const sumWrap = document.getElementById('weather7DaySummary');
+        if (sumWrap && Array.isArray(daily.time) && daily.time.length) {
+          const totalRain7d = (daily.precipitation_sum || []).reduce((s, v) => s + (Number(v) || 0), 0);
+          const max7d = Math.max(...(daily.temperature_2m_max || [todayHigh]).map(Number));
+          const min7d = Math.min(...(daily.temperature_2m_min || [todayLow]).map(Number));
+          const maxEt0 = Math.max(...(daily.et0_fao_evapotranspiration || [0]).map(Number));
+          const rEl = document.getElementById('sum7dRain');
+          const tEl = document.getElementById('sum7dTempRange');
+          const eEl = document.getElementById('sum7dEt0');
+          if (rEl) rEl.textContent = `${totalRain7d.toLocaleString('bn-BD', { maximumFractionDigits: 1 })} মিমি`;
+          if (tEl) tEl.textContent = `${Math.round(min7d).toLocaleString('bn-BD')}° – ${Math.round(max7d).toLocaleString('bn-BD')}°C`;
+          if (eEl) eEl.textContent = `${maxEt0.toLocaleString('bn-BD', { maximumFractionDigits: 1 })} মিমি/দিন`;
+          sumWrap.hidden = false;
         }
 
         // 7-Day List with range bar & farming tip tag
@@ -736,6 +814,301 @@
       summary.textContent = `${riverStr} · আগামী ৩ দিনের বৃষ্টি: ${rain3Day.toLocaleString('bn-BD', { maximumFractionDigits: 1 })} মিমি`;
     }
 
+    function renderDischargeSparkline(dailyDischarge) {
+      const wrap = document.getElementById('floodDischargeSparkline');
+      if (!wrap) return;
+      const { el, clearNode } = global.Security;
+      clearNode(wrap);
+      const arr = Array.isArray(dailyDischarge?.river_discharge) ? dailyDischarge.river_discharge.slice(0, 7).map(Number) : [];
+      const times = Array.isArray(dailyDischarge?.time) ? dailyDischarge.time.slice(0, 7) : [];
+      const validNums = arr.filter(Number.isFinite);
+      if (!validNums.length) return;
+
+      const minVal = Math.min(...validNums);
+      const maxVal = Math.max(...validNums);
+      const baseline = Math.max(0, minVal * 0.94);
+      const span = Math.max(1, maxVal - baseline);
+      const pctDelta = validNums[0] > 0
+        ? (((validNums[validNums.length - 1] - validNums[0]) / validNums[0]) * 100)
+        : 0;
+      const deltaLabel = Math.abs(pctDelta) < 2
+        ? 'প্রবাহ প্রায় স্থির'
+        : pctDelta > 0
+          ? `৭ দিনে +${pctDelta.toFixed(1)}% বাড়তে পারে`
+          : `৭ দিনে ${pctDelta.toFixed(1)}% কমতে পারে`;
+
+      wrap.appendChild(el('div', { style: 'display:flex;justify-content:space-between;align-items:center;gap:6px;margin:8px 0 6px;flex-wrap:wrap;' }, [
+        el('span', { style: 'font-size:11px;font-weight:700;color:var(--ink-secondary);', text: 'আগামী ৭ দিনের নদীর পানি প্রবাহ (m³/s · GloFAS):' }),
+        el('span', { className: `tag ${pctDelta > 15 ? 'warning' : 'info'}`, text: deltaLabel })
+      ]));
+      const bars = el('div', { className: 'flood-spark-bars' });
+      arr.forEach((val, idx) => {
+        const safeVal = Number.isFinite(val) ? val : baseline;
+        const pct = maxVal === minVal ? 55 : Math.max(22, Math.min(100, Math.round(((safeVal - baseline) / span) * 100)));
+        const dayLbl = times[idx] ? new Date(`${times[idx]}T12:00:00Z`).toLocaleDateString('bn-BD', { weekday: 'short' }) : `${(idx + 1).toLocaleString('bn-BD')}`;
+        const barColor = pctDelta > 20 && idx >= 4 ? 'linear-gradient(180deg, #f59e0b, #d97706)' : 'linear-gradient(180deg, #0284c7, #0369a1)';
+        bars.appendChild(el('div', { className: 'flood-spark-col' }, [
+          el('small', { className: 'flood-spark-val', text: safeVal >= 100 ? Math.round(safeVal).toLocaleString('bn-BD') : safeVal.toFixed(1) }),
+          el('div', { className: 'flood-spark-track' }, [
+            el('div', { className: 'flood-spark-bar', style: `height:${pct}%;background:${barColor};`, title: `${Math.round(safeVal)} m³/s` })
+          ]),
+          el('span', { text: dayLbl })
+        ]));
+      });
+      wrap.appendChild(bars);
+    }
+
+    function renderZoneOverlaysOnMap() {
+      if (!riskMap || !global.L || !zoneOverlayLayer || !selectedLoc) return;
+      zoneOverlayLayer.clearLayers();
+      const { latitude, longitude, name } = selectedLoc;
+
+      if (currentMapMode === 'satellite') {
+        // 10 km and 25 km agricultural monitoring radius rings
+        global.L.circle([latitude, longitude], {
+          radius: 10000,
+          color: '#34d399',
+          weight: 2,
+          dashArray: '6 4',
+          fillColor: '#10b981',
+          fillOpacity: 0.08
+        }).bindTooltip('১০ কিমি ফসল ও খামার এলাকা', { sticky: true }).addTo(zoneOverlayLayer);
+        global.L.circle([latitude, longitude], {
+          radius: 25000,
+          color: '#facc15',
+          weight: 1.5,
+          dashArray: '4 4',
+          fillOpacity: 0
+        }).bindTooltip('২৫ কিমি আবহাওয়া ও নদী অববাহিকা', { sticky: true }).addTo(zoneOverlayLayer);
+      } else {
+        // Live weather status zone circle so map is rich even when dry
+        const cur = lastForecastData?.current || {};
+        const temp = Number.isFinite(Number(cur.temperature_2m)) ? `${Math.round(cur.temperature_2m).toLocaleString('bn-BD')}°C` : '—';
+        const hum = Number.isFinite(Number(cur.relative_humidity_2m)) ? `${Math.round(cur.relative_humidity_2m).toLocaleString('bn-BD')}%` : '—';
+        const descText = Number.isFinite(Number(cur.weather_code)) ? global.WeatherModule.weatherDescription(cur.weather_code).text : 'আবহাওয়া পর্যবেক্ষণ';
+        const zoneColor = lastFloodRisk === 'danger' ? '#dc2626' : lastFloodRisk === 'warning' ? '#f59e0b' : '#0284c7';
+        global.L.circle([latitude, longitude], {
+          radius: 18000,
+          color: zoneColor,
+          weight: 2,
+          fillColor: zoneColor,
+          fillOpacity: 0.12
+        }).bindPopup(`${name}<br>${descText} · তাপমাত্রা ${temp} · আর্দ্রতা ${hum}`).addTo(zoneOverlayLayer);
+      }
+    }
+
+    function renderRiverMarkersOnMap(stations) {
+      if (!riskMap || !global.L || !riverMarkersLayer) return;
+      riverMarkersLayer.clearLayers();
+      stations.forEach(st => {
+        const color = st.status === 'flood' || st.status === 'severe'
+          ? '#dc2626'
+          : st.status === 'warning'
+            ? '#f59e0b'
+            : '#059669';
+        const marker = global.L.circleMarker([st.lat, st.lon], {
+          radius: 8,
+          color: '#ffffff',
+          weight: 2.5,
+          fillColor: color,
+          fillOpacity: 0.95
+        });
+        const metricLine = st.waterLevel !== null
+          ? `পানির স্তর: ${st.waterLevel} mMSL${st.dangerLevel ? ` (বিপদসীমা: ${st.dangerLevel} m)` : ''}`
+          : st.discharge !== null
+            ? `নদীর প্রবাহ: ${st.discharge.toLocaleString('bn-BD')} m³/s${st.basinRain3d !== null ? ` · ৩ দিনের বৃষ্টি: ${st.basinRain3d} মিমি` : ''}`
+            : `বিপদসীমা রেফারেন্স: ${st.dangerLevel || '—'} m`;
+        const popupEl = global.Security.el('div', { style: 'font-size:12px;line-height:1.45;' }, [
+          global.Security.el('strong', { text: `${st.name}${st.river ? ` (${st.river})` : ''}` }),
+          global.Security.el('div', { text: metricLine })
+        ]);
+        marker.bindTooltip(`${st.name}`, { direction: 'top', offset: [0, -6] });
+        marker.bindPopup(popupEl);
+        riverMarkersLayer.addLayer(marker);
+      });
+    }
+
+    function updateMapHud() {
+      const hudEl = document.getElementById('mapLiveHud');
+      if (!hudEl || !selectedLoc) return;
+      const { el, clearNode } = global.Security;
+      clearNode(hudEl);
+
+      const cur = lastForecastData?.current || {};
+      const tempTxt = Number.isFinite(Number(cur.temperature_2m))
+        ? `${Math.round(cur.temperature_2m).toLocaleString('bn-BD')}°C`
+        : '—';
+      const condTxt = Number.isFinite(Number(cur.weather_code))
+        ? global.WeatherModule.weatherDescription(cur.weather_code).text
+        : 'আবহাওয়া';
+      const rainProb = Number(lastForecastData?.daily?.precipitation_probability_max?.[0] ?? 0);
+
+      hudEl.appendChild(el('span', { className: 'map-hud-chip' }, [
+        el('i', { className: 'fa-solid fa-temperature-half', 'aria-hidden': 'true' }),
+        ` ${selectedLoc.name.split(',')[0]}: ${tempTxt} · ${condTxt}`
+      ]));
+
+      const nearest = global.WeatherModule?.getNearestRivers?.(cachedRivers, selectedLoc.latitude, selectedLoc.longitude, 1)?.[0];
+      if (nearest) {
+        const stTxt = nearest.status === 'flood' || nearest.status === 'severe'
+          ? 'বিপদসীমা!'
+          : nearest.status === 'warning'
+            ? 'পানি বাড়ছে'
+            : 'স্বাভাবিক';
+        const chipCls = nearest.status === 'flood' || nearest.status === 'severe' || nearest.status === 'warning'
+          ? 'map-hud-chip is-warn'
+          : 'map-hud-chip is-info';
+        hudEl.appendChild(el('span', { className: chipCls }, [
+          el('i', { className: 'fa-solid fa-water', 'aria-hidden': 'true' }),
+          ` ${nearest.name}: ${stTxt}`
+        ]));
+      }
+
+      const radarNote = currentMapMode === 'satellite'
+        ? 'স্যটেলাইট + ১০/২৫ কিমি খামার বলয়'
+        : lastRain3Day >= 5 || rainProb >= 40
+          ? `বৃষ্টি সম্ভাবনা ${rainProb.toLocaleString('bn-BD')}%`
+          : 'মেঘমুক্ত শুষ্ক আকাশ';
+      hudEl.appendChild(el('span', { className: 'map-hud-chip is-info' }, [
+        el('i', { className: `fa-solid ${currentMapMode === 'satellite' ? 'fa-satellite' : 'fa-cloud-rain'}`, 'aria-hidden': 'true' }),
+        ` ${radarNote}`
+      ]));
+
+      hudEl.hidden = false;
+    }
+
+    async function renderRegionalWeatherPins() {
+      if (!riskMap || !global.L || !regionalWeatherLayer || !global.WeatherModule?.fetchRegionalWeatherPins) return;
+      try {
+        const hubs = await global.WeatherModule.fetchRegionalWeatherPins();
+        regionalWeatherLayer.clearLayers();
+        hubs.forEach(hub => {
+          const isRainy = hub.rainProb >= 40;
+          const safeIcon = /^fa-[a-z0-9-]+$/i.test(hub.desc?.icon || '') ? hub.desc.icon : 'fa-cloud-sun';
+          const icon = global.L.divIcon({
+            className: 'map-weather-pill-wrap',
+            html: `<div class="map-weather-pill${isRainy ? ' is-rain' : ''}"><i class="fa-solid ${safeIcon}" aria-hidden="true"></i><span>${global.Security.escapeHtml(hub.name)} ${hub.temp.toLocaleString('bn-BD')}°</span></div>`,
+            iconSize: null
+          });
+          const marker = global.L.marker([hub.lat, hub.lon], { icon, keyboard: false });
+          const popupEl = global.Security.el('div', { style: 'font-size:12px;line-height:1.5;' }, [
+            global.Security.el('strong', { text: `${hub.name} — ${hub.desc.text}` }),
+            global.Security.el('div', { text: `তাপমাত্রা: ${hub.temp.toLocaleString('bn-BD')}°C · বৃষ্টির সম্ভাবনা: ${hub.rainProb.toLocaleString('bn-BD')}%` }),
+            hub.humidity !== null ? global.Security.el('div', { text: `আর্দ্রতা: ${hub.humidity.toLocaleString('bn-BD')}%${hub.wind !== null ? ` · বাতাস: ${hub.wind.toLocaleString('bn-BD')} কিমি/ঘ.` : ''}` }) : null
+          ]);
+          marker.bindPopup(popupEl);
+          regionalWeatherLayer.addLayer(marker);
+        });
+      } catch (_) {
+        // Keep river and zone layers active even if batched regional pins fail offline.
+      }
+    }
+
+    async function loadAndRenderRivers(forceRefresh = false) {
+      const listEl = document.getElementById('liveRiversList');
+      const metaEl = document.getElementById('liveRiversMeta');
+      if (!listEl || !metaEl || !selectedLoc) return;
+      const { el, clearNode } = global.Security;
+      metaEl.textContent = `${selectedLoc.name}-এর কাছাকাছি নদী ও হাওর স্টেশন লোড হচ্ছে…`;
+
+      try {
+        const { stations, fromCache, fetchedAt, sourceType } = await global.WeatherModule.fetchBangladeshRivers(
+          forceRefresh,
+          selectedLoc.latitude,
+          selectedLoc.longitude
+        );
+        cachedRivers = stations;
+        const nearest = global.WeatherModule.getNearestRivers(stations, selectedLoc.latitude, selectedLoc.longitude, 6);
+        clearNode(listEl);
+
+        if (!nearest.length) {
+          metaEl.textContent = 'নিকটবর্তী নদী স্টেশন পাওয়া যায়নি।';
+          return;
+        }
+
+        const timeLabel = new Date(fetchedAt).toLocaleTimeString('bn-BD', { hour: '2-digit', minute: '2-digit' });
+        const sourceName = sourceType === 'bwdb' ? 'BWDB / FFWC' : 'Open-Meteo GloFAS ও বেসিন বৃষ্টি';
+        metaEl.textContent = `সূত্র: ${sourceName} · ${fromCache ? 'ক্যাশ' : 'লাইভ'} (${timeLabel}) · দূরত্ব অনুযায়ী`;
+
+        nearest.forEach(st => {
+          const isDanger = st.status === 'flood' || st.status === 'severe';
+          const isWarn = st.status === 'warning';
+          const statusCls = isDanger ? 'danger' : isWarn ? 'warning' : '';
+          const statusLabel = st.status === 'severe'
+            ? 'তীব্র বন্যা'
+            : st.status === 'flood'
+              ? 'বিপদসীমা / ঢলের চাপ'
+              : st.status === 'warning'
+                ? 'পানি বাড়ছে'
+                : 'স্বাভাবিক';
+
+          let primaryMetric = 'প্রবাহ: —';
+          let secondaryMetric = st.dangerLevel ? `BWDB বিপদসীমা: ${st.dangerLevel.toLocaleString('bn-BD')} মি.` : '';
+          let trendTxt = '— স্থির';
+          let marginText = '';
+
+          if (st.waterLevel !== null) {
+            primaryMetric = `স্তর: ${st.waterLevel.toLocaleString('bn-BD')} ${st.unit}`;
+            if (st.change24h !== null) {
+              trendTxt = st.change24h > 0
+                ? `↑ +${st.change24h.toLocaleString('bn-BD')} মি. বাড়ছে`
+                : st.change24h < 0
+                  ? `↓ ${st.change24h.toLocaleString('bn-BD')} মি. কমছে`
+                  : '— স্থির';
+            }
+            if (st.dangerLevel !== null) {
+              const diff = Number((st.dangerLevel - st.waterLevel).toFixed(2));
+              marginText = diff >= 0
+                ? `বিপদসীমার ${diff.toLocaleString('bn-BD')} মি. নিচে`
+                : `বিপদসীমার ${Math.abs(diff).toLocaleString('bn-BD')} মি. উপরে!`;
+            }
+          } else if (st.discharge !== null) {
+            primaryMetric = `নদীর প্রবাহ: ${st.discharge.toLocaleString('bn-BD')} m³/s`;
+            if (st.basinRain3d !== null) {
+              secondaryMetric = `৩ দিনের অববাহিকা বৃষ্টি: ${st.basinRain3d.toLocaleString('bn-BD')} মিমি`;
+            }
+            if (st.dischargeTrendPct !== null) {
+              trendTxt = st.dischargeTrendPct > 1.5
+                ? `↑ +${st.dischargeTrendPct.toLocaleString('bn-BD')}% বাড়ছে`
+                : st.dischargeTrendPct < -1.5
+                  ? `↓ ${st.dischargeTrendPct.toLocaleString('bn-BD')}% কমছে`
+                  : '— স্থির প্রবাহ';
+            }
+            if (st.meanDischarge > 0) {
+              const ratioPct = Math.round(((st.discharge - st.meanDischarge) / st.meanDischarge) * 100);
+              marginText = Math.abs(ratioPct) < 5
+                ? 'স্বাভাবিক মৌসুমি প্রবাহের কাছাকাছি'
+                : ratioPct > 0
+                  ? `৭ দিনের গড়ের চেয়ে ${ratioPct.toLocaleString('bn-BD')}% বেশি প্রবাহ`
+                  : `৭ দিনের গড়ের চেয়ে ${Math.abs(ratioPct).toLocaleString('bn-BD')}% কম প্রবাহ`;
+            }
+          }
+
+          listEl.appendChild(el('div', { className: `river-station-card${isDanger ? ' is-danger' : isWarn ? ' is-warning' : ''}` }, [
+            el('div', { style: 'display:flex;justify-content:space-between;align-items:flex-start;gap:8px;' }, [
+              el('div', { style: 'min-width:0;' }, [
+                el('strong', { style: 'font-size:13.5px;color:var(--green-dark);display:block;', text: `${st.name}${st.river ? ` — ${st.river}` : ''}` }),
+                el('span', { style: 'font-size:11px;color:var(--muted);', text: `${st.district ? `${st.district} · ` : ''}${Math.round(st.distanceKm).toLocaleString('bn-BD')} কিমি দূরে` })
+              ]),
+              el('span', { className: `tag ${statusCls}`, text: statusLabel })
+            ]),
+            el('div', { className: 'river-station-metrics' }, [
+              el('span', { text: primaryMetric }),
+              secondaryMetric ? el('span', { text: secondaryMetric }) : null,
+              el('span', { className: (st.change24h > 0 || st.dischargeTrendPct > 1.5) ? 'trend-up' : (st.change24h < 0 || st.dischargeTrendPct < -1.5) ? 'trend-down' : 'trend-flat', text: trendTxt })
+            ]),
+            marginText ? el('p', { style: `font-size:11.5px;font-weight:700;margin:4px 0 0;color:${isDanger ? 'var(--red-dark)' : isWarn ? 'var(--orange-dark)' : 'var(--green-dark)'};`, text: marginText }) : null
+          ]));
+        });
+
+        renderRiverMarkersOnMap(stations);
+        renderZoneOverlaysOnMap();
+        updateMapHud();
+      } catch (_) {
+        metaEl.textContent = 'নদী স্টেশন ডেটা লোড করা যায়নি—উপরের GloFAS নদীর প্রবাহ মিটার দেখুন।';
+      }
+    }
+
     async function loadFloodCommandData() {
       if (!selectedLoc) return;
       const status = document.getElementById('riskWeatherStatus');
@@ -749,14 +1122,15 @@
         const rainParams = new URLSearchParams({
           latitude: String(selectedLoc.latitude),
           longitude: String(selectedLoc.longitude),
-          current: 'temperature_2m,weather_code',
+          current: 'temperature_2m,weather_code,relative_humidity_2m,wind_speed_10m',
           daily: 'precipitation_sum,precipitation_probability_max',
           forecast_days: '3',
           timezone: 'Asia/Dhaka'
         });
 
         const [weatherRes, floodRes] = await Promise.allSettled([
-          fetch(`https://api.open-meteo.com/v1/forecast?${rainParams}`).then(r => r.json()),
+          global.NativeBridge.httpGet(`https://api.open-meteo.com/v1/forecast?${rainParams}`, { Accept: 'application/json' }, 9500)
+            .then(r => (typeof r.data === 'object' && r.data ? r.data : JSON.parse(r.text))),
           global.WeatherModule.fetchFloodDischarge(selectedLoc.latitude, selectedLoc.longitude)
         ]);
 
@@ -765,9 +1139,12 @@
         }
 
         const data = weatherRes.value;
+        lastForecastData = data;
         const rainTotal = (data.daily?.precipitation_sum || []).reduce((s, v) => s + (Number(v) || 0), 0);
         lastRain3Day = rainTotal;
         const rainChance = Math.max(...(data.daily?.precipitation_probability_max || [0]).map(Number));
+        renderZoneOverlaysOnMap();
+        updateMapHud();
 
         let curDischarge = NaN;
         let meanDischarge = NaN;
@@ -775,6 +1152,7 @@
           const d = floodRes.value.daily;
           curDischarge = Number(d.river_discharge_max?.[0] ?? d.river_discharge?.[0]);
           meanDischarge = Number(d.river_discharge_mean?.[0] ?? curDischarge);
+          renderDischargeSparkline(d);
         }
 
         document.getElementById('riskTemperature').textContent = `${Math.round(data.current.temperature_2m).toLocaleString('bn-BD')}°C`;
@@ -793,12 +1171,98 @@
             : 'আগামী ৩ দিনে বন্যা বা ভারী বৃষ্টির সংকেত কম; মাঠের কাজ স্বাভাবিক রাখা যাবে।';
 
         details.hidden = false;
-        status.textContent = `${selectedLoc.name} · Open-Meteo ও GloFAS লাইভ`;
+        status.textContent = selectedLoc.name;
         updateHaorMeter();
       } catch (_) {
         status.textContent = 'ইন্টারনেট সংযোগ না থাকায় এই স্থানের আবহাওয়া ও নদীর প্রবাহ আনা যায়নি।';
         updateHaorMeter();
       }
+    }
+
+    function showRadarFrame(idx) {
+      if (!riskMap || !global.L || !radarFrames.length) return;
+      const frame = radarFrames[idx];
+      if (!frame) return;
+      const tileUrl = `${radarHost}${frame.path}/256/{z}/{x}/{y}/2/1_1.png`;
+      if (radarTileLayer) {
+        radarTileLayer.setUrl(tileUrl);
+      } else {
+        radarTileLayer = global.L.tileLayer(tileUrl, { opacity: 0.62, maxZoom: 18 }).addTo(riskMap);
+      }
+      const timeLabel = document.getElementById('radarTimeLabel');
+      if (timeLabel && frame.time) {
+        const dt = new Date(frame.time * 1000).toLocaleTimeString('bn-BD', { hour: '2-digit', minute: '2-digit' });
+        timeLabel.textContent = `বৃষ্টি রাডার সময়: ${dt}`;
+      }
+    }
+
+    function startRadarAnimation() {
+      if (radarAnimTimer) global.clearInterval(radarAnimTimer);
+      if (!radarFrames.length || !radarPlaying || currentMapMode !== 'radar') return;
+      radarAnimTimer = global.setInterval(() => {
+        radarFrameIdx = (radarFrameIdx + 1) % radarFrames.length;
+        showRadarFrame(radarFrameIdx);
+      }, 900);
+    }
+
+    async function loadRadarFrames() {
+      try {
+        const res = await global.WeatherModule.fetchRainViewerFrames();
+        radarHost = res.host;
+        radarFrames = res.frames;
+        if (radarFrames.length) {
+          radarFrameIdx = radarFrames.length - 1;
+          if (currentMapMode === 'radar') {
+            showRadarFrame(radarFrameIdx);
+            startRadarAnimation();
+          }
+        }
+      } catch (_) {
+        const timeLabel = document.getElementById('radarTimeLabel');
+        if (timeLabel) timeLabel.textContent = 'বৃষ্টি রাডার পাওয়া যায়নি (নদী মার্কার দেখুন)';
+      }
+    }
+
+    function applyBaseTileLayer(mode) {
+      if (!riskMap || !global.L) return;
+      if (baseTileLayer) riskMap.removeLayer(baseTileLayer);
+      if (labelTileLayer) {
+        riskMap.removeLayer(labelTileLayer);
+        labelTileLayer = null;
+      }
+      if (roadTileLayer) {
+        riskMap.removeLayer(roadTileLayer);
+        roadTileLayer = null;
+      }
+      if (mode === 'satellite') {
+        baseTileLayer = global.L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+          maxZoom: 18,
+          attribution: 'Tiles &copy; Esri'
+        }).addTo(riskMap);
+        roadTileLayer = global.L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', {
+          maxZoom: 18,
+          opacity: 0.72
+        }).addTo(riskMap);
+        labelTileLayer = global.L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
+          maxZoom: 18
+        }).addTo(riskMap);
+        if (radarTileLayer) {
+          riskMap.removeLayer(radarTileLayer);
+          radarTileLayer = null;
+        }
+      } else {
+        // Esri World Street Map loads cleanly without API key or file:// 403 blocks
+        baseTileLayer = global.L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+          maxZoom: 18,
+          attribution: 'Tiles &copy; Esri'
+        }).addTo(riskMap);
+        if (radarFrames.length) {
+          showRadarFrame(radarFrameIdx);
+          startRadarAnimation();
+        }
+      }
+      renderZoneOverlaysOnMap();
+      updateMapHud();
     }
 
     async function initMap() {
@@ -817,48 +1281,110 @@
       if (!selectedLoc) selectedLoc = { ...place, name: `${dist}, বাংলাদেশ` };
 
       loadFloodCommandData();
+      loadAndRenderRivers(false);
       try {
         await loadLeaflet();
         const mapEl = document.getElementById('riskMap');
         if (!riskMap && mapEl) {
-          riskMap = global.L.map(mapEl, { scrollWheelZoom: true, maxZoom: 18 }).setView([selectedLoc.latitude, selectedLoc.longitude], 12);
-          global.L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-            maxZoom: 18,
-            attribution: 'Tiles &copy; Esri'
-          }).addTo(riskMap);
+          riskMap = global.L.map(mapEl, { scrollWheelZoom: true, maxZoom: 18 }).setView([selectedLoc.latitude, selectedLoc.longitude], 8);
+          zoneOverlayLayer = global.L.layerGroup().addTo(riskMap);
+          riverMarkersLayer = global.L.layerGroup().addTo(riskMap);
+          regionalWeatherLayer = global.L.layerGroup().addTo(riskMap);
           riskMarker = global.L.marker([selectedLoc.latitude, selectedLoc.longitude]).addTo(riskMap).bindPopup(selectedLoc.name);
+          // Plot all 16 real Bangladesh river stations right away before async updates complete
+          if (!cachedRivers.length && Array.isArray(global.WeatherModule?.BD_RIVER_STATIONS)) {
+            cachedRivers = global.WeatherModule.BD_RIVER_STATIONS.map(st => ({
+              ...st,
+              waterLevel: null,
+              discharge: null,
+              basinRain3d: null,
+              status: 'normal'
+            }));
+          }
+          if (cachedRivers.length) renderRiverMarkersOnMap(cachedRivers);
+          renderZoneOverlaysOnMap();
+          renderRegionalWeatherPins();
+          loadRadarFrames();
+          updateMapHud();
         } else if (riskMap) {
           requestAnimationFrame(() => riskMap.invalidateSize());
         }
+        setMapMode(currentMapMode);
       } catch (_) {
         const mapEl = document.getElementById('riskMap');
         if (mapEl) mapEl.textContent = 'মানচিত্র লোড করা যায়নি। জেলা নির্বাচন করে পূর্বাভাস দেখুন।';
       }
     }
 
+    function updateWindyFrame() {
+      const frame = document.getElementById('riskWindyFrame');
+      if (!frame || !selectedLoc) return;
+      const params = new URLSearchParams({
+        type: 'map', location: 'coordinates', zoom: '7', overlay: currentWindyOverlay, product: 'ecmwf',
+        level: 'surface', lat: String(selectedLoc.latitude), lon: String(selectedLoc.longitude), message: 'true'
+      });
+      frame.src = `https://embed.windy.com/embed.html?${params}`;
+    }
+
     function setMapMode(mode) {
+      currentMapMode = mode;
       document.querySelectorAll('[data-risk-map-mode]').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.riskMapMode === mode);
       });
       const mapEl = document.getElementById('riskMap');
       const frame = document.getElementById('riskWindyFrame');
-      if (mode === 'satellite') {
-        if (frame) frame.hidden = true;
-        if (mapEl) mapEl.hidden = false;
-        requestAnimationFrame(() => riskMap?.invalidateSize());
-      } else if (frame && selectedLoc) {
+      const radarBar = document.getElementById('radarControlsBar');
+      const windyBar = document.getElementById('windyOverlayBar');
+      const legendBar = document.getElementById('mapLegendBar');
+
+      if (mode === 'windy') {
+        if (radarAnimTimer) global.clearInterval(radarAnimTimer);
         if (mapEl) mapEl.hidden = true;
-        const params = new URLSearchParams({
-          type: 'map', location: 'coordinates', zoom: '7', overlay: 'clouds', product: 'ecmwf',
-          level: 'surface', lat: String(selectedLoc.latitude), lon: String(selectedLoc.longitude), message: 'true'
-        });
-        frame.src = `https://embed.windy.com/embed.html?${params}`;
-        frame.hidden = false;
+        if (radarBar) radarBar.hidden = true;
+        if (legendBar) legendBar.hidden = true;
+        if (windyBar) windyBar.hidden = false;
+        if (frame) {
+          updateWindyFrame();
+          frame.hidden = false;
+        }
+        updateMapHud();
+        return;
       }
+
+      if (frame) frame.hidden = true;
+      if (windyBar) windyBar.hidden = true;
+      if (legendBar) legendBar.hidden = false;
+      if (mapEl) mapEl.hidden = false;
+      if (radarBar) radarBar.hidden = mode !== 'radar';
+      applyBaseTileLayer(mode);
+      requestAnimationFrame(() => riskMap?.invalidateSize());
     }
 
     document.querySelectorAll('[data-risk-map-mode]').forEach(btn => {
       btn.addEventListener('click', () => setMapMode(btn.dataset.riskMapMode));
+    });
+
+    document.querySelectorAll('[data-windy-overlay]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentWindyOverlay = btn.dataset.windyOverlay || 'rain';
+        document.querySelectorAll('[data-windy-overlay]').forEach(b => b.classList.toggle('active', b === btn));
+        updateWindyFrame();
+      });
+    });
+
+    const radarPlayBtn = document.getElementById('radarPlayBtn');
+    radarPlayBtn?.addEventListener('click', () => {
+      radarPlaying = !radarPlaying;
+      const { el, clearNode } = global.Security;
+      clearNode(radarPlayBtn);
+      radarPlayBtn.appendChild(el('i', { className: `fa-solid ${radarPlaying ? 'fa-pause' : 'fa-play'}`, 'aria-hidden': 'true' }));
+      radarPlayBtn.appendChild(document.createTextNode(radarPlaying ? ' বিরতি' : ' চালু'));
+      if (radarPlaying) startRadarAnimation();
+      else if (radarAnimTimer) global.clearInterval(radarAnimTimer);
+    });
+
+    document.getElementById('refreshRiversBtn')?.addEventListener('click', () => {
+      loadAndRenderRivers(true);
     });
 
     const distSel = document.getElementById('riskDistrict');
@@ -866,45 +1392,54 @@
       distSel.addEventListener('change', () => {
         const d = distSel.value;
         const p = global.AgriData.WEATHER_LOCATIONS[d] || global.AgriData.WEATHER_LOCATIONS['সিলেট'];
+        gpsOverride = null;
         selectedLoc = { ...p, name: `${d}, বাংলাদেশ` };
         if (riskMap && riskMarker) {
           riskMarker.setLatLng([p.latitude, p.longitude]).bindPopup(selectedLoc.name);
-          riskMap.setView([p.latitude, p.longitude], 12);
+          riskMap.setView([p.latitude, p.longitude], 10);
         }
         loadFloodCommandData();
+        loadAndRenderRivers(false);
+        if (currentMapMode === 'windy') updateWindyFrame();
       });
     }
 
     const gpsBtn = document.getElementById('riskUseGpsBtn');
     if (gpsBtn) {
-      gpsBtn.addEventListener('click', () => {
-        if (!navigator.geolocation) {
-          global.AppShell?.toast('ব্রাউজারে GPS সমর্থিত নয়', 'error');
-          return;
+      gpsBtn.addEventListener('click', async () => {
+        global.AppShell?.toast('আপনার GPS অবস্থান খোঁজা হচ্ছে…');
+        gpsBtn.disabled = true;
+        try {
+          const pos = await global.NativeBridge.getCurrentPosition();
+          const { latitude, longitude, accuracy } = pos.coords;
+          let areaLabel = 'আপনার বর্তমান অবস্থান';
+          try {
+            const geo = await global.WeatherModule.reverseGeocode(latitude, longitude);
+            if (geo?.label) areaLabel = geo.label;
+          } catch (_) { /* keep generic label offline */ }
+
+          gpsOverride = { latitude, longitude, districtLabel: areaLabel };
+          selectedLoc = { latitude, longitude, name: areaLabel };
+          if (riskMap && riskMarker) {
+            riskMarker.setLatLng([latitude, longitude]).bindPopup(areaLabel).openPopup();
+            riskMap.setView([latitude, longitude], 12);
+          }
+          const locHeader = document.getElementById('weatherPageLocation');
+          if (locHeader) locHeader.textContent = areaLabel;
+          const helpEl = document.getElementById('riskMapHelp');
+          if (helpEl) {
+            helpEl.textContent = `${areaLabel} (±${Math.round(accuracy)} মিটার) · স্থানাঙ্ক: ${latitude.toFixed(4)}, ${longitude.toFixed(4)}`;
+          }
+          loadFloodCommandData();
+          loadAndRenderRivers(false);
+          renderForecastCommandTab();
+          if (currentMapMode === 'windy') updateWindyFrame();
+          global.AppShell?.toast(`অবস্থান পাওয়া গেছে: ${areaLabel}`, 'success');
+        } catch (err) {
+          global.AppShell?.toast(err?.message || 'অবস্থানের অনুমতি পাওয়া যায়নি—জেলা তালিকা ব্যবহার করুন', 'error');
+        } finally {
+          gpsBtn.disabled = false;
         }
-        global.AppShell?.toast('আপনার অবস্থান খোঁজা হচ্ছে…');
-        if (riskWatchId !== null) navigator.geolocation.clearWatch(riskWatchId);
-        riskWatchId = navigator.geolocation.watchPosition(
-          pos => {
-            const { latitude, longitude, accuracy } = pos.coords;
-            selectedLoc = { latitude, longitude, name: 'আপনার বর্তমান অবস্থান' };
-            if (riskMap && riskMarker) {
-              riskMarker.setLatLng([latitude, longitude]).bindPopup('আপনার অবস্থান');
-              riskMap.setView([latitude, longitude], 14);
-            }
-            const helpEl = document.getElementById('riskMapHelp');
-            if (helpEl) {
-              helpEl.textContent = accuracy > 1000
-                ? `আনুমানিক নেটওয়ার্ক অবস্থান (±${Math.round(accuracy / 1000)} কিমি) · স্থানাঙ্ক: ${latitude.toFixed(4)}, ${longitude.toFixed(4)}`
-                : `GPS নির্ভুলতা: ±${Math.round(accuracy)} মিটার · স্থানাঙ্ক: ${latitude.toFixed(4)}, ${longitude.toFixed(4)}`;
-            }
-            loadFloodCommandData();
-          },
-          () => {
-            global.AppShell?.toast('অবস্থানের অনুমতি পাওয়া যায়নি—জেলা তালিকা ব্যবহার করুন', 'error');
-          },
-          { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
-        );
       });
     }
 

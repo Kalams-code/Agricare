@@ -98,18 +98,10 @@
     });
   }
 
-  async function validateImageMagicBytes(file) {
-    if (!(file instanceof File)) {
-      throw new Error('সঠিক ছবি ফাইল নির্বাচন করুন');
-    }
-    if (file.size <= 0 || file.size > MAX_IMAGE_BYTES) {
-      throw new Error('ছবির আকার সর্বোচ্চ ৫ MB হতে পারবে');
-    }
-    const bytes = await readMagicBytes(file);
-    if (bytes.length < 12) {
+  function checkMagicHeaderBytes(bytes) {
+    if (!bytes || bytes.length < 12) {
       throw new Error('অবৈধ বা ক্ষতিগ্রস্ত ছবি ফাইল');
     }
-
     const isJpeg = bytes[0] === 0xFF && bytes[1] === 0xD8 && bytes[2] === 0xFF;
     const isPng = bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4E && bytes[3] === 0x47;
     const isWebp =
@@ -122,10 +114,39 @@
     return isJpeg ? 'image/jpeg' : isPng ? 'image/png' : 'image/webp';
   }
 
-  async function stripExifAndCompress(file, maxWidth = 960, maxHeight = 760, quality = 0.8) {
-    await validateImageMagicBytes(file);
+  async function validateImageMagicBytes(file) {
+    if (typeof file === 'string') {
+      const m = /^data:image\/(jpeg|jpg|png|webp);base64,([A-Za-z0-9+/=\s]+)$/i.exec(file.trim());
+      if (!m) throw new Error('সঠিক JPEG, PNG বা WebP ছবি দিন');
+      const b64 = m[2].replace(/\s+/g, '');
+      const estimatedBytes = Math.floor((b64.length * 3) / 4);
+      if (estimatedBytes <= 0 || estimatedBytes > MAX_IMAGE_BYTES) {
+        throw new Error('ছবির আকার সর্বোচ্চ ৫ MB হতে পারবে');
+      }
+      const head = global.atob(b64.slice(0, 24));
+      const bytes = new Uint8Array(head.length);
+      for (let i = 0; i < head.length; i += 1) bytes[i] = head.charCodeAt(i);
+      return checkMagicHeaderBytes(bytes);
+    }
+
+    if (!(file instanceof Blob)) {
+      throw new Error('সঠিক ছবি ফাইল নির্বাচন করুন');
+    }
+    if (file.size <= 0 || file.size > MAX_IMAGE_BYTES) {
+      throw new Error('ছবির আকার সর্বোচ্চ ৫ MB হতে পারবে');
+    }
+    const bytes = await readMagicBytes(file);
+    return checkMagicHeaderBytes(bytes);
+  }
+
+  async function stripExifAndCompress(input, maxWidth = 960, maxHeight = 760, quality = 0.8) {
+    await validateImageMagicBytes(input);
+    const isDataUrl = typeof input === 'string';
     return new Promise((resolve, reject) => {
-      const objectUrl = URL.createObjectURL(file);
+      const objectUrl = isDataUrl ? '' : URL.createObjectURL(input);
+      const cleanupUrl = () => {
+        if (objectUrl) URL.revokeObjectURL(objectUrl);
+      };
       const img = new Image();
       img.onload = () => {
         try {
@@ -137,7 +158,7 @@
           canvas.height = height;
           const ctx = canvas.getContext('2d');
           ctx.drawImage(img, 0, 0, width, height);
-          URL.revokeObjectURL(objectUrl);
+          cleanupUrl();
           // Re-encoding via Canvas drops all EXIF, camera serials, and GPS tags
           const cleanDataUrl = canvas.toDataURL('image/jpeg', quality);
           resolve({
@@ -147,15 +168,15 @@
             exifStripped: true
           });
         } catch (err) {
-          URL.revokeObjectURL(objectUrl);
+          cleanupUrl();
           reject(new Error('ছবি প্রক্রিয়াকরণে সমস্যা হয়েছে'));
         }
       };
       img.onerror = () => {
-        URL.revokeObjectURL(objectUrl);
+        cleanupUrl();
         reject(new Error('ছবিটি লোড করা যায়নি'));
       };
-      img.src = objectUrl;
+      img.src = isDataUrl ? input.trim() : objectUrl;
     });
   }
 

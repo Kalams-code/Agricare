@@ -2,7 +2,7 @@
 <html lang="bn">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#064e3b">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'self';">
   <title>বাংলা ভয়েস অ্যাসিস্ট্যান্ট | AgriCare</title>
@@ -37,7 +37,6 @@
             <h3>কী জানতে চান?</h3>
             <p>মাইক্রোফোনে চাপ দিয়ে বাংলায় বলুন অথবা নিচের প্রশ্নগুলোতে ট্যাপ করুন।</p>
             <div id="voiceProfileSyncBar" class="voice-sync-bar" hidden></div>
-            <p class="voice-privacy-note">সম্মতি দিলে আপনার প্রশ্ন ও খামারের সাধারণ তথ্য (এনআইডি/ফোন ছাড়া) AgriCare shared AI service হয়ে Google AI-তে পাঠানো হবে। কথোপকথন এই ট্যাবে সাময়িকভাবে থাকবে। <a href="settings.html">সেটিংস খুলুন</a></p>
           </div>
           <div class="voice-chips" id="voiceChips"></div>
 
@@ -48,8 +47,8 @@
               <i class="fa-solid fa-microphone" aria-hidden="true"></i>
             </button>
             <p id="voiceStatus" class="voice-status">ট্যাপ করে কথা বলা শুরু করুন</p>
-            <button type="button" class="secondary-btn voice-fallback-btn" id="voiceRecordFallbackBtn" hidden>
-              <i class="fa-solid fa-circle-dot" aria-hidden="true"></i> ভয়েস মেসেজ রেকর্ড করুন (বিকল্প)
+            <button type="button" class="secondary-btn voice-fallback-btn" id="voiceRecordFallbackBtn">
+              <i class="fa-solid fa-circle-dot" aria-hidden="true"></i> বাংলা ভয়েস রেকর্ড করুন (AI)
             </button>
             <div id="voiceSpeakingIndicator" class="voice-speaking-indicator" hidden>
               <i class="fa-solid fa-waveform-lines fa-beat-fade" aria-hidden="true"></i>
@@ -75,6 +74,7 @@
   </div>
 
   <script src="js/security.js"></script>
+  <script src="js/native-bridge.js"></script>
   <script src="js/storage.js"></script>
   <script src="js/data.js"></script>
   <script src="js/ai-client.js"></script>

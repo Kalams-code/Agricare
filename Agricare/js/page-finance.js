@@ -121,20 +121,12 @@
       });
     }
 
-    // Bengali Voice Entry (e.g., "সার ১৫০০ টাকা")
+    // Bengali Voice Entry (e.g., "সার ১৫০০ টাকা") — works on both Android APK & PC Web
     if (voiceEntryBtn) {
       voiceEntryBtn.addEventListener('click', () => {
-        const SR = global.SpeechRecognition || global.webkitSpeechRecognition;
-        if (!SR) {
-          global.AppShell?.toast('এই ব্রাউজারে ভয়েস এন্ট্রি সমর্থিত নয়', 'error');
-          return;
-        }
-        const rec = new SR();
-        rec.lang = 'bn-BD';
-        global.AppShell?.toast('বলুন, যেমন: "সার ১৫০০ টাকা"');
-        rec.onresult = event => {
-          const spoken = (event.results?.[0]?.[0]?.transcript || '').trim();
-          // Convert Bengali digits to ASCII digits
+        const handleSpoken = (spokenRaw) => {
+          const spoken = String(spokenRaw || '').trim();
+          if (!spoken) return;
           const bnDigits = { '০': '0', '১': '1', '২': '2', '৩': '3', '৪': '4', '৫': '5', '৬': '6', '৭': '7', '৮': '8', '৯': '9' };
           const normalized = spoken.replace(/[০-৯]/g, d => bnDigits[d]);
           const numMatch = normalized.match(/\d+/);
@@ -149,10 +141,21 @@
             selectedCategory = matchedCat.label;
             renderCategoryChips();
           }
-          if (noteInput && spoken) noteInput.value = spoken.slice(0, 80);
+          if (noteInput) noteInput.value = spoken.slice(0, 80);
           global.AppShell?.toast(`ভয়েস শনাক্ত: "${spoken}"`, 'success');
         };
-        try { rec.start(); } catch (_) { global.AppShell?.toast('মাইক্রোফোন চালু করা যায়নি', 'error'); }
+
+        if (global.VoiceModule?.listenOnce) {
+          global.VoiceModule.listenOnce({
+            lang: 'bn-BD',
+            onStatus: msg => global.AppShell?.toast(msg),
+            onPartial: text => { if (noteInput) noteInput.value = text.slice(0, 80); },
+            onFinal: handleSpoken,
+            onError: errMsg => global.AppShell?.toast(errMsg || 'মাইক্রোফোন চালু করা যায়নি', 'error')
+          });
+          return;
+        }
+        global.AppShell?.toast('এই ব্রাউজারে ভয়েস এন্ট্রি সমর্থিত নয়', 'error');
       });
     }
 
@@ -364,7 +367,80 @@
     }
 
     if (printBtn) {
-      printBtn.addEventListener('click', () => global.print());
+      printBtn.addEventListener('click', () => {
+        const rows = getFilteredEntries();
+        if (!rows.length) {
+          global.AppShell?.toast('প্রতিবেদন তৈরির জন্য অন্তত একটি হিসাব যোগ করুন', 'error');
+          return;
+        }
+        const prof = global.Storage.getProfile();
+        const inc = rows.filter(i => i.type === 'income').reduce((s, i) => s + (Number(i.amount) || 0), 0);
+        const exp = rows.filter(i => i.type !== 'income').reduce((s, i) => s + (Number(i.amount) || 0), 0);
+        const net = inc - exp;
+        const dates = rows.map(r => r.date).filter(Boolean).sort();
+        const rangeLabel = dates.length ? `${dates[0]} থেকে ${dates[dates.length - 1]}` : 'সকল সময়';
+        const catTotals = {};
+        rows.filter(r => r.type !== 'income').forEach(r => {
+          catTotals[r.category] = (catTotals[r.category] || 0) + (Number(r.amount) || 0);
+        });
+
+        const reportEl = el('div', { style: 'display:grid;gap:14px;' }, [
+          el('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px;border:1px solid #d1fae5;border-radius:10px;background:#f0fdf4;font-size:13px;' }, [
+            el('div', {}, [el('strong', { text: 'কৃষক: ' }), document.createTextNode(prof.name || 'উল্লেখ নেই')]),
+            el('div', {}, [el('strong', { text: 'জেলা: ' }), document.createTextNode([prof.upazila, prof.district].filter(Boolean).join(', ') || 'উল্লেখ নেই')]),
+            el('div', {}, [el('strong', { text: 'সময়কাল: ' }), document.createTextNode(rangeLabel)]),
+            el('div', {}, [el('strong', { text: 'মোট এন্ট্রি: ' }), document.createTextNode(`${rows.length.toLocaleString('bn-BD')}টি`)])
+          ]),
+          el('div', { style: 'display:grid;grid-template-columns:repeat(3,1fr);gap:10px;font-size:13px;' }, [
+            el('div', { style: 'padding:10px;border-radius:10px;background:#ecfdf5;border:1px solid #a7f3d0;' }, [
+              el('div', { style: 'font-size:11px;color:#065f46;', text: 'মোট আয় (+)' }),
+              el('strong', { style: 'font-size:16px;color:#047857;', text: `৳ ${inc.toLocaleString('bn-BD')}` })
+            ]),
+            el('div', { style: 'padding:10px;border-radius:10px;background:#fef2f2;border:1px solid #fecaca;' }, [
+              el('div', { style: 'font-size:11px;color:#991b1b;', text: 'মোট খরচ (−)' }),
+              el('strong', { style: 'font-size:16px;color:#b91c1c;', text: `৳ ${exp.toLocaleString('bn-BD')}` })
+            ]),
+            el('div', { style: `padding:10px;border-radius:10px;background:${net >= 0 ? '#f0fdf4' : '#fef2f2'};border:1px solid ${net >= 0 ? '#86efac' : '#fca5a5'};` }, [
+              el('div', { style: 'font-size:11px;color:#334155;', text: net >= 0 ? 'নিট লাভ' : 'নিট ক্ষতি' }),
+              el('strong', { style: `font-size:16px;color:${net >= 0 ? '#064e3b' : '#b91c1c'};`, text: `${net < 0 ? '-' : '+'}৳ ${Math.abs(net).toLocaleString('bn-BD')}` })
+            ])
+          ]),
+          Object.keys(catTotals).length ? el('div', { style: 'font-size:12.5px;' }, [
+            el('strong', { style: 'display:block;margin-bottom:6px;color:#064e3b;', text: 'খাতভিত্তিক খরচের সারসংক্ষেপ' }),
+            el('div', { style: 'display:flex;flex-wrap:wrap;gap:6px;' },
+              Object.entries(catTotals).sort((a, b) => b[1] - a[1]).map(([cat, amt]) =>
+                el('span', { style: 'padding:4px 10px;border-radius:999px;background:#f8fafc;border:1px solid #cbd5e1;', text: `${cat}: ৳${amt.toLocaleString('bn-BD')}` })
+              )
+            )
+          ]) : null,
+          el('table', { style: 'width:100%;border-collapse:collapse;font-size:12px;' }, [
+            el('thead', {}, [
+              el('tr', { style: 'background:#064e3b;color:#ffffff;text-align:left;' }, [
+                el('th', { style: 'padding:7px 8px;', text: 'তারিখ' }),
+                el('th', { style: 'padding:7px 8px;', text: 'ধরন' }),
+                el('th', { style: 'padding:7px 8px;', text: 'ফসল ও খাত' }),
+                el('th', { style: 'padding:7px 8px;', text: 'নোট' }),
+                el('th', { style: 'padding:7px 8px;text-align:right;', text: 'টাকা (৳)' })
+              ])
+            ]),
+            el('tbody', {}, rows.map((r, idx) =>
+              el('tr', { style: `background:${idx % 2 === 0 ? '#ffffff' : '#f8fafc'};border-bottom:1px solid #e2e8f0;` }, [
+                el('td', { style: 'padding:6px 8px;', text: r.date || '—' }),
+                el('td', { style: 'padding:6px 8px;', text: r.type === 'income' ? 'আয়' : 'খরচ' }),
+                el('td', { style: 'padding:6px 8px;', text: `${r.crop} · ${r.category}` }),
+                el('td', { style: 'padding:6px 8px;', text: r.note || '—' }),
+                el('td', { style: `padding:6px 8px;text-align:right;font-weight:700;color:${r.type === 'income' ? '#047857' : '#b91c1c'};`, text: `${r.type === 'income' ? '+' : '-'}৳${Number(r.amount).toLocaleString('bn-BD')}` })
+              ])
+            ))
+          ])
+        ]);
+
+        if (global.PdfExport?.exportElementToPdf) {
+          global.PdfExport.exportElementToPdf(reportEl, `agricare-ledger-${new Date().toISOString().slice(0, 10)}.pdf`, 'AgriCare খামার আয়-ব্যয় ও লাভের খাতা');
+        } else {
+          global.print();
+        }
+      });
     }
 
     if (csvBtn) {
@@ -372,14 +448,19 @@
         const rows = getFilteredEntries();
         const header = 'Date,Type,Crop,Category,Amount,Note\n';
         const body = rows.map(r => `${r.date},${r.type},"${r.crop}","${r.category}",${r.amount},"${(r.note || '').replace(/"/g, '""')}"`).join('\n');
-        const blob = new Blob(['\uFEFF' + header + body], { type: 'text/csv;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `agricare-ledger-${new Date().toISOString().slice(0, 10)}.csv`;
-        a.click();
-        URL.revokeObjectURL(url);
-        global.AppShell?.toast('CSV ফাইল ডাউনলোড হয়েছে', 'success');
+        const filename = `agricare-ledger-${new Date().toISOString().slice(0, 10)}.csv`;
+        if (global.PdfExport?.exportCsvFile) {
+          global.PdfExport.exportCsvFile(filename, '\uFEFF' + header + body, 'AgriCare খামার হিসাব (CSV)');
+        } else {
+          const blob = new Blob(['\uFEFF' + header + body], { type: 'text/csv;charset=utf-8;' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          a.click();
+          URL.revokeObjectURL(url);
+          global.AppShell?.toast('CSV ফাইল ডাউনলোড হয়েছে', 'success');
+        }
       });
     }
 
@@ -812,7 +893,19 @@
           el('span', { text: 'প্রিন্টে পূর্ণ এনআইডি দেখান (শুধু নিজে প্রিন্ট করার সময় টিক দিন)' })
         ]),
         el('div', { className: 'no-print', style: 'display:grid;gap:8px;margin-top:10px;' }, [
-          el('button', { type: 'button', className: 'primary-btn', style: 'margin-top:0;', text: '🖨️ প্রিন্ট / PDF সংরক্ষণ', onClick: () => global.print() }),
+          el('button', {
+            type: 'button',
+            className: 'primary-btn',
+            style: 'margin-top:0;',
+            text: '📄 PDF সংরক্ষণ / শেয়ার',
+            onClick: () => {
+              if (global.PdfExport?.exportElementToPdf) {
+                global.PdfExport.exportElementToPdf(sheet, `agricare-loan-slip-${new Date().toISOString().slice(0, 10)}.pdf`, 'AgriCare কৃষি ঋণ প্রস্তুতি স্লিপ');
+              } else {
+                global.print();
+              }
+            }
+          }),
           el('button', {
             type: 'button',
             className: 'secondary-btn',

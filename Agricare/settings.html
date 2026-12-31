@@ -2,7 +2,7 @@
 <html lang="bn">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#064e3b">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'self';">
   <title>সেটিংস ও AgriCare AI | AgriCare</title>
@@ -24,16 +24,11 @@
           <h1 class="back-title" data-bn="সেটিংস" data-en="Settings">সেটিংস</h1>
           <p class="back-sub">AgriCare AI, ভাষা ও গোপনীয়তা নিয়ন্ত্রণ</p>
         </div>
-        <div class="header-mini-actions">
-          <button class="icon-btn" type="button" id="onlineStatusPill"><span class="status-dot"></span><span class="status-text">অনলাইন</span></button>
-        </div>
       </header>
 
       <main class="subpage-content">
         <div class="panel">
           <h3><i class="fa-solid fa-robot" aria-hidden="true"></i> AgriCare AI (Google Gemini)</h3>
-          <p id="agricareAiSettingsStatus" class="muted" style="font-size:12.5px;margin-bottom:10px;">লোড হচ্ছে…</p>
-          <p class="muted" style="font-size:12.5px;margin-bottom:10px;">AgriCare-এর নিরাপদ shared AI service ব্যবহার হবে। API key এই ডিভাইসে রাখা হয় না।</p>
           <label class="market-contact-consent" style="margin-bottom:12px;">
             <input id="agricareAiConsent" type="checkbox">
             <span>আমি সম্মত—আমার AI প্রশ্ন, কথোপকথন এবং স্ক্যানের ছবি AgriCare-এর নিরাপদ AI service ও Google AI-তে পাঠানো হবে।</span>
@@ -43,7 +38,6 @@
 
         <div class="panel">
           <h3><i class="fa-solid fa-volume-high" aria-hidden="true"></i> ভয়েস ও অডিও সেটিংস</h3>
-          <p class="muted" style="font-size:12px;margin:-4px 0 10px;">প্রাকৃতিক বাংলা উচ্চারণের জন্য Microsoft Edge বা Android Chrome-এর Neural/Natural ভয়েস স্বয়ংক্রিয়ভাবে অগ্রাধিকার পায়।</p>
           <div class="field">
             <label for="voiceSelect">বাংলা ভয়েস নির্বাচন</label>
             <select id="voiceSelect">
@@ -64,6 +58,9 @@
             </button>
             <button type="button" class="secondary-btn" id="stopTestVoiceBtn">
               <i class="fa-solid fa-stop" aria-hidden="true"></i> থামান
+            </button>
+            <button type="button" class="secondary-btn" id="installVoicePackBtn" hidden>
+              <i class="fa-solid fa-download" aria-hidden="true"></i> বাংলা ভয়েস প্যাক ইনস্টল করুন
             </button>
           </div>
           <p id="voiceSettingsStatus" class="muted" style="font-size:11.5px;margin-top:8px;" aria-live="polite"></p>
@@ -98,7 +95,6 @@
           </div>
           <p style="font-size:12.5px;margin-bottom:10px;">সম্মতি অবস্থা: <span id="privacyConsentStatus" class="tag">অপেক্ষমাণ</span></p>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button type="button" class="secondary-btn" id="settingsSyncNowBtn">ক্লাউড সিঙ্ক করুন</button>
             <button type="button" class="secondary-btn" id="revokeConsentBtn">সম্মতি পরিবর্তন</button>
             <button type="button" class="secondary-btn" id="wipeAllDataBtn" style="color:#b91c1c;">সব তথ্য মুছুন</button>
           </div>
@@ -118,6 +114,7 @@
   </div>
 
   <script src="js/security.js"></script>
+  <script src="js/native-bridge.js"></script>
   <script src="js/storage.js"></script>
   <script src="js/data.js"></script>
   <script src="js/voice.js"></script>

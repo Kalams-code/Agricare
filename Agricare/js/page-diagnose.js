@@ -26,7 +26,7 @@
     const contextLine = farmContext
       ? `\nখামারের প্রাসঙ্গিক তথ্য (ব্যক্তিগত পরিচয় ছাড়া; মাটি/জমির ধরন/ফসলের ধাপ বিবেচনা করুন): ${farmContext}`
       : '';
-    return `আপনি বাংলাদেশের কৃষকের জন্য উদ্ভিদ-রোগ পর্যবেক্ষক। ছবিটি ${crop} ফসলের বলে ব্যবহারকারী জানিয়েছেন।${contextLine}\nশুধু ছবিতে দৃশ্যমান লক্ষণ দেখে নিচের তালিকার সবচেয়ে সম্ভাব্য একটি ID নির্বাচন করুন; তালিকার বাইরে হলে diseaseId="unknown" দিন। নিশ্চিত না হলে confidence 35-এর নিচে দিন। রোগ নিশ্চিত করে বলবেন না, ছবির অস্পষ্টতা থাকলে তা বলুন। কোনো কীটনাশক/সার/ওষুধ, মাত্রা, ব্র্যান্ড বা PHI সুপারিশ করবেন না। পরবর্তী করণীয় হিসেবে সর্বোচ্চ ৩টি সহজ, কম-ঝুঁকির, অ-রাসায়নিক পর্যবেক্ষণ/পরিচর্যার কাজ দিন; রোগ অনুযায়ী নিরাপদ কাজ জানা না থাকলে ফাঁকা তালিকা দিন। নির্দিষ্ট রোগ-নির্ভর অনুমান বা ক্ষতিকর/অপরিবর্তনীয় কাজ বলবেন না। পর্যবেক্ষণের একটি সংক্ষিপ্ত উপায় এবং কখন কৃষি বিশেষজ্ঞের সাহায্য নিতে হবে তা লিখুন। কেবল JSON দিন: {"diseaseId":"ID অথবা unknown","confidence":0-100,"observation":"বাংলায় সংক্ষিপ্ত দৃশ্যমান লক্ষণ","nextSteps":["করণীয় ১","করণীয় ২"],"monitoring":"কী দেখে পর্যবেক্ষণ করবেন","expertHelp":"কখন বিশেষজ্ঞের সাহায্য নেবেন"}.\nপ্রার্থী: ${JSON.stringify(candidates)}`;
+    return `আপনি বাংলাদেশের কৃষকের জন্য উদ্ভিদ-রোগ পর্যবেক্ষক। ব্যবহারকারীর দেওয়া ফসলের নাম: ${JSON.stringify(String(crop).slice(0, 60))}.${contextLine}\nশুধু ছবিতে দৃশ্যমান লক্ষণ বিবেচনা করুন। নিচের তালিকায় ওই ফসলের জন্য প্রার্থী থাকলে সবচেয়ে সম্ভাব্য একটি ID দিন। তালিকায় প্রার্থী না থাকলে diseaseId="unknown" দিন; দৃশ্যমান লক্ষণের সঙ্গে মিল থাকলেই একটি সম্ভাব্য সমস্যা possibleIssue-এ লিখুন, নইলে অনিশ্চয়তা জানান। ছবির বাইরে থেকে রোগ অনুমান করবেন না। রোগ নিশ্চিত বলে দাবি করবেন না এবং ছবির অস্পষ্টতা উল্লেখ করুন। কোনো কীটনাশক/সার/ওষুধ, মাত্রা, ব্র্যান্ড বা PHI সুপারিশ করবেন না। সর্বোচ্চ ৩টি সহজ, কম-ঝুঁকির, অ-রাসায়নিক পর্যবেক্ষণ/পরিচর্যার পরামর্শ দিন; নিরাপদ পরামর্শ জানা না থাকলে nextSteps ফাঁকা রাখুন। অনিশ্চিত হলে পর্যবেক্ষণ ও কৃষি বিশেষজ্ঞের সাহায্য নেওয়ার পরামর্শ দিন। কেবল JSON দিন: {"diseaseId":"ID অথবা unknown","confidence":0-100,"possibleIssue":"সমর্থিত সম্ভাব্য সমস্যা অথবা অনিশ্চিত","observation":"বাংলায় সংক্ষিপ্ত দৃশ্যমান লক্ষণ","nextSteps":["করণীয় ১","করণীয় ২"],"monitoring":"কী দেখে পর্যবেক্ষণ করবেন","expertHelp":"কখন বিশেষজ্ঞের সাহায্য নেবেন"}.\nপ্রার্থী: ${JSON.stringify(candidates)}`;
   }
 
   function cleanAiText(value, maxLength = 220) {
@@ -45,18 +45,38 @@
     ].filter(Boolean).join('\n');
   }
 
-  function showUncertainDiagnosis(message, observation) {
+  function showUncertainDiagnosis(message, observation, guidance = {}, crop = '') {
     const container = document.getElementById('pestResult');
     if (!container) return;
     const { el, clearNode } = global.Security;
     clearNode(container);
+    const body = el('div', { className: 'alert-body' }, [
+      el('strong', { text: crop ? `${crop} ফসলের ছবির প্রাথমিক পর্যবেক্ষণ` : 'ছবি থেকে নিশ্চিত রোগ শনাক্ত করা যায়নি' })
+    ]);
+    if (observation || message) {
+      body.appendChild(el('p', { style: 'margin-top:6px;', text: observation || message }));
+    }
+    const possibleIssue = cleanAiText(guidance.possibleIssue);
+    if (possibleIssue && possibleIssue !== 'অনিশ্চিত') {
+      body.appendChild(el('p', { style: 'margin-top:6px;', text: `সম্ভাব্য সমস্যা (নিশ্চিত নয়): ${possibleIssue}` }));
+    }
+    const steps = Array.isArray(guidance.nextSteps)
+      ? guidance.nextSteps.slice(0, 3).map(step => cleanAiText(step)).filter(Boolean)
+      : [];
+    if (steps.length) {
+      body.appendChild(el('strong', { style: 'display:block;margin-top:8px;', text: 'কম-ঝুঁকির করণীয়' }));
+      body.appendChild(el('ul', { style: 'margin:4px 0 0;padding-left:20px;font-size:12px;' }, steps.map(step => el('li', { text: step }))));
+    }
+    const monitoring = cleanAiText(guidance.monitoring);
+    if (monitoring) body.appendChild(el('p', { style: 'margin-top:6px;', text: `পর্যবেক্ষণ: ${monitoring}` }));
+    const expertHelp = cleanAiText(guidance.expertHelp);
+    if (expertHelp) body.appendChild(el('p', { style: 'margin-top:6px;', text: `বিশেষজ্ঞের সাহায্য: ${expertHelp}` }));
+    if (!expertHelp) {
+      body.appendChild(el('p', { style: 'margin-top:6px;', text: 'প্রয়োজনে কৃষি কল সেন্টার ১৬১২৩-এ বিশেষজ্ঞের পরামর্শ নিন।' }));
+    }
     container.appendChild(el('div', { className: 'alert warning' }, [
       el('i', { className: 'fa-solid fa-triangle-exclamation', 'aria-hidden': 'true' }),
-      el('div', { className: 'alert-body' }, [
-        el('strong', { text: 'ছবি থেকে নির্ভরযোগ্য রোগ শনাক্ত করা যায়নি' }),
-        el('p', { style: 'margin-top:6px;', text: observation || message || 'আরও পরিষ্কার আলোতে আক্রান্ত অংশের কাছ থেকে ছবি তুলুন।' }),
-        el('p', { style: 'margin-top:6px;', text: 'পাতার দুই পাশ ও পুরো গাছের ছবি দিন, অথবা কৃষি কল সেন্টার ১৬১২৩-এ বিশেষজ্ঞের পরামর্শ নিন।' })
-      ])
+      body
     ]));
     container.classList.add('show');
   }
@@ -343,9 +363,9 @@
             imageDataUrl: currentImageDataUrl
           });
           global.AppShell?.toast(
-            saved.syncStatus === 'synced'
-              ? 'রেকর্ড সেভ ও সিঙ্ক সম্পন্ন হয়েছে'
-              : 'অফলাইনে সংরক্ষিত (Pending Sync) — প্রোফাইলে দেখুন',
+            global.Storage.isAppOnline()
+              ? 'রেকর্ড সেভ হয়েছে · Supabase-এ সিঙ্ক হচ্ছে'
+              : 'অফলাইনে সংরক্ষিত · ইন্টারনেট এলে স্বয়ংক্রিয়ভাবে সিঙ্ক হবে',
             'success'
           );
         }
@@ -399,7 +419,19 @@
         type: 'button',
         className: 'primary-btn',
         onClick: () => global.VoiceModule?.speakBengali(shopkeeperText)
-      }, [el('i', { className: 'fa-solid fa-volume-high', 'aria-hidden': 'true' }), ' 🔊 দোকানদারকে শুনিয়ে বলুন'])
+      }, [el('i', { className: 'fa-solid fa-volume-high', 'aria-hidden': 'true' }), ' 🔊 দোকানদারকে শুনিয়ে বলুন']),
+      el('button', {
+        type: 'button',
+        className: 'secondary-btn no-print',
+        style: 'width:100%;margin-top:8px;padding:10px;',
+        onClick: () => {
+          if (global.PdfExport?.exportElementToPdf) {
+            global.PdfExport.exportElementToPdf(card, `agricare-prescription-${Date.now()}.pdf`, 'AgriCare ডিলার-প্রুফ প্রেসক্রিপশন');
+          } else {
+            global.print();
+          }
+        }
+      }, [el('i', { className: 'fa-solid fa-file-pdf', 'aria-hidden': 'true' }), ' PDF প্রেসক্রিপশন সংরক্ষণ'])
     ]);
 
     backdrop.appendChild(card);
@@ -411,7 +443,11 @@
 
   function initScannerTab() {
     const fileInput = document.getElementById('pestImage');
+    const cameraInput = document.getElementById('pestCameraImage');
+    const uploadBox = document.getElementById('imageUploadBox');
     const cropSelect = document.getElementById('pestCrop');
+    const otherCropField = document.getElementById('otherCropField');
+    const otherCropName = document.getElementById('otherCropName');
     const analyzeBtn = document.getElementById('analyzePestBtn');
     const laser = document.getElementById('scanLaser');
 
@@ -419,23 +455,154 @@
       const crops = global.Storage?.getProfile?.().primaryCrops || [];
       const firstMatch = crops.find(c => [...cropSelect.options].some(o => o.value === c));
       if (firstMatch) cropSelect.value = firstMatch;
+      cropSelect.addEventListener('change', () => {
+        const isOther = cropSelect.value === 'other';
+        if (otherCropField) otherCropField.hidden = !isOther;
+        if (isOther) otherCropName?.focus();
+        else if (otherCropName) otherCropName.value = '';
+      });
     }
 
-    if (fileInput) {
-      fileInput.addEventListener('change', async e => {
+    let sourcePicker = null;
+    let sourcePickerKeyHandler = null;
+
+    function closeSourcePicker(restoreFocus = true) {
+      if (!sourcePicker) return;
+      sourcePicker.remove();
+      sourcePicker = null;
+      if (sourcePickerKeyHandler) {
+        global.removeEventListener('keydown', sourcePickerKeyHandler);
+        sourcePickerKeyHandler = null;
+      }
+      if (restoreFocus) uploadBox?.focus();
+    }
+
+    async function prepareLeafPayloadImage(file) {
+      let clean = await global.Security.stripExifAndCompress(file, 1024, 1024, 0.78);
+      if (clean.dataUrl.length > 700000) {
+        clean = await global.Security.stripExifAndCompress(clean.dataUrl, 800, 800, 0.68);
+      }
+      return clean;
+    }
+
+    function openSourcePicker() {
+      if (sourcePicker) return;
+      const { el } = global.Security;
+      sourcePicker = el('div', {
+        className: 'modal-backdrop',
+        role: 'presentation'
+      });
+      const dialog = el('div', {
+        className: 'modal-card image-source-dialog',
+        role: 'dialog',
+        'aria-modal': 'true',
+        'aria-labelledby': 'imageSourceTitle'
+      }, [
+        el('h3', { className: 'image-source-title', id: 'imageSourceTitle', text: 'ছবি যোগ করুন' })
+      ]);
+      const cameraChoice = el('button', {
+        type: 'button',
+        className: 'secondary-btn',
+        onClick: async () => {
+          closeSourcePicker(false);
+          if (global.NativeBridge?.isNative?.() && global.NativeBridge?.getPlugin?.('Camera')) {
+            try {
+              const file = await global.NativeBridge.pickPhoto('camera');
+              if (file) {
+                const clean = await prepareLeafPayloadImage(file);
+                currentImageDataUrl = clean.dataUrl;
+                showPreviewStage(clean.dataUrl, true);
+                global.AppShell?.toast('ছবি যাচাই ও EXIF/GPS মুছে ফেলা হয়েছে', 'success');
+                return;
+              }
+              return;
+            } catch (err) {
+              if (!/cancel/i.test(err?.message || '')) {
+                global.AppShell?.toast(err?.message || 'ক্যামেরা থেকে ছবি নেওয়া যায়নি', 'error');
+              }
+              return;
+            }
+          }
+          cameraInput?.click();
+        }
+      }, [el('i', { className: 'fa-solid fa-camera', 'aria-hidden': 'true' }), ' ক্যামেরা']);
+      const galleryChoice = el('button', {
+        type: 'button',
+        className: 'secondary-btn',
+        onClick: async () => {
+          closeSourcePicker(false);
+          if (global.NativeBridge?.isNative?.() && global.NativeBridge?.getPlugin?.('Camera')) {
+            try {
+              const file = await global.NativeBridge.pickPhoto('gallery');
+              if (file) {
+                const clean = await prepareLeafPayloadImage(file);
+                currentImageDataUrl = clean.dataUrl;
+                showPreviewStage(clean.dataUrl, true);
+                global.AppShell?.toast('ছবি যাচাই ও EXIF/GPS মুছে ফেলা হয়েছে', 'success');
+                return;
+              }
+              return;
+            } catch (err) {
+              if (!/cancel|dismiss|back|abort/i.test(`${err?.message || ''} ${err?.code || ''}`)) {
+                fileInput?.click();
+              }
+              return;
+            }
+          }
+          fileInput?.click();
+        }
+      }, [el('i', { className: 'fa-regular fa-images', 'aria-hidden': 'true' }), ' গ্যালারি']);
+      const cancelChoice = el('button', {
+        type: 'button',
+        className: 'image-source-cancel',
+        text: 'বাতিল',
+        onClick: () => closeSourcePicker()
+      });
+      dialog.appendChild(el('div', { className: 'image-source-actions' }, [cameraChoice, galleryChoice]));
+      dialog.appendChild(cancelChoice);
+      sourcePicker.appendChild(dialog);
+      sourcePicker.addEventListener('click', event => {
+        if (event.target === sourcePicker) closeSourcePicker();
+      });
+      sourcePickerKeyHandler = event => {
+        if (event.key === 'Escape') {
+          closeSourcePicker();
+        }
+      };
+      global.addEventListener('keydown', sourcePickerKeyHandler);
+      document.body.appendChild(sourcePicker);
+      cameraChoice.focus();
+    }
+
+    uploadBox?.addEventListener('click', event => {
+      if (!event.target.closest('button, a, input')) openSourcePicker();
+    });
+    uploadBox?.addEventListener('keydown', event => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        openSourcePicker();
+      }
+    });
+
+    [fileInput, cameraInput].filter(Boolean).forEach(input => {
+      input.addEventListener('change', async e => {
         const file = e.target.files?.[0];
-        if (!file) return;
+        if (!file) {
+          e.target.value = '';
+          return;
+        }
         try {
-          const clean = await global.Security.stripExifAndCompress(file);
+          const clean = await prepareLeafPayloadImage(file);
           currentImageDataUrl = clean.dataUrl;
           showPreviewStage(clean.dataUrl, true);
           global.AppShell?.toast('ছবি যাচাই ও EXIF/GPS মুছে ফেলা হয়েছে', 'success');
         } catch (err) {
-          fileInput.value = '';
           global.AppShell?.toast(err.message || 'অবৈধ ছবি ফাইল', 'error');
+        } finally {
+          e.target.value = '';
         }
       });
-    }
+    });
 
     if (analyzeBtn) {
       analyzeBtn.addEventListener('click', async () => {
@@ -450,7 +617,15 @@
         const originalLabel = analyzeBtn.textContent;
         analyzeBtn.textContent = 'AgriCare AI বিশ্লেষণ করছে…';
         try {
-          const crop = cropSelect ? cropSelect.value : 'ধান';
+          let crop = cropSelect ? cropSelect.value : 'ধান';
+          if (crop === 'other') {
+            crop = String(otherCropName?.value || '').trim().slice(0, 60);
+            if (!crop) {
+              global.AppShell?.toast('বিশ্লেষণের আগে ফসলের নাম লিখুন', 'error');
+              otherCropName?.focus();
+              return;
+            }
+          }
           const raw = await global.AgriAI.analyzeLeaf(currentImageDataUrl, buildLeafAnalysisPrompt(crop));
           let result;
           try {
@@ -463,7 +638,7 @@
           );
           const confidence = Math.max(0, Math.min(100, Number(result.confidence) || 0));
           if (!disease || confidence < 35) {
-            showUncertainDiagnosis('', String(result.observation || '').slice(0, 240));
+            showUncertainDiagnosis('', String(result.observation || '').slice(0, 240), result, crop);
             return;
           }
           const latency = Math.max(1, Math.round(performance.now() - t0));
@@ -478,8 +653,12 @@
             aiExpertHelp: cleanAiText(result.expertHelp)
           }, latency);
         } catch (error) {
-          showUncertainDiagnosis(error.message || 'AgriCare AI বিশ্লেষণ ব্যর্থ হয়েছে');
-          global.AppShell?.toast(error.message || 'AgriCare AI বিশ্লেষণ ব্যর্থ হয়েছে', 'error');
+          const rawMsg = String(error?.message || '');
+          const friendlyError = /failed to fetch|networkerror|load failed|network request/i.test(rawMsg)
+            ? 'AI সার্ভারে সংযোগ ব্যর্থ হয়েছে—মোবাইল ডেটা/ইন্টারনেট পরীক্ষা করে আবার চেষ্টা করুন'
+            : (rawMsg || 'AgriCare AI বিশ্লেষণ ব্যর্থ হয়েছে');
+          showUncertainDiagnosis(friendlyError);
+          global.AppShell?.toast(friendlyError, 'error');
         } finally {
           if (laser) laser.hidden = true;
           analyzeBtn.disabled = false;

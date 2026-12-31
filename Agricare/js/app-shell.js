@@ -22,6 +22,98 @@
     toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
   }
 
+  function installAndroidBackNavigation() {
+    if (global.NativeBridge?.setupBackGesture?.()) {
+      return;
+    }
+
+    const sentinelKey = '__agricareBackSentinel';
+    const pageUrl = new URL(global.location.href);
+    let lastRootBackAt = 0;
+    try {
+      const currentState = global.history.state && typeof global.history.state === 'object'
+        ? global.history.state
+        : {};
+      if (!currentState[sentinelKey]) {
+        global.history.pushState({ ...currentState, [sentinelKey]: true }, '', global.location.href);
+      }
+    } catch (_) {
+      return;
+    }
+
+    global.addEventListener('popstate', event => {
+      if (global.NativeBridge?.closeTopmostOverlay?.()) {
+        try { global.history.pushState({ [sentinelKey]: true }, '', global.location.href); } catch (_) {}
+        return;
+      }
+      if (event.state?.[sentinelKey]) return;
+
+      let cameFromAppPage = false;
+      if (document.referrer) {
+        try {
+          const referrer = new URL(document.referrer);
+          const appDirectory = pageUrl.pathname.slice(0, pageUrl.pathname.lastIndexOf('/') + 1);
+          cameFromAppPage = referrer.origin === pageUrl.origin && referrer.pathname.startsWith(appDirectory);
+        } catch (_) { /* A non-URL referrer is treated as an external entry. */ }
+      }
+
+      if (cameFromAppPage) {
+        global.history.back();
+        return;
+      }
+
+      const page = document.body.dataset.page || 'home';
+      if (page !== 'home') {
+        const fallback = page === 'market-listing' ? 'market.html' : page === 'settings' ? 'profile.html' : 'index.html';
+        global.location.replace(fallback);
+        return;
+      }
+
+      const now = Date.now();
+      if (now - lastRootBackAt <= 2000) {
+        lastRootBackAt = 0;
+        global.history.back();
+        return;
+      }
+
+      lastRootBackAt = now;
+      toast('অ্যাপ বন্ধ করতে আবার ব্যাক চাপুন');
+      try {
+        global.history.pushState({ [sentinelKey]: true }, '', global.location.href);
+      } catch (_) { /* Browser history protection is optional. */ }
+    });
+  }
+
+  function setupMarketNotificationCenter() {
+    const buttons = [...document.querySelectorAll('[data-market-notifications]')];
+    if (!buttons.length || !global.AgriAuth?.listMarketListingNotifications) return;
+    let refreshing = false;
+    let schemaUnavailable = false;
+    const refresh = async () => {
+      if (refreshing || schemaUnavailable) return;
+      refreshing = true;
+      try {
+        const rows = await global.AgriAuth.listMarketListingNotifications();
+        const unread = (Array.isArray(rows) ? rows : []).filter(item => !item.read_at).length;
+        buttons.forEach(button => {
+          const badge = button.querySelector('[data-notification-count]');
+          if (!badge) return;
+          badge.hidden = unread === 0;
+          badge.textContent = unread > 99 ? '99+' : String(unread);
+        });
+      } catch (error) {
+        // The details page explains when the Supabase schema still needs updating.
+        schemaUnavailable = /market_listing_interests|schema cache|interested_user_name/i.test(error?.message || '');
+      } finally {
+        refreshing = false;
+      }
+    };
+    global.addEventListener('focus', () => { if (!document.hidden) refresh(); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+    refresh();
+    global.setInterval(() => { if (!document.hidden) refresh(); }, 30_000);
+  }
+
   function getBanglaMonthLengths(startYear) {
     const leapYear = new Date(Date.UTC(startYear + 1, 1, 29)).getUTCDate() === 29;
     return [31, 31, 31, 31, 31, 30, 30, 30, 30, 30, leapYear ? 31 : 30, 30];
@@ -92,18 +184,6 @@
     if (btn) {
       btn.classList.toggle('is-sunlight', active);
       btn.setAttribute('aria-pressed', String(active));
-    }
-  }
-
-  function applyOnlineStatus() {
-    const online = global.Storage.isAppOnline();
-    const sim = global.Storage.getOfflineSim();
-    const pill = document.getElementById('onlineStatusPill');
-    if (!pill) return;
-    pill.classList.toggle('is-offline', !online);
-    const textNode = pill.querySelector('.status-text');
-    if (textNode) {
-      textNode.textContent = online ? 'অনলাইন' : (sim ? 'অফলাইন (সিম)' : 'অফলাইন');
     }
   }
 
@@ -353,26 +433,11 @@
         toast(next ? 'রোদ মোড (High Contrast) চালু হয়েছে' : 'সাধারণ মোড চালু হয়েছে');
       });
     }
-
-    const onlinePill = document.getElementById('onlineStatusPill');
-    if (onlinePill) {
-      onlinePill.addEventListener('click', () => {
-        const nextSim = !global.Storage.getOfflineSim();
-        global.Storage.setOfflineSim(nextSim);
-        applyOnlineStatus();
-        toast(nextSim ? 'অফলাইন সিমুলেশন মোড চালু (Offline Queue পরীক্ষামূলক)' : 'অনলাইন মোড পুনরায় চালু হয়েছে', nextSim ? '' : 'success');
-        document.dispatchEvent(new CustomEvent('agricare:connectivity-change'));
-      });
-    }
-
-    global.addEventListener('online', applyOnlineStatus);
-    global.addEventListener('offline', applyOnlineStatus);
   }
 
   function initAppShell({ activeNav = 'home' } = {}) {
     applySunlightMode();
     applyLanguage();
-    applyOnlineStatus();
     syncProfileHeader();
     highlightBottomNav(activeNav);
     wireTopPills();
@@ -390,7 +455,6 @@
     updateHomeDates,
     applyLanguage,
     applySunlightMode,
-    applyOnlineStatus,
     syncProfileHeader,
     showConsentModalIfNeeded,
     highlightBottomNav,
@@ -407,6 +471,7 @@
         market: 'market',
         'market-listing': 'market',
         profile: 'profile',
+        'market-notifications': 'market',
         settings: 'profile',
         verifier: 'home',
         calendar: 'home',
@@ -415,7 +480,9 @@
         loans: 'home',
         'offices-helpline': 'home'
       };
+      installAndroidBackNavigation();
       initAppShell({ activeNav: navMap[page] || 'home' });
+      setupMarketNotificationCenter();
 
       if (page === 'home') {
         syncAdminAvatarIndicator();
@@ -448,6 +515,8 @@
         global.DirectoryPage?.initDirectoryPage();
       } else if (page === 'profile') {
         global.DirectoryPage?.initProfilePage();
+      } else if (page === 'market-notifications') {
+        global.MarketNotifications?.init();
       } else if (page === 'settings') {
         global.SettingsPage?.initSettingsPage();
       }

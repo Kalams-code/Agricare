@@ -8,7 +8,6 @@
     PROFILE: 'agricare_v2_profile',
     LANG: 'agricare_v2_lang',
     SUNLIGHT: 'agricare_v2_sunlight',
-    OFFLINE_SIM: 'agricare_v2_offline_sim',
     CONSENT: 'agricare_v2_consent',
     SCAN_RECORDS: 'agricare_v2_scan_records',
     EXPENSES: 'agricare_v2_expenses',
@@ -19,13 +18,14 @@
     ARTICLE_CACHE: 'agri_full_articles_v4',
     LIVE_MARKET_PRICES: 'agri_live_market_prices',
     WEATHER_CACHE: 'agricare_v2_weather_cache',
+    RIVERS_CACHE: 'agricare_v2_rivers_cache',
     MARKET_LISTINGS: 'agricare_v2_market_listings',
     MARKET_OWNER: 'agricare_v2_market_owner',
     MARKET_SAVED: 'agricare_v2_market_saved',
     MARKET_ALERTS: 'agricare_v2_market_alerts'
   };
 
-  function writeEnvelope(key, payload) {
+  function writeEnvelope(key, payload, queueCloudSync = true) {
     try {
       const serialized = JSON.stringify(payload);
       const envelope = {
@@ -35,7 +35,7 @@
         data: payload
       };
       localStorage.setItem(key, JSON.stringify(envelope));
-      global.AgriAuth?.queueSync(key);
+      if (queueCloudSync) global.AgriAuth?.queueSync(key);
       return true;
     } catch (_) {
       return false;
@@ -101,10 +101,10 @@
 
   function getProfile() {
     const def = {
-      name: '', district: '', upazila: '', phone: '', nid: '',
+      name: '', district: '', upazila: '', address: '', phone: '', nid: '',
       farmerType: '', hasKrishiCard: false, cropStage: '',
       farmArea: null, farmAreaUnit: 'শতাংশ', landType: '', soilType: '',
-      irrigationSource: '', primaryCrops: [], avatarDataUrl: ''
+      irrigationSource: '', primaryCrops: [], avatarDataUrl: '', marketProfilePublic: false
     };
     const stored = readEnvelope(
       KEYS.PROFILE,
@@ -114,6 +114,7 @@
     const profile = { ...def, ...stored };
     if (profile.name === 'কৃষক ভাই') profile.name = '';
     profile.upazila = String(profile.upazila || '').trim().slice(0, 60);
+    profile.address = String(profile.address || '').trim().slice(0, 160);
     profile.nid = normalizeBdNid(profile.nid);
     profile.farmerType = ALLOWED_FARMER_TYPES.includes(profile.farmerType) ? profile.farmerType : '';
     profile.hasKrishiCard = Boolean(profile.hasKrishiCard);
@@ -121,6 +122,7 @@
     profile.primaryCrops = Array.isArray(profile.primaryCrops)
       ? [...new Set(profile.primaryCrops.filter(crop => ALLOWED_CROPS.includes(crop)))]
       : [];
+    profile.marketProfilePublic = Boolean(profile.marketProfilePublic);
     return profile;
   }
 
@@ -135,6 +137,7 @@
       name: String(profile?.name || '').trim().slice(0, 80),
       district: String(profile?.district || '').trim().slice(0, 40),
       upazila: String(profile?.upazila || '').trim().slice(0, 60),
+      address: String(profile?.address || '').trim().slice(0, 160),
       phone: isValidBdPhone(cleanPhoneRaw) ? cleanPhoneRaw : cleanPhoneRaw.slice(0, 20),
       nid: normalizeBdNid(profile?.nid || ''),
       farmerType: ALLOWED_FARMER_TYPES.includes(profile?.farmerType) ? profile.farmerType : '',
@@ -148,6 +151,7 @@
       primaryCrops: Array.isArray(profile?.primaryCrops)
         ? [...new Set(profile.primaryCrops.filter(crop => ALLOWED_CROPS.includes(crop)))].slice(0, ALLOWED_CROPS.length)
         : [],
+      marketProfilePublic: Boolean(profile?.marketProfilePublic),
       avatarDataUrl: typeof profile?.avatarDataUrl === 'string' && profile.avatarDataUrl.length <= 80000 &&
         /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(profile.avatarDataUrl)
         ? profile.avatarDataUrl
@@ -244,16 +248,8 @@
     localStorage.setItem(KEYS.SUNLIGHT, enabled ? '1' : '0');
   }
 
-  function getOfflineSim() {
-    return localStorage.getItem(KEYS.OFFLINE_SIM) === '1';
-  }
-
-  function setOfflineSim(sim) {
-    localStorage.setItem(KEYS.OFFLINE_SIM, sim ? '1' : '0');
-  }
-
   function isAppOnline() {
-    return navigator.onLine !== false && !getOfflineSim();
+    return navigator.onLine !== false;
   }
 
   function getConsent() {
@@ -282,7 +278,6 @@
 
   function addScanRecord(record) {
     const list = getScanRecords();
-    const online = isAppOnline();
     const entry = {
       id: `scan-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       crop: String(record.crop || ''),
@@ -303,26 +298,31 @@
         : '',
       exifStripped: true,
       createdAt: Date.now(),
-      syncStatus: online ? 'synced' : 'pending'
+      syncStatus: 'pending'
     };
     list.unshift(entry);
     writeEnvelope(KEYS.SCAN_RECORDS, list.slice(0, 30));
     return entry;
   }
 
-  function syncPendingRecords() {
-    if (!isAppOnline()) return { synced: 0, remaining: getScanRecords().filter(r => r.syncStatus === 'pending').length };
-    const list = getScanRecords();
-    let count = 0;
-    const updated = list.map(rec => {
-      if (rec.syncStatus === 'pending') {
-        count++;
-        return { ...rec, syncStatus: 'synced', syncedAt: Date.now() };
-      }
-      return rec;
+  function updateScanSyncState(ids, status) {
+    if (!Array.isArray(ids) || !ids.length) return;
+    const idSet = new Set(ids);
+    const records = getScanRecords();
+    let changed = false;
+    const updated = records.map(record => {
+      if (!idSet.has(record.id)) return record;
+      if (status === 'syncing' && record.syncStatus !== 'pending') return record;
+      if (status === 'pending' && record.syncStatus !== 'syncing') return record;
+      if (status === 'synced' && record.syncStatus === 'synced') return record;
+      changed = true;
+      return {
+        ...record,
+        syncStatus: status,
+        ...(status === 'synced' ? { syncedAt: Date.now() } : {})
+      };
     });
-    writeEnvelope(KEYS.SCAN_RECORDS, updated);
-    return { synced: count, remaining: 0 };
+    if (changed) writeEnvelope(KEYS.SCAN_RECORDS, updated, false);
   }
 
   function deleteScanRecord(id) {
@@ -512,20 +512,34 @@
     if (!cache) return null;
     const verifiedItems = cache.items
       .filter(item => item && item.liveDam === true)
-      .map(item => ({ ...item, wMin: null, wMax: null, change: '—' }));
-    const needsCleanup = verifiedItems.length !== cache.items.length || cache.items.some(item =>
-      item && item.liveDam === true && (item.wMin != null || item.wMax != null || item.change !== '—')
-    );
-    if (needsCleanup) {
+      .map(item => ({
+        ...item,
+        wMin: Number.isFinite(item.wMin) ? item.wMin : null,
+        wMax: Number.isFinite(item.wMax) ? item.wMax : null,
+        change: item.change || '—'
+      }));
+    if (verifiedItems.length !== cache.items.length) {
       const cleanCache = { ...cache, items: verifiedItems };
       writeEnvelope(KEYS.LIVE_MARKET_PRICES, cleanCache);
       return cleanCache;
     }
-    return cache;
+    return { ...cache, items: verifiedItems };
   }
 
   function setLiveMarketPricesCache(payload) {
     writeEnvelope(KEYS.LIVE_MARKET_PRICES, { ...payload, fetchedAt: Date.now() });
+  }
+
+  function getRiversCache() {
+    return readEnvelope(
+      KEYS.RIVERS_CACHE,
+      d => d && typeof d === 'object' && Array.isArray(d.stations) && typeof d.fetchedAt === 'number',
+      null
+    );
+  }
+
+  function setRiversCache(stations) {
+    writeEnvelope(KEYS.RIVERS_CACHE, { fetchedAt: Date.now(), stations: Array.isArray(stations) ? stations : [] });
   }
 
   function getWeatherCache(district) {
@@ -604,15 +618,12 @@
     setLang,
     getSunlightMode,
     setSunlightMode,
-    getOfflineSim,
-    setOfflineSim,
     isAppOnline,
     getConsent,
     saveConsent,
     clearConsent,
     getScanRecords,
     addScanRecord,
-    syncPendingRecords,
     deleteScanRecord,
     getExpenses,
     addExpense,
@@ -634,6 +645,8 @@
     setArticleCache,
     getLiveMarketPricesCache,
     setLiveMarketPricesCache,
+    getRiversCache,
+    setRiversCache,
     getWeatherCache,
     setWeatherCache,
     getMarketOwnerId,
@@ -643,4 +656,17 @@
     toggleMarketId,
     wipeAllData
   };
+
+  global.addEventListener('agricare:cloud-sync-start', event => {
+    updateScanSyncState(event.detail?.scanRecordIds, 'syncing');
+    global.dispatchEvent(new CustomEvent('agricare:scan-sync-state-change'));
+  });
+  global.addEventListener('agricare:cloud-sync-success', event => {
+    updateScanSyncState(event.detail?.scanRecordIds, 'synced');
+    global.dispatchEvent(new CustomEvent('agricare:scan-sync-state-change'));
+  });
+  global.addEventListener('agricare:cloud-sync-error', event => {
+    updateScanSyncState(event.detail?.scanRecordIds, 'pending');
+    global.dispatchEvent(new CustomEvent('agricare:scan-sync-state-change'));
+  });
 })(window);

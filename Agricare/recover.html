@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#064e3b">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; img-src 'self' data:; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'self';">
+  <title>পাসওয়ার্ড রিসেট | AgriCare</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+  <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/auth.css">
+  <script src="js/supabase-config.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/native-bridge.js"></script>
+  <script src="js/auth.js"></script>
+</head>
+<body data-page="recover">
+  <main class="auth-page">
+    <section class="auth-card" aria-labelledby="authHeading">
+      <a class="auth-brand" href="index.html" aria-label="AgriCare হোম">
+        <span class="auth-brand-icon"><i class="fa-solid fa-seedling" aria-hidden="true"></i></span>
+        <span><strong>AgriCare</strong><small>কৃষকের ডিজিটাল সহকারী</small></span>
+      </a>
+      <div class="auth-heading">
+        <p class="auth-eyebrow">অ্যাকাউন্টে আবার প্রবেশ করুন</p>
+        <h1 id="authHeading">পাসওয়ার্ড রিসেট করুন</h1>
+        <p>আপনার অ্যাকাউন্টের ইমেইল লিখুন। আমরা নিরাপদে একটি রিসেট লিংক পাঠাব।</p>
+      </div>
+
+      <div id="authConfigWarning" class="auth-config-warning hidden" role="alert">
+        <strong>Supabase সেটআপ বাকি</strong>
+        <span>পাসওয়ার্ড রিসেট করতে js/supabase-config.js-এ Project URL ও public anon key সেটআপ করুন।</span>
+      </div>
+
+      <form id="recoveryForm" class="recovery-page-form" novalidate>
+        <label for="recoveryEmail">ইমেইল</label>
+        <input id="recoveryEmail" name="email" type="email" autocomplete="email" placeholder="আপনার ইমেইল" required>
+        <button class="auth-submit" type="submit"><span>রিসেট লিংক পাঠান</span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
+      </form>
+
+      <p class="recovery-page-hint">ইমেইল পাওয়ার পর সেটির নির্দেশনা অনুসরণ করে নতুন পাসওয়ার্ড তৈরি করুন।</p>
+      <a class="recovery-back" href="login.html"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> লগইনে ফিরে যান</a>
+      <p id="authStatus" class="auth-status" role="status" aria-live="polite"></p>
+      <p class="auth-footnote"><i class="fa-solid fa-lock" aria-hidden="true"></i> আপনার অ্যাকাউন্টের তথ্য নিরাপদে রাখা হয়।</p>
+    </section>
+  </main>
+</body>
+</html>
